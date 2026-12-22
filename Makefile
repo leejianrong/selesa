@@ -1,0 +1,22 @@
+.DEFAULT_GOAL := help
+.PHONY: help setup hooks dev check test e2e sweep sheet export
+
+help: ## List targets
+	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
+setup: ## Install locked dependencies and the browser for e2e
+	npm ci && npx playwright install chromium
+hooks: ## Run `make check` before every push
+	git config core.hooksPath .githooks
+dev: ## Start the app (picks a free port)
+	npm run dev
+check: ## Fast gate: types and tests
+	npx tsc --noEmit && npx vitest run
+test: check
+e2e: ## Browser acceptance test
+	npm run e2e
+sweep: ## Rewrite docs/size-reach.md
+	npm run sweep
+sheet: ## Render docs/img/size-sheet.png for review by eye
+	npm run sheet
+export: ## Rebuild public/model from an Anny checkout: make export ANNY=path
+	npm run export -- $(ANNY)

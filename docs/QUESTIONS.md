@@ -23,6 +23,9 @@ None. Round 1 closed on 2026-12-22.
 | Q19 | Pose and hair | ASSUMED | One fixed relaxed A-pose, no hair, neutral face | PLAN §Scope |
 | Q20 | Front-end stack and host | ASSUMED | TypeScript, Vite, three.js, no UI framework; Cloudflare Pages | ADR-0002 |
 | Q21 | Ethnicity shape targets | ASSUMED | A fixed equal blend of the three MakeHuman sets; not a control | PLAN §Shape |
+| Q22 | Runway walks, photorealism, wide skin tone range | DEFERRED | Important long-term goal; MVP must not block it (stated 2026-12-22) | PLAN §Long-term goal |
+| Q23 | How are sizes communicated? | DECIDED | Bra labels such as 32A and 30D as well as cm | PLAN §Scope |
+| Q24 | Which shape parameters? | DECIDED | Shape, perkiness, firmness, bounce, separation, and more; suggestions await a choice | PLAN §Shape parameters |
 | Q1 | What is in the MVP? | DECIDED | Public web app for adjusting and viewing 3D breasts and torsos | n/a |
 | Q2 | Apparel visualisation, sales, social campaign | DECIDED | After the MVP | n/a |
 | Q3 | Base body model | ASSUMED | MakeHuman/MPFB2 assets (CC0), the same data Anny (Apache 2.0) uses. SMPL/SMPL-X rejected: non-commercial without a paid licence | ADR-0001 |
