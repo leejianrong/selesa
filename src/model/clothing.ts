@@ -19,7 +19,7 @@ export function clothingCover(model: BodyModel): Float32Array {
     const x = Math.abs(base[v * 3]);
     const y = base[v * 3 + 1];
     // The hem sits low because large cups draw skin down from well below the nipple.
-    const top = Math.min(y - (nippleY - 0.15), nippleY + 0.095 - y);
+    const top = Math.min(y - (nippleY - 0.15), nippleY + 0.11 - y);
     const strap = Math.min(0.022 - Math.abs(x - nippleX), y - nippleY, nippleY + 0.2 - y);
     const shorts = Math.min(y - (crotch - 0.05), crotch + 0.14 - y);
     cover[v] = Math.max(top, strap, shorts);

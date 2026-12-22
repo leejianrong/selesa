@@ -4,7 +4,7 @@ A web tool for seeing breast size and shape on a 3D female body. Type a bra size
 or two measurements and the model changes to match.
 
 **Status: early.** Only the size range test (slice V1) is built. It is not
-deployed, and the realism of large cups has not been reviewed.
+deployed, and the realism of the shapes has not been reviewed.
 
 ![The app showing a 34DD body in a sports top and shorts](docs/img/app.png)
 
@@ -27,10 +27,10 @@ Run `make` to list the other targets.
 
 ## What works
 
-- UK and US bra sizes, bands 28 to 48. All but one size meet their measurements
+- UK and US bra sizes, bands 28 to 48. All 154 sizes meet their measurements
   within 2 cm ([size reach](docs/size-reach.md)).
-- Cups from about F use our own shaping, since the source data stops there. No
-  size crosses itself ([shape checks](docs/shape-checks.md)).
+- Side profiles and volume for each cup ([outlines](docs/outlines.svg),
+  [shape checks](docs/shape-checks.md)). Sister sizes do not yet hold equal volume.
 - Adult bodies only, clothed by default.
 - `review.html`, where a person marks each size good or wrong.
 

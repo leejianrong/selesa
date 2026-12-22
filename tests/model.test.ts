@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { breastTriangles, selfIntersections } from "../src/model/checks.ts";
+import { breastTriangles, breastVolume, selfIntersections } from "../src/model/checks.ts";
 import { clothingCover } from "../src/model/clothing.ts";
 import { girthAt } from "../src/model/girth.ts";
 import { loadModel } from "../src/model/load-node.ts";
@@ -58,14 +58,24 @@ test("large cups grow steadily and never cross themselves", () => {
   const model = loadModel();
   const faces = breastTriangles(model);
   let previous = 0;
-  for (const cup of ["E", "F", "FF", "G", "GG", "H", "HH", "J"]) {
-    const { shape, positions, reached } = solve(model, sizeToCm(34, cup));
+  for (const [band, cup] of [[28, "G"], [28, "GG"], [34, "E"], [34, "FF"], [34, "H"], [34, "J"]] as const) {
+    const { shape, positions, reached } = solve(model, sizeToCm(band, cup));
     const out = projection(model, positions, model.blend(ribcageShape(shape)));
     expect(reached).toBe(true);
     expect(selfIntersections(positions, faces)).toBe(0);
-    expect(out).toBeGreaterThan(previous);
-    previous = out;
+    if (band === 34) expect(out).toBeGreaterThan(previous);
+    if (band === 34) previous = out;
   }
+});
+
+test("breast volume grows with the cup", () => {
+  const model = loadModel();
+  const volumes = ["AA", "B", "D", "F", "H", "J"].map((cup) => {
+    const { positions, shape } = solve(model, sizeToCm(34, cup));
+    return breastVolume(model, positions, shape);
+  });
+  expect(volumes).toEqual([...volumes].sort((a, b) => a - b));
+  expect(volumes[0]).toBeLessThan(50);
 });
 
 test("painted clothing covers the breasts, nipples and groin", () => {

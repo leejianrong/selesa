@@ -154,9 +154,11 @@ is judged by eye from a fixed set of rendered sizes; that review is manual.
 
 ## Open risks
 
-- **Large cups are our own shaping.** Above the source data (from about F) the
-  shape comes from `enlarge`, which no longer crosses itself but has not been
-  compared with real bodies. The mesh is coarse, so big sizes look angular.
+- **The breast form is our own** ([ADR-0005](adr/0005-own-breast-form.md)). It
+  has not been compared with real bodies. The largest sizes look heavy and wide,
+  and arms are not checked for overlap.
+- **Sister sizes differ in volume**, by up to 4 times between 30DD and 36B. That
+  matters before the model is used to design cups.
 - **Solve time.** Up to about 200 ms on the build machine; phones are slower, so
   R5 is at risk until V2 measures it.
 - **Realism of code-written sag.** It moves vertices without simulating tissue,

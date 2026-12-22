@@ -2,11 +2,12 @@
 import { type BodyModel, defaultShape, type Shape } from "./body.ts";
 import { type Girths, measureBust, measureUnderbust } from "./measure.ts";
 
-/** Within the source data each control runs -1..1; wider limits extrapolate. */
+/** The source data's ribcage controls run -1..1; wider limits extrapolate. */
 export interface Range { min: number; max: number }
 export interface Limits { ribs: Range; cup: Range }
-export const NATIVE: Limits = { ribs: { min: -1, max: 1 }, cup: { min: -1, max: 1 } };
-export const EXTENDED: Limits = { ribs: { min: -2, max: 3 }, cup: { min: -1.5, max: 3 } };
+const CUP: Range = { min: -0.3, max: 1.8 };
+export const NATIVE: Limits = { ribs: { min: -1, max: 1 }, cup: CUP };
+export const EXTENDED: Limits = { ribs: { min: -2, max: 3 }, cup: CUP };
 
 const TOLERANCE_CM = 2;
 
@@ -17,7 +18,8 @@ export function shapeFor(ribs: number, cup: number, base: Shape = defaultShape()
   return {
     ...base,
     weight: 0.5 + 0.5 * ribs,
-    cupsize: 0.5 + 0.5 * cup,
+    cupsize: 0,
+    breast: cup,
     locals: { ...base.locals, "measure-underbust-circ": ribs, "torso-scale-horiz": beyond, "torso-scale-depth": beyond },
   };
 }
@@ -27,9 +29,9 @@ export interface Solution { shape: Shape; girths: Girths; reached: boolean; posi
 /** Secant search for the control value whose girth hits the target; girth rises with it. */
 function search(target: number, range: Range, girth: (x: number) => number): { x: number; got: number } {
   const clamp = (x: number) => Math.min(range.max, Math.max(range.min, x));
-  let x0 = 0;
+  let x0 = clamp(0);
   let f0 = girth(x0) - target;
-  let x = clamp(f0 < 0 ? 0.25 : -0.25);
+  let x = clamp(x0 + (f0 < 0 ? 0.25 : -0.25));
   let f = girth(x) - target;
   for (let i = 0; i < 10 && Math.abs(f) >= 0.1; i++) {
     const next = clamp(f === f0 ? x : x - (f * (x - x0)) / (f - f0));

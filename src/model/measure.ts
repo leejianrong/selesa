@@ -33,5 +33,5 @@ export function projection(model: BodyModel, positions: Float32Array, ribcage: F
   return (positions[n + 2] - wall) * 100;
 }
 
-/** The same shape with no cup size, to measure what is under the breasts. */
-export const ribcageShape = (shape: Shape): Shape => ({ ...shape, cupsize: 0.5, firmness: 0.5 });
+/** The same shape with a flat chest, to measure what is under the breasts. */
+export const ribcageShape = (shape: Shape): Shape => ({ ...shape, breast: 0 });

@@ -37,9 +37,8 @@ decide on extra deformations or an artist before V2.
 - Girth of a known cylinder is correct
 - UK size converts to the expected underbust and bust
 
-**Result (2026-12-22):** measurements are met for 153 of 154 sizes and no size
-crosses itself. Large cups use our own shaping; their realism awaits the owner's
-review.
+**Result (2026-12-22):** all 154 sizes meet their measurements, on a breast form of our
+own (ADR-0005). Their realism awaits the owner's review.
 
 ## V2: Usable body tool
 

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { subdivider } from "./model/subdivide.ts";
 
 export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, cover: Float32Array) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -11,11 +12,12 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   sun.position.set(1.5, 2, 2);
   scene.add(sun);
 
+  const fine = subdivider(triangles, cover.length);
   const geometry = new THREE.BufferGeometry();
-  const position = new THREE.BufferAttribute(new Float32Array(cover.length * 3), 3);
+  const position = new THREE.BufferAttribute(new Float32Array(fine.count * 3), 3);
   geometry.setAttribute("position", position);
-  geometry.setIndex(new THREE.BufferAttribute(triangles, 1));
-  geometry.setAttribute("cover", new THREE.BufferAttribute(cover, 1));
+  geometry.setIndex(new THREE.BufferAttribute(fine.triangles, 1));
+  geometry.setAttribute("cover", new THREE.BufferAttribute(fine.apply(cover, 1), 1));
   // The normal attribute must exist before the first frame, or three.js compiles flat shading.
   geometry.computeVertexNormals();
   const material = new THREE.MeshStandardMaterial({ color: 0xc99a80, roughness: 0.85 });
@@ -51,7 +53,7 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
       render();
     },
     show(positions: Float32Array) {
-      position.array.set(positions);
+      fine.apply(positions, 3, position.array as Float32Array);
       position.needsUpdate = true;
       geometry.computeVertexNormals();
       geometry.computeBoundingSphere();

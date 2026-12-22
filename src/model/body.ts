@@ -1,5 +1,5 @@
 /** Blends the exported MakeHuman offsets into one vertex buffer (port of Anny's weighting). */
-import { enlarge } from "./enlarge.ts";
+import { addBreasts } from "./breast.ts";
 
 export interface Target { name: string; factors: string[] | null; offset: number; count: number }
 export interface Manifest {
@@ -19,7 +19,8 @@ export interface Shape {
   weight: number;
   height: number;
   proportions: number;
-  cupsize: number; // beyond 0..1 goes past the source data
+  cupsize: number; // the source data's cup; 0 is the flat chest sizes are built on
+  breast: number; // size of our own breast form (breast.ts)
   firmness: number;
   locals: Record<string, number>; // signed; positive uses `-incr`, negative `-decr`
 }
@@ -31,13 +32,13 @@ export const AGE_MAX = 90;
 export const NEUTRAL_NIPPLES = { "nipple-point": -1, "nipple-size": -1 };
 
 export function defaultShape(): Shape {
-  return { age: AGE_MIN, muscle: 0.5, weight: 0.5, height: 0.5, proportions: 0.5, cupsize: 0.5, firmness: 0.5, locals: { ...NEUTRAL_NIPPLES } };
+  return { age: AGE_MIN, muscle: 0.5, weight: 0.5, height: 0.5, proportions: 0.5, cupsize: 0.5, breast: 0, firmness: 0.5, locals: { ...NEUTRAL_NIPPLES } };
 }
 
 /** Piecewise-linear weights over evenly spaced anchors 0..1. */
-function spread(value: number, names: string[], extrapolate = false): [string, number][] {
+function spread(value: number, names: string[]): [string, number][] {
   const last = names.length - 1;
-  const x = (extrapolate ? value : Math.min(1, Math.max(0, value))) * last;
+  const x = Math.min(1, Math.max(0, value)) * last;
   const i = Math.min(last - 1, Math.max(0, Math.floor(x)));
   const t = x - i;
   return [[names[i], 1 - t], [names[i + 1], t]];
@@ -53,8 +54,7 @@ export function factorWeights(shape: Shape): Map<string, number> {
     ...spread(shape.weight, ["minweight", "averageweight", "maxweight"]),
     ...spread(shape.height, ["minheight", "maxheight"]),
     ...spread(shape.proportions, ["idealproportions", "uncommonproportions"]),
-    // Below 0 extrapolates; above 1 is left to enlarge().
-    ...spread(Math.min(1, shape.cupsize), ["mincup", "averagecup", "maxcup"], true),
+    ...spread(shape.cupsize, ["mincup", "averagecup", "maxcup"]),
     ...spread(shape.firmness, ["minfirmness", "averagefirmness", "maxfirmness"]),
   ]);
 }
@@ -97,18 +97,11 @@ export class BodyModel {
     }));
   }
 
-  /** Vertices that any cup-size target moves by more than `min` metres. */
+  /** Vertices that the largest breast form moves by more than `min` metres. */
   breastVertices(min = 0.002): Set<number> {
-    const moved = new Set<number>();
-    this.manifest.targets.forEach((target, n) => {
-      if (target.factors?.length !== 6) return; // only the breast targets have six factors
-      const { index, delta } = this.data[n];
-      for (let i = 0; i < index.length; i++) {
-        const length = Math.hypot(delta[i * 3], delta[i * 3 + 1], delta[i * 3 + 2]) * this.manifest.deltaScale;
-        if (length > min) moved.add(index[i]);
-      }
-    });
-    return moved;
+    const grown = this.base.slice();
+    addBreasts(this, grown, 1.6);
+    return new Set(this.torsoVertices.filter((v) => Math.hypot(...[0, 1, 2].map((k) => grown[v * 3 + k] - this.base[v * 3 + k])) > min));
   }
 
   /** Vertex positions in metres, Y up, facing +Z. */
@@ -126,7 +119,7 @@ export class BodyModel {
         out[v + 2] += delta[i * 3 + 2] * weight;
       }
     });
-    if (shape.cupsize > 1) enlarge(this, out, shape.cupsize - 1);
+    addBreasts(this, out, shape.breast);
     return out;
   }
 }
