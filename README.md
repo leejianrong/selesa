@@ -27,10 +27,11 @@ Run `make` to list the other targets.
 
 ## What works
 
-- UK and US bra sizes, bands 28 to 48. All 154 sizes meet their measurements
-  within 2 cm ([size reach](docs/size-reach.md)).
+- UK and US bra sizes, bands 28 to 48. All 154 sizes match their underbust
+  and target volume ([size reach](docs/size-reach.md)).
 - Side profiles and volume for each cup ([outlines](docs/outlines.svg),
-  [shape checks](docs/shape-checks.md)). Sister sizes do not yet hold equal volume.
+  [shape checks](docs/shape-checks.md)). Sister sizes hold equal volume, so the model's
+  tape bust can differ from the bra-size figure.
 - Adult bodies only, clothed by default.
 - `review.html`, where a person marks each size good or wrong.
 

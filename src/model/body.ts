@@ -20,7 +20,7 @@ export interface Shape {
   height: number;
   proportions: number;
   cupsize: number; // the source data's cup; 0 is the flat chest sizes are built on
-  breast: number; // size of our own breast form (breast.ts)
+  breast: number | null; // our breast form (breast.ts); null leaves the source chest alone
   firmness: number;
   locals: Record<string, number>; // signed; positive uses `-incr`, negative `-decr`
 }
@@ -32,7 +32,7 @@ export const AGE_MAX = 90;
 export const NEUTRAL_NIPPLES = { "nipple-point": -1, "nipple-size": -1 };
 
 export function defaultShape(): Shape {
-  return { age: AGE_MIN, muscle: 0.5, weight: 0.5, height: 0.5, proportions: 0.5, cupsize: 0.5, breast: 0, firmness: 0.5, locals: { ...NEUTRAL_NIPPLES } };
+  return { age: AGE_MIN, muscle: 0.5, weight: 0.5, height: 0.5, proportions: 0.5, cupsize: 0.5, breast: null, firmness: 0.5, locals: { ...NEUTRAL_NIPPLES } };
 }
 
 /** Piecewise-linear weights over evenly spaced anchors 0..1. */
@@ -72,6 +72,8 @@ export class BodyModel {
   readonly base: Float32Array;
   readonly triangles: Uint32Array;
   readonly torsoVertices: number[];
+  /** For each torso vertex, those it shares an edge with. */
+  readonly neighbours: Map<number, number[]>;
   /** Triangles without the arms, for torso measurements. */
   readonly torso: Uint32Array;
   private readonly data: { index: Uint16Array; delta: Int16Array }[];
@@ -90,6 +92,15 @@ export class BodyModel {
     }
     this.torso = Uint32Array.from(torso);
     this.torsoVertices = [...new Set(torso)];
+    const rings = new Map<number, Set<number>>(this.torsoVertices.map((v) => [v, new Set()]));
+    for (let f = 0; f < torso.length; f += 3) {
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [torso[f + k], torso[f + ((k + 1) % 3)]];
+        rings.get(a)!.add(b);
+        rings.get(b)!.add(a);
+      }
+    }
+    this.neighbours = new Map([...rings].map(([v, ring]) => [v, [...ring]]));
     // Offsets are only 2-byte aligned, which is all Uint16/Int16 views need.
     this.data = manifest.targets.map((t) => ({
       index: new Uint16Array(bin, t.offset, t.count),
@@ -119,7 +130,7 @@ export class BodyModel {
         out[v + 2] += delta[i * 3 + 2] * weight;
       }
     });
-    addBreasts(this, out, shape.breast);
+    if (shape.breast !== null) addBreasts(this, out, shape.breast);
     return out;
   }
 }

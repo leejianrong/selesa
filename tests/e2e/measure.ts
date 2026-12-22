@@ -1,6 +1,7 @@
 /** Browser acceptance test: typed sizes show up on the model. */
 import assert from "node:assert/strict";
 import { openApp } from "../../scripts/serve.ts";
+import { volumeFor } from "../../src/model/sizes.ts";
 
 const { page, errors, close } = await openApp();
 
@@ -10,16 +11,16 @@ async function show(fields: Record<string, string>) {
   const result = page.locator("#result");
   return {
     underbust: Number(await result.getAttribute("data-underbust")),
-    bust: Number(await result.getAttribute("data-bust")),
+    volume: Number(await result.getAttribute("data-volume")),
     text: await result.innerText(),
   };
 }
 
 const typed = await show({ underbust: "75", bust: "90" });
-assert.ok(Math.abs(typed.underbust - 75) <= 2 && Math.abs(typed.bust - 90) <= 2, typed.text);
+assert.ok(Math.abs(typed.underbust - 75) <= 2 && Math.abs(typed.volume / volumeFor({ underbust: 75, bust: 90 }) - 1) <= 0.05, typed.text);
 
 const labelled = await show({ size: "32A" });
-assert.ok(Math.abs(labelled.underbust - 70) <= 2 && Math.abs(labelled.bust - 83) <= 2, labelled.text);
+assert.ok(Math.abs(labelled.underbust - 70) <= 2 && Math.abs(labelled.volume / volumeFor({ underbust: 70, bust: 83 }) - 1) <= 0.05, labelled.text);
 assert.match(labelled.text, /Size 32A/);
 
 await page.selectOption("[name=system]", "US");

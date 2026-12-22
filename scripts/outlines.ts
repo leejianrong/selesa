@@ -1,6 +1,6 @@
 /** Draws the side profile of every cup on a 34 band into docs/outlines.svg. */
 import { writeFileSync } from "node:fs";
-import { breastVolume } from "../src/model/checks.ts";
+import { breastVolume, ribcageShape } from "../src/model/measure.ts";
 import { crossSection } from "../src/model/girth.ts";
 import { loadModel } from "../src/model/load-node.ts";
 import { sizeLabel, sizeToCm, UK_CUPS } from "../src/model/sizes.ts";
@@ -23,7 +23,7 @@ const panels = UK_CUPS.map((cup, index) => {
   const us = sizeLabel(size.underbust, size.bust, "US");
   return `<svg x="${(index % COLUMNS) * WIDTH}" y="${Math.floor(index / COLUMNS) * HEIGHT}" width="${WIDTH}" height="${HEIGHT}">
 <path d="${d}" stroke="#2a78d6" stroke-width="1.8" fill="none"/>
-<text x="10" y="22">UK 34${cup} · US ${us}</text><text x="10" y="42" fill="#666">${breastVolume(model, positions, shape).toFixed(0)} ml each</text></svg>`;
+<text x="10" y="22">UK 34${cup} · US ${us}</text><text x="10" y="42" fill="#666">${breastVolume(model, positions, model.blend(ribcageShape(shape))).toFixed(0)} ml each</text></svg>`;
 });
 
 const rows = Math.ceil(panels.length / COLUMNS);

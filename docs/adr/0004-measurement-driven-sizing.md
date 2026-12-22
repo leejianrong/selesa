@@ -1,5 +1,7 @@
 # ADR-0004: Drive size from measurements, solved against the mesh
 
+Superseded in part by [ADR-0006](0006-volume-sets-breast-size.md).
+
 - Status: Accepted
 - Date: 2026-12-22
 - Deciders: leejianrong

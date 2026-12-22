@@ -1,11 +1,15 @@
-/** Finds the shape whose measured girths match the requested ones (ADR-0004). */
+/**
+ * Finds the shape for two measurements: the ribcage matches the underbust, and the
+ * breast holds the volume that size should (ADR-0006). The bust is then measured.
+ */
 import { type BodyModel, defaultShape, type Shape } from "./body.ts";
-import { type Girths, measureBust, measureUnderbust } from "./measure.ts";
+import { breastVolume, type Girths, measureBust, measureUnderbust, ribcageShape } from "./measure.ts";
+import { volumeFor } from "./sizes.ts";
 
 /** The source data's ribcage controls run -1..1; wider limits extrapolate. */
 export interface Range { min: number; max: number }
 export interface Limits { ribs: Range; cup: Range }
-const CUP: Range = { min: -0.3, max: 1.8 };
+const CUP: Range = { min: -0.3, max: 2.5 };
 export const NATIVE: Limits = { ribs: { min: -1, max: 1 }, cup: CUP };
 export const EXTENDED: Limits = { ribs: { min: -2, max: 3 }, cup: CUP };
 
@@ -24,16 +28,22 @@ export function shapeFor(ribs: number, cup: number, base: Shape = defaultShape()
   };
 }
 
-export interface Solution { shape: Shape; girths: Girths; reached: boolean; positions: Float32Array }
+export interface Solution {
+  shape: Shape;
+  girths: Girths;
+  volume: { got: number; target: number }; // ml, one breast
+  reached: boolean;
+  positions: Float32Array;
+}
 
-/** Secant search for the control value whose girth hits the target; girth rises with it. */
-function search(target: number, range: Range, girth: (x: number) => number): { x: number; got: number } {
+/** Secant search for the control value that hits the target; the measure rises with it. */
+function search(target: number, range: Range, close: number, girth: (x: number) => number): { x: number; got: number } {
   const clamp = (x: number) => Math.min(range.max, Math.max(range.min, x));
   let x0 = clamp(0);
   let f0 = girth(x0) - target;
   let x = clamp(x0 + (f0 < 0 ? 0.25 : -0.25));
   let f = girth(x) - target;
-  for (let i = 0; i < 10 && Math.abs(f) >= 0.1; i++) {
+  for (let i = 0; i < 10 && Math.abs(f) >= close; i++) {
     const next = clamp(f === f0 ? x : x - (f * (x - x0)) / (f - f0));
     if (next === x) break;
     [x0, f0, x] = [x, f, next];
@@ -45,13 +55,16 @@ function search(target: number, range: Range, girth: (x: number) => number): { x
 export function solve(model: BodyModel, want: Girths, limits: Limits = EXTENDED, base: Shape = defaultShape()): Solution {
   const positions = new Float32Array(model.base.length);
   // The underbust ignores cup size, so the ribcage can be settled first.
-  const ribs = search(want.underbust, limits.ribs, (x) =>
+  const ribs = search(want.underbust, limits.ribs, 0.1, (x) =>
     measureUnderbust(model, model.blend(shapeFor(x, 0, base), positions)));
-  const cup = search(want.bust, limits.cup, (x) =>
-    measureBust(model, model.blend(shapeFor(ribs.x, x, base), positions)));
+  const flat = model.blend(ribcageShape(shapeFor(ribs.x, 0, base)));
+  const target = volumeFor(want);
+  const cup = search(target, limits.cup, 2, (x) =>
+    breastVolume(model, model.blend(shapeFor(ribs.x, x, base), positions), flat));
   const shape = shapeFor(ribs.x, cup.x, base);
   model.blend(shape, positions);
   const girths = { underbust: ribs.got, bust: measureBust(model, positions) };
-  const off = Math.max(Math.abs(girths.underbust - want.underbust), Math.abs(girths.bust - want.bust));
-  return { shape, girths, reached: off <= TOLERANCE_CM, positions };
+  const reached = Math.abs(girths.underbust - want.underbust) <= TOLERANCE_CM
+    && Math.abs(cup.got - target) <= Math.max(25, 0.05 * target);
+  return { shape, girths, volume: { got: cup.got, target }, reached, positions };
 }

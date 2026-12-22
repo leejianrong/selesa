@@ -1,5 +1,5 @@
 /** Shape checks that need no picture: does the breast surface fold, crease or lean? */
-import type { BodyModel, Shape } from "./body.ts";
+import type { BodyModel } from "./body.ts";
 
 type Vec = [number, number, number];
 const sub = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -85,21 +85,4 @@ export function mirrorOf(model: BodyModel, vertex: number): number {
     if (d < distance) [best, distance] = [v, d];
   }
   return best;
-}
-
-/** Volume of one breast in ml: what the shape encloses beyond its flat chest. */
-export function breastVolume(model: BodyModel, positions: Float32Array, shape: Shape): number {
-  const flat = model.blend({ ...shape, breast: 0 });
-  const enclosed = (p: Float32Array) => {
-    let sum = 0;
-    for (let f = 0; f < model.torso.length; f += 3) {
-      const [a, b, c] = [0, 1, 2].map((k) => {
-        const i = model.torso[f + k] * 3;
-        return [p[i], p[i + 1], p[i + 2]] as Vec;
-      });
-      sum += dot(a, cross(b, c)) / 6;
-    }
-    return sum;
-  };
-  return ((enclosed(positions) - enclosed(flat)) / 2) * 1e6;
 }

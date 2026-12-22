@@ -35,3 +35,18 @@ export function projection(model: BodyModel, positions: Float32Array, ribcage: F
 
 /** The same shape with a flat chest, to measure what is under the breasts. */
 export const ribcageShape = (shape: Shape): Shape => ({ ...shape, breast: 0 });
+
+/** Volume of one breast in ml: what the shape encloses beyond its flat chest. */
+export function breastVolume(model: BodyModel, positions: Float32Array, flat: Float32Array): number {
+  let sum = 0;
+  const { torso } = model;
+  for (let f = 0; f < torso.length; f += 3) {
+    const a = torso[f] * 3, b = torso[f + 1] * 3, c = torso[f + 2] * 3;
+    for (const [p, sign] of [[positions, 1], [flat, -1]] as const) {
+      sum += sign * (p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1])
+        + p[a + 1] * (p[b + 2] * p[c] - p[b] * p[c + 2])
+        + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]));
+    }
+  }
+  return (sum / 12) * 1e6; // a sixth per tetrahedron, halved for one side
+}

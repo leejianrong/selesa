@@ -157,8 +157,8 @@ is judged by eye from a fixed set of rendered sizes; that review is manual.
 - **The breast form is our own** ([ADR-0005](adr/0005-own-breast-form.md)). It
   has not been compared with real bodies. The largest sizes look heavy and wide,
   and arms are not checked for overlap.
-- **Sister sizes differ in volume**, by up to 4 times between 30DD and 36B. That
-  matters before the model is used to design cups.
+- **The volume curve is an estimate** ([ADR-0006](adr/0006-volume-sets-breast-size.md)),
+  and the tape bust differs from the bra-size figure by up to about 11 cm.
 - **Solve time.** Up to about 200 ms on the build machine; phones are slower, so
   R5 is at risk until V2 measures it.
 - **Realism of code-written sag.** It moves vertices without simulating tissue,

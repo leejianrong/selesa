@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { breastTriangles, breastVolume, selfIntersections } from "../src/model/checks.ts";
+import { breastTriangles, selfIntersections } from "../src/model/checks.ts";
 import { clothingCover } from "../src/model/clothing.ts";
 import { girthAt } from "../src/model/girth.ts";
 import { loadModel } from "../src/model/load-node.ts";
-import { projection, ribcageShape } from "../src/model/measure.ts";
+import { breastVolume, projection, ribcageShape } from "../src/model/measure.ts";
 import { parseSize, sizeLabel, sizeToCm, BANDS, UK_CUPS } from "../src/model/sizes.ts";
 import { solve } from "../src/model/solver.ts";
 
@@ -72,10 +72,18 @@ test("breast volume grows with the cup", () => {
   const model = loadModel();
   const volumes = ["AA", "B", "D", "F", "H", "J"].map((cup) => {
     const { positions, shape } = solve(model, sizeToCm(34, cup));
-    return breastVolume(model, positions, shape);
+    return breastVolume(model, positions, model.blend(ribcageShape(shape)));
   });
   expect(volumes).toEqual([...volumes].sort((a, b) => a - b));
-  expect(volumes[0]).toBeLessThan(50);
+  expect(volumes[0]).toBeLessThan(150);
+});
+
+test("sister sizes hold the same volume", () => {
+  const model = loadModel();
+  for (const set of [["30DD", "32D", "34C", "36B"], ["34H", "36GG", "38G", "40FF"]]) {
+    const volumes = set.map((size) => solve(model, parseSize(size)!).volume.got);
+    expect(Math.max(...volumes) / Math.min(...volumes)).toBeLessThan(1.1);
+  }
 });
 
 test("painted clothing covers the breasts, nipples and groin", () => {

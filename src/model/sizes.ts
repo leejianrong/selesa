@@ -37,3 +37,15 @@ export function sizeLabel(underbust: number, bust: number, system: System = "UK"
   const cup = CUPS[system][1 + Math.round((bust - underbust - A_CUP_CM) / INCH)];
   return BANDS.includes(band) && cup ? `${band}${cup}` : null;
 }
+
+/**
+ * How much one breast of this size should hold, in ml. A cup letter holds more on a
+ * wider band, so sister sizes (30DD, 32D, 34C, 36B) share a figure. The curve is our
+ * own estimate, kept within published ranges; no study we have gives it per size.
+ */
+export function volumeFor({ underbust, bust }: { underbust: number; bust: number }): number {
+  const step = (bust - underbust - A_CUP_CM) / INCH + 1; // AA is 0
+  const band = 32 + (underbust - 70) / 2.5;
+  const s = step + (band - 34) / 2;
+  return s > 0 ? 100 + 95 * s + 6 * s * s : Math.max(40, 100 + 30 * s);
+}

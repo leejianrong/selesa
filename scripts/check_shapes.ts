@@ -1,8 +1,8 @@
 /** Measures every size and writes docs/shape-checks.md. */
 import { writeFileSync } from "node:fs";
-import { breastTriangles, breastVolume, mirrorOf, selfIntersections, sharpestBend } from "../src/model/checks.ts";
+import { breastTriangles, mirrorOf, selfIntersections, sharpestBend } from "../src/model/checks.ts";
 import { loadModel } from "../src/model/load-node.ts";
-import { projection, ribcageShape } from "../src/model/measure.ts";
+import { breastVolume, projection, ribcageShape } from "../src/model/measure.ts";
 import { BANDS, sizeToCm, UK_CUPS } from "../src/model/sizes.ts";
 import { solve } from "../src/model/solver.ts";
 
@@ -21,7 +21,7 @@ const results = BANDS.flatMap((band) => {
     const result = {
       size: `${band}${cup}`,
       projection: out,
-      volume: breastVolume(model, positions, shape),
+      volume: breastVolume(model, positions, model.blend(ribcageShape(shape))),
       spacing: at(nipple, 0) - at(other, 0),
       lean: Math.hypot(at(nipple, 0) + at(other, 0), at(nipple, 1) - at(other, 1), at(nipple, 2) - at(other, 2)),
       hits: selfIntersections(positions, faces),
