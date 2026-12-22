@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, vertexCount: number) {
+export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, cover: Float32Array) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const scene = new THREE.Scene();
@@ -12,12 +12,23 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   scene.add(sun);
 
   const geometry = new THREE.BufferGeometry();
-  const position = new THREE.BufferAttribute(new Float32Array(vertexCount * 3), 3);
+  const position = new THREE.BufferAttribute(new Float32Array(cover.length * 3), 3);
   geometry.setAttribute("position", position);
   geometry.setIndex(new THREE.BufferAttribute(triangles, 1));
+  geometry.setAttribute("cover", new THREE.BufferAttribute(cover, 1));
   // The normal attribute must exist before the first frame, or three.js compiles flat shading.
   geometry.computeVertexNormals();
-  const body = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0xc99a80, roughness: 0.85 }));
+  const material = new THREE.MeshStandardMaterial({ color: 0xc99a80, roughness: 0.85 });
+  const clothed = { value: true };
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.clothed = clothed;
+    shader.uniforms.cloth = { value: new THREE.Color(0x3d4a5c) };
+    shader.vertexShader = "attribute float cover;\nvarying float vCover;\n" +
+      shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvCover = cover;");
+    shader.fragmentShader = "uniform bool clothed;\nuniform vec3 cloth;\nvarying float vCover;\n" +
+      shader.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\nif (clothed && vCover > 0.0) diffuseColor.rgb = cloth;");
+  };
+  const body = new THREE.Mesh(geometry, material);
   scene.add(body);
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 20);
@@ -35,6 +46,10 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   resize();
 
   return {
+    setClothed(on: boolean) {
+      clothed.value = on;
+      render();
+    },
     show(positions: Float32Array) {
       position.array.set(positions);
       position.needsUpdate = true;

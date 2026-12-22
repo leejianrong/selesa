@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks dev check test e2e sweep sheet export
+.PHONY: help setup hooks dev check test e2e sweep sheet shapes outlines export
 
 help: ## List targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -18,5 +18,9 @@ sweep: ## Rewrite docs/size-reach.md
 	npm run sweep
 sheet: ## Render docs/img/size-sheet.png for review by eye
 	npm run sheet
+shapes: ## Rewrite docs/shape-checks.md
+	npm run shapes
+outlines: ## Rewrite docs/outlines.svg
+	npm run outlines
 export: ## Rebuild public/model from an Anny checkout: make export ANNY=path
 	npm run export -- $(ANNY)

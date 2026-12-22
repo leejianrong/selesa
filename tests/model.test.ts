@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { clothingCover } from "../src/model/clothing.ts";
 import { girthAt } from "../src/model/girth.ts";
 import { loadModel } from "../src/model/load-node.ts";
-import { parseSize, sizeLabel, ukToCm, UK_BANDS, UK_CUPS } from "../src/model/sizes.ts";
+import { projection, ribcageShape } from "../src/model/measure.ts";
+import { parseSize, sizeLabel, sizeToCm, BANDS, UK_CUPS } from "../src/model/sizes.ts";
 import { solve } from "../src/model/solver.ts";
 
 test("girth of a cylinder is its circumference", () => {
@@ -20,22 +22,46 @@ test("girth of a cylinder is its circumference", () => {
 });
 
 test("UK sizes convert to measurements and back", () => {
-  expect(ukToCm(34, "DD")).toEqual({ underbust: 34 * 2.54, bust: 39 * 2.54 });
-  expect(parseSize(" 30 d ")).toEqual(ukToCm(30, "D"));
+  expect(sizeToCm(32, "A")).toEqual({ underbust: 70, bust: 83 });
+  expect(sizeToCm(34, "DD")).toEqual({ underbust: 75, bust: 75 + 13 + 4 * 2.54 });
+  expect(parseSize(" 30 d ")).toEqual(sizeToCm(30, "D"));
   for (const label of ["32Z", "33A", "A32", ""]) expect(parseSize(label)).toBeNull();
-  for (const band of UK_BANDS) {
+  for (const band of BANDS) {
     for (const cup of UK_CUPS) {
-      const { underbust, bust } = ukToCm(band, cup);
+      const { underbust, bust } = sizeToCm(band, cup);
       expect(sizeLabel(underbust, bust)).toBe(`${band}${cup}`);
     }
   }
-  expect(sizeLabel(75, 60)).toBeNull();
+  expect(sizeLabel(75, 70)).toBeNull();
+  expect(parseSize("34F", "US")).toEqual(parseSize("34DDD", "US"));
+  expect(parseSize("34DDD", "US")).toEqual(parseSize("34E", "UK"));
+  const { underbust, bust } = sizeToCm(34, "F", "UK");
+  expect(sizeLabel(underbust, bust, "US")).toBe("34G");
 });
 
 test("shipped assets contain no child or baby shapes (ADR-0003)", () => {
   const manifest = readFileSync(new URL("../public/model/manifest.json", import.meta.url), "utf8");
   const names: string[] = JSON.parse(manifest).targets.map((t: { name: string }) => t.name);
   expect(names.filter((n) => /baby|child|newborn/.test(n))).toEqual([]);
+});
+
+test("cup size grows the breast, not the ribcage", () => {
+  const model = loadModel();
+  const [small, large] = ["A", "G"].map((cup) => solve(model, sizeToCm(34, cup)));
+  expect(large.shape.locals).toEqual({ ...small.shape.locals });
+  const out = (s: typeof small) => projection(model, s.positions, model.blend(ribcageShape(s.shape)));
+  expect(out(large) - out(small)).toBeGreaterThan(2);
+});
+
+test("painted clothing covers the breasts, nipples and groin", () => {
+  const model = loadModel();
+  const cover = clothingCover(model);
+  for (const v of model.breastVertices(0.01)) expect(cover[v]).toBeGreaterThan(0);
+  expect(cover[model.manifest.landmarks.nipple]).toBeGreaterThan(0.01);
+  // Legs part at the lowest midline vertex; the midline just above it is groin.
+  const midline = [...new Set(model.torso)].filter((v) => Math.abs(model.base[v * 3]) < 0.001);
+  const crotch = Math.min(...midline.map((v) => model.base[v * 3 + 1]));
+  for (const v of midline) if (model.base[v * 3 + 1] < crotch + 0.1) expect(cover[v]).toBeGreaterThan(0);
 });
 
 test("a size out of reach is reported, not faked", () => {

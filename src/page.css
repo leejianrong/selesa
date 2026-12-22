@@ -1,0 +1,9 @@
+body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #e9e6e2; color: #222; }
+canvas { display: block; width: 100vw; height: 100dvh; touch-action: none; }
+form { position: fixed; top: 12px; left: 12px; background: #fffd; padding: 12px; border-radius: 10px; width: 210px; }
+label { display: flex; justify-content: space-between; margin-bottom: 6px; }
+input { width: 70px; }
+input[type=checkbox] { width: auto; }
+output { display: block; margin-top: 8px; white-space: pre-line; }
+textarea { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
+button { margin-bottom: 6px; }

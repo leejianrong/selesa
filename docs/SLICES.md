@@ -37,6 +37,9 @@ decide on extra deformations or an artist before V2.
 - Girth of a known cylinder is correct
 - UK size converts to the expected underbust and bust
 
+**Result (2026-12-22):** measurements are met for 153 of 154 sizes, but large
+cups are misshapen (`shape-checks.md`). Fix that before V2.
+
 ## V2: Usable body tool
 
 **Delivers:** R0, R4, R5

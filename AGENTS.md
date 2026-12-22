@@ -6,7 +6,10 @@ are in `docs/`. Trust the code over the docs, and fix the docs.
 ## Rules that are not visible in the code
 
 - Adults only: never export or add child, teen or baby shape data (ADR-0003).
-- No genitals. Nipples stay flattened unless a user opts in behind the 18+ step.
+- No genitals. Clothed by default; unclothed only behind the 18+ step.
+- Render only the clothed body when you need to look at it.
+- "Reached" in `docs/size-reach.md` means the numbers match, not that the shape is
+  sound. Check `make shapes` after touching shapes or the solver.
 - Vertex order in `public/model` must not change between releases: garments and
   rigging will depend on it.
 - Every new asset needs a row in `ASSETS.md`. No SMPL/SMPL-X (non-commercial).

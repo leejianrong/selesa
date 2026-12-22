@@ -93,6 +93,20 @@ export class BodyModel {
     }));
   }
 
+  /** Vertices that any cup-size target moves by more than `min` metres. */
+  breastVertices(min = 0.002): Set<number> {
+    const moved = new Set<number>();
+    this.manifest.targets.forEach((target, n) => {
+      if (target.factors?.length !== 6) return; // only the breast targets have six factors
+      const { index, delta } = this.data[n];
+      for (let i = 0; i < index.length; i++) {
+        const length = Math.hypot(delta[i * 3], delta[i * 3 + 1], delta[i * 3 + 2]) * this.manifest.deltaScale;
+        if (length > min) moved.add(index[i]);
+      }
+    });
+    return moved;
+  }
+
   /** Vertex positions in metres, Y up, facing +Z. */
   blend(shape: Shape, out = new Float32Array(this.base.length)): Float32Array {
     out.set(this.base);

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Selesa: size review</title>
+  <link rel="stylesheet" href="/src/page.css" />
+</head>
+<body>
+  <form id="controls">
+    <label>Size (UK) <select name="size"></select></label>
+    <label>Unclothed (18+) <input id="unclothed" type="checkbox" /></label>
+    <textarea name="note" rows="3" placeholder="What looks wrong?"></textarea>
+    <div><button type="button" value="good">Good</button> <button type="button" value="wrong">Wrong</button></div>
+    <div><button type="button" id="previous">Previous</button> <button type="button" id="next">Next</button></div>
+    <button type="button" id="copy">Copy results</button>
+    <output id="result">Loading…</output>
+  </form>
+  <canvas id="view"></canvas>
+  <script type="module" src="/src/review.ts"></script>
+</body>
+</html>

@@ -25,7 +25,9 @@ None. Round 1 closed on 2026-12-22.
 | Q21 | Ethnicity shape targets | ASSUMED | A fixed equal blend of the three MakeHuman sets; not a control | PLAN §Shape |
 | Q22 | Runway walks, photorealism, wide skin tone range | DEFERRED | Important long-term goal; MVP must not block it (stated 2026-12-22) | PLAN §Long-term goal |
 | Q23 | How are sizes communicated? | DECIDED | Bra labels such as 32A and 30D as well as cm | PLAN §Scope |
-| Q24 | Which shape parameters? | DECIDED | Shape, perkiness, firmness, bounce, separation, and more; suggestions await a choice | PLAN §Shape parameters |
+| Q24 | Which shape parameters? | DECIDED | Shape, perkiness, firmness, bounce, separation, and the suggested list in PLAN | PLAN §Shape parameters |
+| Q25 | Licence for this project's own code and content | FORK | Recommended: keep all rights reserved and make the repo private | README |
+| Q26 | What is shown by default? | DECIDED | Clothed; unclothed behind the 18+ confirmation | ADR-0003 |
 | Q1 | What is in the MVP? | DECIDED | Public web app for adjusting and viewing 3D breasts and torsos | n/a |
 | Q2 | Apparel visualisation, sales, social campaign | DECIDED | After the MVP | n/a |
 | Q3 | Base body model | ASSUMED | MakeHuman/MPFB2 assets (CC0), the same data Anny (Apache 2.0) uses. SMPL/SMPL-X rejected: non-commercial without a paid licence | ADR-0001 |
@@ -38,7 +40,7 @@ None. Round 1 closed on 2026-12-22.
 | Q10 | Age range | ASSUMED | Adults only. The source model includes child body shapes; those are stripped at export, not merely hidden | ADR-0003 |
 | Q11 | Photo upload or body scanning | DEFERRED | Out of the MVP: large privacy and abuse surface | n/a |
 | Q12 | Personal data | ASSUMED | None collected; at most cookieless page analytics | PLAN |
-| Q13 | Units and sizing system | ASSUMED | cm/inch toggle; UK cup sizing first, other systems later | PLAN |
+| Q13 | Units and sizing system | DECIDED | cm/inch toggle; UK and US sizing (owner asked for both), EU later | PLAN |
 | Q14 | Devices | ASSUMED | Phone and desktop browsers, phone first | PLAN |
 | Q15 | Success measure | ASSUMED | Measured underbust and bust on the mesh within 2 cm of input across the supported range; usable on a mid-range phone at 30 fps or more | PLAN |
 | Q16 | Versioning | ASSUMED | Parameter schema version in every share link | PLAN |

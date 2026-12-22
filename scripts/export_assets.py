@@ -21,9 +21,15 @@ PROPORTIONS = ("idealproportions", "uncommonproportions")
 CUP = ("mincup", "averagecup", "maxcup")
 FIRMNESS = ("minfirmness", "averagefirmness", "maxfirmness")
 RACES = ("african", "asian", "caucasian")
-LOCALS = [f"torso/measure-{m}-circ-{d}" for m in ("underbust", "bust") for d in ("incr", "decr")]
+LOCALS = [f"torso/measure-underbust-circ-{d}" for d in ("incr", "decr")]
 LOCALS += [f"torso/torso-scale-{m}-{d}" for m in ("horiz", "depth") for d in ("incr", "decr")]
 LOCALS += [f"breast/nipple-{m}-decr" for m in ("point", "size")]
+# This source target is broken: it moves the whole body, by up to 12 cm, not just the
+# breasts. Its young counterpart stands in for it.
+REPLACED = {
+    "breast/female-old-minmuscle-minweight-maxcup-averagefirmness":
+        "breast/female-young-minmuscle-minweight-maxcup-averagefirmness",
+}
 # MakeHuman stores decimetres with three decimals, so int16 thousandths are lossless.
 UNIT = 0.001
 
@@ -90,7 +96,7 @@ def main(anny_dir, out_dir):
     entries = [(p, f) for p, f in macro_targets()] + [(p, None) for p in LOCALS]
     targets, raw = [], {}
     for name, factors in entries:
-        offsets = [(remap[i], d) for i, d in read_target(data / "targets" / f"{name}.target.gz") if i in remap]
+        offsets = [(remap[i], d) for i, d in read_target(data / "targets" / f"{REPLACED.get(name, name)}.target.gz") if i in remap]
         raw[name.split("/")[-1]] = dict(offsets)
         offset = len(blob)
         blob += struct.pack(f"<{len(offsets)}H", *[i for i, _ in offsets])
@@ -111,7 +117,7 @@ def main(anny_dir, out_dir):
         "triangleCount": len(triangles) // 3,
         "deltaScale": UNIT * 0.1,
         "baseVertexIds": [used[0], used[body_vertices - 1]],
-        "landmarks": landmarks(vertices, used, remap, raw),
+        "landmarks": landmarks(vertices, used, raw),
         "armVertices": {"offset": arm_offset, "count": len(arms)},
         "targets": targets,
     }
@@ -130,16 +136,14 @@ def arm_vertices(weights_path, remap):
     return sorted(remap[i] for i, w in total.items() if w > 0.5 and i in remap)
 
 
-def landmarks(vertices, used, remap, raw):
+def landmarks(vertices, used, raw):
     """Vertices that mark where a tape measure would go."""
     pos = {new: vertices[old] for new, old in enumerate(used)}
     size = lambda d: sum(c * c for c in d) ** 0.5
     nipple_target = raw["nipple-point-decr"]
     nipple = max((i for i in nipple_target if pos[i][0] > 0), key=lambda i: size(nipple_target[i]))
-    # Underbust: front midline, level with the lowest part of the average-weight large cup.
-    breast = raw["female-young-averagemuscle-averageweight-maxcup-averagefirmness"]
-    peak = max(size(d) for d in breast.values())
-    fold_y = min(pos[i][1] + d[1] for i, d in breast.items() if size(d) > 0.15 * peak)
+    # Underbust: front midline, a tape's width under an average breast's fold.
+    fold_y = pos[nipple][1] - 0.7  # decimetres
     front = [i for i in pos if abs(pos[i][0]) < 1e-3 and pos[i][2] > 0]
     underbust = min(front, key=lambda i: abs(pos[i][1] - fold_y))
     return {"nipple": nipple, "underbust": underbust}

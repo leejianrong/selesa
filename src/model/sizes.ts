@@ -1,26 +1,39 @@
-/** UK sizes. A size means: underbust = band inches, bust = band + cup step inches. */
+/**
+ * UK and US sizes, anchored to the European standard (EN 13402): a 32 band is a 70 cm
+ * underbust, an A cup is 13 cm more at the bust, and each UK letter adds an inch.
+ * US bands are the same and so are the steps; only the letters differ above DD.
+ * Brands differ, so this is one convention rather than a fact.
+ */
 export const UK_CUPS = ["AA", "A", "B", "C", "D", "DD", "E", "F", "FF", "G", "GG", "H", "HH", "J"];
-export const UK_BANDS = [24, 26, 28, 30, 32, 34, 36, 38, 40, 42];
-export const CM_PER_INCH = 2.54;
+export const US_CUPS = ["AA", "A", "B", "C", "D", "DD", "DDD", "G", "H", "I", "J", "K", "L", "M"];
+export const BANDS = [28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48];
+export type System = "UK" | "US";
+const CUPS: Record<System, string[]> = { UK: UK_CUPS, US: US_CUPS };
+// US brands also write DD as E, and DDD as F.
+const US_ALIASES: Record<string, string> = { E: "DD", F: "DDD" };
+const INCH = 2.54;
+const A_CUP_CM = 13;
 
-export function ukToCm(band: number, cup: string): { underbust: number; bust: number } {
-  const step = UK_CUPS.indexOf(cup);
-  if (step < 0) throw new Error(`unknown UK cup ${cup}`);
-  return { underbust: band * CM_PER_INCH, bust: (band + step) * CM_PER_INCH };
+export function sizeToCm(band: number, cup: string, system: System = "UK"): { underbust: number; bust: number } {
+  const step = CUPS[system].indexOf((system === "US" && US_ALIASES[cup]) || cup);
+  if (step < 0) throw new Error(`unknown ${system} cup ${cup}`);
+  const underbust = 70 + (band - 32) * 2.5;
+  return { underbust, bust: underbust + A_CUP_CM + (step - 1) * INCH };
 }
 
-/** "32A" or "30 dd" to measurements; null if it is not a UK size we know. */
-export function parseSize(label: string): { underbust: number; bust: number } | null {
-  const match = /^\s*(\d{2})\s*([a-j]{1,2})\s*$/i.exec(label);
+/** "32A" or "30 dd" to measurements; null if it is not a size we know. */
+export function parseSize(label: string, system: System = "UK"): { underbust: number; bust: number } | null {
+  const match = /^\s*(\d{2})\s*([a-m]{1,3})\s*$/i.exec(label);
   if (!match) return null;
   const band = Number(match[1]);
-  const cup = match[2].toUpperCase();
-  return UK_BANDS.includes(band) && UK_CUPS.includes(cup) ? ukToCm(band, cup) : null;
+  let cup = match[2].toUpperCase();
+  if (system === "US") cup = US_ALIASES[cup] ?? cup;
+  return BANDS.includes(band) && CUPS[system].includes(cup) ? sizeToCm(band, cup, system) : null;
 }
 
-/** The nearest UK size, or null when the measurements fall outside the table. */
-export function sizeLabel(underbust: number, bust: number): string | null {
-  const band = 2 * Math.round(underbust / CM_PER_INCH / 2);
-  const cup = UK_CUPS[Math.round(bust / CM_PER_INCH - band)];
-  return UK_BANDS.includes(band) && cup ? `${band}${cup}` : null;
+/** The nearest size, or null when the measurements fall outside the table. */
+export function sizeLabel(underbust: number, bust: number, system: System = "UK"): string | null {
+  const band = 2 * Math.round((underbust - 70) / 5) + 32;
+  const cup = CUPS[system][1 + Math.round((bust - underbust - A_CUP_CM) / INCH)];
+  return BANDS.includes(band) && cup ? `${band}${cup}` : null;
 }

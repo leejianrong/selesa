@@ -4,21 +4,16 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Selesa: size range test</title>
-  <style>
-    body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #e9e6e2; color: #222; }
-    canvas { display: block; width: 100vw; height: 100dvh; touch-action: none; }
-    form { position: fixed; top: 12px; left: 12px; background: #fffd; padding: 12px; border-radius: 10px; width: 210px; }
-    label { display: flex; justify-content: space-between; margin-bottom: 6px; }
-    input { width: 70px; }
-    output { display: block; margin-top: 8px; white-space: pre-line; }
-  </style>
+  <link rel="stylesheet" href="/src/page.css" />
 </head>
 <body>
   <form id="controls">
-    <label>Size (UK) <input name="size" placeholder="32A" autocomplete="off" /></label>
+    <label>Sizing <select name="system"><option>UK</option><option>US</option></select></label>
+    <label>Size <input name="size" placeholder="32A" autocomplete="off" /></label>
     <label>Underbust (cm) <input name="underbust" type="number" min="55" max="120" step="0.1" value="75" /></label>
     <label>Bust (cm) <input name="bust" type="number" min="55" max="180" step="0.1" value="90" /></label>
     <button>Show</button>
+    <label>Unclothed (18+) <input id="unclothed" type="checkbox" /></label>
     <output id="result">Loading…</output>
   </form>
   <canvas id="view"></canvas>

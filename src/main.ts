@@ -1,46 +1,46 @@
-import { BodyModel } from "./model/body.ts";
-import { parseSize, sizeLabel } from "./model/sizes.ts";
+import { showStartError, startApp } from "./app.ts";
+import { projection, ribcageShape } from "./model/measure.ts";
+import { parseSize, sizeLabel, type System } from "./model/sizes.ts";
 import { solve } from "./model/solver.ts";
-import { createViewer } from "./viewer.ts";
 
 const form = document.querySelector<HTMLFormElement>("#controls")!;
 const result = document.querySelector<HTMLOutputElement>("#result")!;
 
-async function fetchModel(path: string) {
-  const response = await fetch(import.meta.env.BASE_URL + path);
-  if (!response.ok) throw new Error(`${path}: ${response.status}`);
-  return response;
-}
-
 async function start() {
-  const [manifest, bin] = await Promise.all([
-    fetchModel("model/manifest.json").then((r) => r.json()),
-    fetchModel("model/body.bin").then((r) => r.arrayBuffer()),
-  ]);
-  const model = new BodyModel(manifest, bin);
-  const viewer = createViewer(document.querySelector("#view")!, model.triangles, manifest.vertexCount);
+  const { model, viewer } = await startApp();
   viewer.view(0, 0, 3.9);
 
   const update = () => {
     const want = { underbust: Number(form.underbust.value), bust: Number(form.bust.value) };
-    const { girths, reached, positions } = solve(model, want);
+    const { shape, girths, reached, positions } = solve(model, want);
+    const out = projection(model, positions, model.blend(ribcageShape(shape)));
     viewer.show(positions);
-    const size = sizeLabel(want.underbust, want.bust);
+    const system = form.system.value as System;
+    const size = sizeLabel(want.underbust, want.bust, system);
     form.size.value = size ?? "";
     result.textContent =
-      (size ? `Size ${size} (UK)\n` : "") +
+      (size ? `Size ${size} (${system})\n` : "") +
       `Model underbust ${girths.underbust.toFixed(1)} cm\nModel bust ${girths.bust.toFixed(1)} cm` +
+      `\nDifference ${(girths.bust - girths.underbust).toFixed(1)} cm\nProjection ${out.toFixed(1)} cm` +
       (reached ? "" : "\nThis size is out of reach. Showing the closest shape.");
     result.dataset.underbust = String(girths.underbust);
     result.dataset.bust = String(girths.bust);
   };
   // A typed size fills the two measurements; editing those relabels the size on Show.
-  form.size.addEventListener("input", () => {
-    const measurements = parseSize(form.size.value);
-    form.size.setCustomValidity(measurements || !form.size.value ? "" : "Enter a UK size such as 32A or 30DD");
+  const readSize = () => {
+    const system = form.system.value as System;
+    const measurements = parseSize(form.size.value, system);
+    form.size.setCustomValidity(measurements || !form.size.value ? "" : `Enter a ${system} size such as 32A or 30DD`);
     if (!measurements) return;
     form.underbust.value = measurements.underbust.toFixed(1);
     form.bust.value = measurements.bust.toFixed(1);
+  };
+  form.size.addEventListener("input", readSize);
+  // Changing system keeps the body and renames its size.
+  form.system.addEventListener("change", () => {
+    form.size.value = sizeLabel(Number(form.underbust.value), Number(form.bust.value), form.system.value as System) ?? "";
+    form.size.setCustomValidity("");
+    update();
   });
   for (const field of [form.underbust, form.bust]) {
     field.addEventListener("input", () => {
@@ -56,7 +56,4 @@ async function start() {
   Object.assign(window, { selesa: { view: viewer.view } });
 }
 
-start().catch((error) => {
-  console.error(error);
-  result.textContent = "Could not start the 3D view. Your browser may not support WebGL.";
-});
+start().catch(showStartError(result));

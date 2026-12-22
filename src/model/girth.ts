@@ -1,5 +1,5 @@
-/** Tape-measure girth: slice the torso horizontally and take the convex hull's perimeter. */
-type Point = [number, number];
+/** Cross-sections of the mesh, and tape-measure girth from them. */
+export type Point = [number, number];
 
 export function hullPerimeter(points: Point[]): number {
   if (points.length < 2) return 0;
@@ -22,26 +22,21 @@ export function hullPerimeter(points: Point[]): number {
 }
 
 /**
- * Girth of the torso at height y. The cross-section is split into connected loops
- * so that arms are left out; the loop with the largest perimeter around x=0 wins.
+ * Cuts the mesh with the plane `position[axis] = at`. Each point keeps the other
+ * two coordinates in x, y, z order; segments are pairs of point keys.
  */
-export function girthAt(positions: Float32Array, triangles: Uint32Array, y: number): number {
+export function crossSection(positions: Float32Array, triangles: Uint32Array, axis: 0 | 1, at: number) {
+  const [u, v] = axis === 0 ? [1, 2] : [0, 2];
   const points = new Map<number, Point>(); // keyed by mesh edge
-  const parent = new Map<number, number>();
-  const find = (k: number): number => {
-    let root = k;
-    while (parent.get(root) !== root) root = parent.get(root)!;
-    parent.set(k, root);
-    return root;
-  };
+  const segments: [number, number][] = [];
   const vertices = positions.length / 3;
   const crossing = (a: number, b: number): number => {
     const key = a < b ? a * vertices + b : b * vertices + a;
     if (!points.has(key)) {
       const [i, j] = a < b ? [a * 3, b * 3] : [b * 3, a * 3];
-      const t = (y - positions[i + 1]) / (positions[j + 1] - positions[i + 1]);
-      points.set(key, [positions[i] + t * (positions[j] - positions[i]), positions[i + 2] + t * (positions[j + 2] - positions[i + 2])]);
-      parent.set(key, key);
+      const t = (at - positions[i + axis]) / (positions[j + axis] - positions[i + axis]);
+      const lerp = (k: number) => positions[i + k] + t * (positions[j + k] - positions[i + k]);
+      points.set(key, [lerp(u), lerp(v)]);
     }
     return key;
   };
@@ -51,10 +46,27 @@ export function girthAt(positions: Float32Array, triangles: Uint32Array, y: numb
     for (let e = 0; e < 3; e++) {
       const a = triangles[f + e];
       const b = triangles[f + ((e + 1) % 3)];
-      if (positions[a * 3 + 1] >= y !== positions[b * 3 + 1] >= y) cut.push(crossing(a, b));
+      if (positions[a * 3 + axis] >= at !== positions[b * 3 + axis] >= at) cut.push(crossing(a, b));
     }
-    if (cut.length === 2) parent.set(find(cut[0]), find(cut[1]));
+    if (cut.length === 2) segments.push([cut[0], cut[1]]);
   }
+  return { points, segments };
+}
+
+/**
+ * Girth of the torso at height y. The cross-section is split into connected loops
+ * so that arms are left out; the loop with the largest perimeter around x=0 wins.
+ */
+export function girthAt(positions: Float32Array, triangles: Uint32Array, y: number): number {
+  const { points, segments } = crossSection(positions, triangles, 1, y);
+  const parent = new Map([...points.keys()].map((k) => [k, k]));
+  const find = (k: number): number => {
+    let root = k;
+    while (parent.get(root) !== root) root = parent.get(root)!;
+    parent.set(k, root);
+    return root;
+  };
+  for (const [a, b] of segments) parent.set(find(a), find(b));
   const loops = new Map<number, Point[]>();
   for (const [key, point] of points) {
     const root = find(key);

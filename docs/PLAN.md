@@ -40,7 +40,7 @@ Wanted by the owner (2026-12-22), with where each is expected to land.
 | Shape, perkiness (sag) | MVP (perkiness and part of shape are code deformations) |
 | Bounce | With the runway goal: needs motion and soft-tissue simulation |
 
-Suggested additions, not yet agreed:
+Also agreed (2026-12-22):
 
 | Parameter | Note |
 |-----------|------|
@@ -62,11 +62,12 @@ Suggested additions, not yet agreed:
 **In this milestone.**
 
 - Full female body, one relaxed pose
-- Size entry as a bra label (32A, 30D; UK sizing) or as measurements in cm or
+- Size entry as a bra label (32A, 30D; UK or US sizing) or as measurements in cm or
   inches, with each shown alongside the other
 - Shape sliders: build, height, age (25 and over), firmness, sag, spacing,
   height on chest, projection, upper/lower fullness, left/right difference
 - Matte surface, several skin tones, orbit and zoom
+- Clothed by default; unclothed behind the 18+ confirmation
 - Shareable link; optional nipple detail behind an 18+ confirmation
 - Public deployment, phone first
 
@@ -153,10 +154,9 @@ is judged by eye from a fixed set of rendered sizes; that review is manual.
 
 ## Open risks
 
-- **Size range.** V1 reaches every UK size from 24AA to 42J numerically, but 72
-  of 140 need controls pushed past the source data (`size-reach.md`). Whether
-  those look right is unreviewed. Underbust 60 and 110 cm were spot-checked and
-  reached.
+- **Large cups are broken.** Past the source data, cups from about F fold and
+  pass through themselves (`shape-checks.md`), and H and J look wrong. This is
+  the top risk to R2 and needs new shaping code or a 3D artist.
 - **Solve time.** Up to about 200 ms on the build machine; phones are slower, so
   R5 is at risk until V2 measures it.
 - **Realism of code-written sag.** It moves vertices without simulating tissue,

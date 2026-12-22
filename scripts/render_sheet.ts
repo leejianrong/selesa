@@ -2,7 +2,7 @@
 import { mkdirSync } from "node:fs";
 import { openApp } from "./serve.ts";
 
-const bands = [24, 28, 32, 36, 40, 42];
+const bands = [28, 32, 36, 40, 44, 48];
 const cups = ["AA", "B", "D", "F", "H", "J"];
 
 const { page, errors, close } = await openApp({ width: 500, height: 500 });
