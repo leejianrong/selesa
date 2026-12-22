@@ -155,7 +155,8 @@ is judged by eye from a fixed set of rendered sizes; that review is manual.
 
 - **Size range.** V1 reaches every UK size from 24AA to 42J numerically, but 72
   of 140 need controls pushed past the source data (`size-reach.md`). Whether
-  those look right is unreviewed. Underbust 110 cm is above the tested bands.
+  those look right is unreviewed. Underbust 60 and 110 cm were spot-checked and
+  reached.
 - **Solve time.** Up to about 200 ms on the build machine; phones are slower, so
   R5 is at risk until V2 measures it.
 - **Realism of code-written sag.** It moves vertices without simulating tissue,
