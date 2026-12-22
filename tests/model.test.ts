@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { breastTriangles, selfIntersections } from "../src/model/checks.ts";
 import { clothingCover } from "../src/model/clothing.ts";
 import { girthAt } from "../src/model/girth.ts";
 import { loadModel } from "../src/model/load-node.ts";
@@ -51,6 +52,20 @@ test("cup size grows the breast, not the ribcage", () => {
   expect(large.shape.locals).toEqual({ ...small.shape.locals });
   const out = (s: typeof small) => projection(model, s.positions, model.blend(ribcageShape(s.shape)));
   expect(out(large) - out(small)).toBeGreaterThan(2);
+});
+
+test("large cups grow steadily and never cross themselves", () => {
+  const model = loadModel();
+  const faces = breastTriangles(model);
+  let previous = 0;
+  for (const cup of ["E", "F", "FF", "G", "GG", "H", "HH", "J"]) {
+    const { shape, positions, reached } = solve(model, sizeToCm(34, cup));
+    const out = projection(model, positions, model.blend(ribcageShape(shape)));
+    expect(reached).toBe(true);
+    expect(selfIntersections(positions, faces)).toBe(0);
+    expect(out).toBeGreaterThan(previous);
+    previous = out;
+  }
 });
 
 test("painted clothing covers the breasts, nipples and groin", () => {

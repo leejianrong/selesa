@@ -26,7 +26,7 @@ None. Round 1 closed on 2026-12-22.
 | Q22 | Runway walks, photorealism, wide skin tone range | DEFERRED | Important long-term goal; MVP must not block it (stated 2026-12-22) | PLAN §Long-term goal |
 | Q23 | How are sizes communicated? | DECIDED | Bra labels such as 32A and 30D as well as cm | PLAN §Scope |
 | Q24 | Which shape parameters? | DECIDED | Shape, perkiness, firmness, bounce, separation, and the suggested list in PLAN | PLAN §Shape parameters |
-| Q25 | Licence for this project's own code and content | FORK | Recommended: keep all rights reserved and make the repo private | README |
+| Q25 | Licence for this project's own code and content | DECIDED | All rights reserved | LICENSE |
 | Q26 | What is shown by default? | DECIDED | Clothed; unclothed behind the 18+ confirmation | ADR-0003 |
 | Q1 | What is in the MVP? | DECIDED | Public web app for adjusting and viewing 3D breasts and torsos | n/a |
 | Q2 | Apparel visualisation, sales, social campaign | DECIDED | After the MVP | n/a |

@@ -154,9 +154,9 @@ is judged by eye from a fixed set of rendered sizes; that review is manual.
 
 ## Open risks
 
-- **Large cups are broken.** Past the source data, cups from about F fold and
-  pass through themselves (`shape-checks.md`), and H and J look wrong. This is
-  the top risk to R2 and needs new shaping code or a 3D artist.
+- **Large cups are our own shaping.** Above the source data (from about F) the
+  shape comes from `enlarge`, which no longer crosses itself but has not been
+  compared with real bodies. The mesh is coarse, so big sizes look angular.
 - **Solve time.** Up to about 200 ms on the build machine; phones are slower, so
   R5 is at risk until V2 measures it.
 - **Realism of code-written sag.** It moves vertices without simulating tissue,

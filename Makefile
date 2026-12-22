@@ -16,7 +16,7 @@ e2e: ## Browser acceptance test
 	npm run e2e
 sweep: ## Rewrite docs/size-reach.md
 	npm run sweep
-sheet: ## Render docs/img/size-sheet.png for review by eye
+sheet: ## Render docs/img/size-sheet-uk.png and -us.png for review by eye
 	npm run sheet
 shapes: ## Rewrite docs/shape-checks.md
 	npm run shapes

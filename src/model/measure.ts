@@ -1,5 +1,5 @@
 import type { BodyModel, Shape } from "./body.ts";
-import { girthAt } from "./girth.ts";
+import { crossSection, girthAt } from "./girth.ts";
 
 export interface Girths { underbust: number; bust: number } // cm
 
@@ -25,10 +25,10 @@ export function measureUnderbust(model: BodyModel, ribcage: Float32Array): numbe
  */
 export function projection(model: BodyModel, positions: Float32Array, ribcage: Float32Array): number {
   const n = model.manifest.landmarks.nipple * 3;
+  // A true slice, so that a nipple between two rows of vertices still has a breastbone.
   let wall = -Infinity;
-  for (const v of model.torso) {
-    const i = v * 3;
-    if (Math.abs(ribcage[i]) < 0.015 && Math.abs(ribcage[i + 1] - positions[n + 1]) < 0.012) wall = Math.max(wall, ribcage[i + 2]);
+  for (const [x, z] of crossSection(ribcage, model.torso, 1, positions[n + 1]).points.values()) {
+    if (Math.abs(x) < 0.02) wall = Math.max(wall, z);
   }
   return (positions[n + 2] - wall) * 100;
 }

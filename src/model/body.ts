@@ -1,4 +1,5 @@
 /** Blends the exported MakeHuman offsets into one vertex buffer (port of Anny's weighting). */
+import { enlarge } from "./enlarge.ts";
 
 export interface Target { name: string; factors: string[] | null; offset: number; count: number }
 export interface Manifest {
@@ -18,7 +19,7 @@ export interface Shape {
   weight: number;
   height: number;
   proportions: number;
-  cupsize: number; // beyond 0..1 extrapolates past the source data
+  cupsize: number; // beyond 0..1 goes past the source data
   firmness: number;
   locals: Record<string, number>; // signed; positive uses `-incr`, negative `-decr`
 }
@@ -52,7 +53,8 @@ export function factorWeights(shape: Shape): Map<string, number> {
     ...spread(shape.weight, ["minweight", "averageweight", "maxweight"]),
     ...spread(shape.height, ["minheight", "maxheight"]),
     ...spread(shape.proportions, ["idealproportions", "uncommonproportions"]),
-    ...spread(shape.cupsize, ["mincup", "averagecup", "maxcup"], true),
+    // Below 0 extrapolates; above 1 is left to enlarge().
+    ...spread(Math.min(1, shape.cupsize), ["mincup", "averagecup", "maxcup"], true),
     ...spread(shape.firmness, ["minfirmness", "averagefirmness", "maxfirmness"]),
   ]);
 }
@@ -69,6 +71,7 @@ export class BodyModel {
   readonly manifest: Manifest;
   readonly base: Float32Array;
   readonly triangles: Uint32Array;
+  readonly torsoVertices: number[];
   /** Triangles without the arms, for torso measurements. */
   readonly torso: Uint32Array;
   private readonly data: { index: Uint16Array; delta: Int16Array }[];
@@ -86,6 +89,7 @@ export class BodyModel {
       if (face.every((v) => !arms.has(v) && v < manifest.bodyVertexCount)) torso.push(...face);
     }
     this.torso = Uint32Array.from(torso);
+    this.torsoVertices = [...new Set(torso)];
     // Offsets are only 2-byte aligned, which is all Uint16/Int16 views need.
     this.data = manifest.targets.map((t) => ({
       index: new Uint16Array(bin, t.offset, t.count),
@@ -122,6 +126,7 @@ export class BodyModel {
         out[v + 2] += delta[i * 3 + 2] * weight;
       }
     });
+    if (shape.cupsize > 1) enlarge(this, out, shape.cupsize - 1);
     return out;
   }
 }
