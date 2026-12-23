@@ -26,6 +26,15 @@ make setup
 make dev     # open the printed address
 ```
 
+To run it with accounts (saved bodies, and uploads for designers):
+
+```bash
+make serve   # http://localhost:3000, data kept in ./data
+```
+
+Settings, including Postgres and Google, Microsoft or Apple sign-in, are in
+[.env.example](.env.example).
+
 Run `make` to list the other targets.
 
 ## Using it

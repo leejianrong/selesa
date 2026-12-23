@@ -1,0 +1,137 @@
+/** The API and the built app. Every body and design belongs to one account. */
+import { randomUUID } from "node:crypto";
+import { readFile, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { type Context, Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { csrf } from "hono/csrf";
+import { decodeSpec, encodeSpec } from "../src/model/spec.ts";
+import { type Auth, createAuth, migrateAuth } from "./auth.ts";
+import type { Config } from "./config.ts";
+import { migrate, openDatabase } from "./db.ts";
+
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+/** Per account, so one person cannot fill the disk or the database. */
+const MAX_ITEMS = 100;
+export const DESIGN_KINDS = ["bra", "lingerie", "bikini", "other"];
+
+/** The type is read from the file itself, never from what the browser claims. */
+function imageType(bytes: Uint8Array): string | null {
+  const starts = (at: number, ...expected: number[]) => expected.every((byte, i) => bytes[at + i] === byte);
+  if (starts(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png";
+  if (starts(0, 0xff, 0xd8, 0xff)) return "image/jpeg";
+  if (starts(0, 0x52, 0x49, 0x46, 0x46) && starts(8, 0x57, 0x45, 0x42, 0x50)) return "image/webp";
+  return null;
+}
+
+const json = (c: Context): Promise<Record<string, unknown>> => c.req.json<Record<string, unknown>>().catch(() => ({}));
+const cleanName = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 80) : "");
+
+type User = Auth["$Infer"]["Session"]["user"];
+type Env = { Variables: { user: User } };
+
+export async function createApp(config: Config, dist?: string) {
+  const { db, type } = openDatabase(config);
+  const auth = createAuth(config, db, type);
+  await migrateAuth(auth);
+  await migrate(db);
+  const upload = (id: string) => join(config.dataDir, "uploads", id);
+
+  const app = new Hono<Env>();
+  app.use(async (c, next) => {
+    await next();
+    // The same headers the static site sends (public/_headers).
+    c.res.headers.set("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+    c.res.headers.set("X-Content-Type-Options", "nosniff");
+    c.res.headers.set("Referrer-Policy", "no-referrer");
+  });
+  app.get("/api/config", (c) => c.json({ providers: Object.keys(config.providers) }));
+  app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+
+  app.use("/api/*", csrf({ origin: new URL(config.url).origin }));
+  const account = new Hono<Env>();
+  account.use(async (c, next) => {
+    const session = await auth.api.getSession({ headers: c.req.raw.headers });
+    if (!session) return c.json({ error: "Sign in first." }, 401);
+    if (!session.user.adult) return c.json({ error: "Confirm that you are 18 or older first." }, 403);
+    c.set("user", session.user);
+    c.header("Cache-Control", "no-store");
+    await next();
+  });
+
+  const count = async (table: "body" | "design", userId: string) =>
+    Number((await db.selectFrom(table).select((eb) => eb.fn.countAll().as("n")).where("user_id", "=", userId).executeTakeFirstOrThrow()).n);
+  const full = (c: Context) => c.json({ error: `You have reached the limit of ${MAX_ITEMS}. Delete one first.` }, 409);
+  const missing = (c: Context) => c.json({ error: "Not found." }, 404);
+
+  account.get("/bodies", async (c) =>
+    c.json(await db.selectFrom("body").select(["id", "name", "link"]).where("user_id", "=", c.var.user.id).orderBy("created_at", "desc").execute()));
+
+  account.post("/bodies", bodyLimit({ maxSize: 4096 }), async (c) => {
+    const input = await json(c);
+    const name = cleanName(input.name);
+    const spec = typeof input.link === "string" ? decodeSpec(input.link) : "none";
+    if (!name || typeof spec === "string") return c.json({ error: "A saved body needs a name and a valid link." }, 400);
+    if ((await count("body", c.var.user.id)) >= MAX_ITEMS) return full(c);
+    // Stored as we would write it, so nothing else travels along.
+    const row = { id: randomUUID(), name, link: encodeSpec(spec) };
+    await db.insertInto("body").values({ ...row, user_id: c.var.user.id, created_at: new Date().toISOString() }).execute();
+    return c.json(row, 201);
+  });
+
+  account.patch("/bodies/:id", bodyLimit({ maxSize: 4096 }), async (c) => {
+    const name = cleanName((await json(c)).name);
+    if (!name) return c.json({ error: "A saved body needs a name." }, 400);
+    const done = await db.updateTable("body").set({ name }).where("id", "=", c.req.param("id")).where("user_id", "=", c.var.user.id).executeTakeFirst();
+    return done.numUpdatedRows ? c.body(null, 204) : missing(c);
+  });
+
+  account.delete("/bodies/:id", async (c) => {
+    const done = await db.deleteFrom("body").where("id", "=", c.req.param("id")).where("user_id", "=", c.var.user.id).executeTakeFirst();
+    return done.numDeletedRows ? c.body(null, 204) : missing(c);
+  });
+
+  account.use("/designs/*", async (c, next) => {
+    if (!c.var.user.designer) return c.json({ error: "Turn on designer in your account first." }, 403);
+    await next();
+  });
+  const design = (c: Context<Env>) =>
+    db.selectFrom("design").selectAll().where("id", "=", c.req.param("id")!).where("user_id", "=", c.var.user.id).executeTakeFirst();
+
+  account.get("/designs", async (c) =>
+    c.json(await db.selectFrom("design").select(["id", "name", "kind", "bytes"]).where("user_id", "=", c.var.user.id).orderBy("created_at", "desc").execute()));
+
+  account.post("/designs", bodyLimit({ maxSize: MAX_UPLOAD_BYTES + 4096 }), async (c) => {
+    const form = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
+    const name = cleanName(form.name);
+    const kind = String(form.kind);
+    if (!name || !DESIGN_KINDS.includes(kind) || !(form.file instanceof File)) return c.json({ error: "A design needs a name, a kind and an image." }, 400);
+    const bytes = new Uint8Array(await form.file.arrayBuffer());
+    const mime = imageType(bytes);
+    if (!mime || bytes.length > MAX_UPLOAD_BYTES) return c.json({ error: "Use a PNG, JPEG or WebP image of 5 MB or less." }, 400);
+    if ((await count("design", c.var.user.id)) >= MAX_ITEMS) return full(c);
+    const id = randomUUID();
+    await writeFile(upload(id), bytes);
+    await db.insertInto("design").values({ id, user_id: c.var.user.id, name, kind, mime, bytes: bytes.length, created_at: new Date().toISOString() }).execute();
+    return c.json({ id, name, kind, bytes: bytes.length }, 201);
+  });
+
+  account.get("/designs/:id/file", async (c) => {
+    const found = await design(c);
+    if (!found) return missing(c);
+    return c.body(new Uint8Array(await readFile(upload(found.id))), 200, { "Content-Type": found.mime });
+  });
+
+  account.delete("/designs/:id", async (c) => {
+    const found = await design(c);
+    if (!found) return missing(c);
+    await db.deleteFrom("design").where("id", "=", found.id).execute();
+    await rm(upload(found.id), { force: true });
+    return c.body(null, 204);
+  });
+
+  app.route("/api", account);
+  if (dist) app.use("*", serveStatic({ root: dist }));
+  return { app, close: () => db.destroy() };
+}

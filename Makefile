@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks dev check test e2e phone sweep sheet shapes outlines export
+.PHONY: help setup hooks dev check test e2e serve phone sweep sheet shapes outlines export
 
 help: ## List targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -14,6 +14,8 @@ check: ## Fast gate: types and tests
 test: check
 e2e: ## Browser acceptance test
 	npm run e2e
+serve: ## Run the app with accounts on this computer (SQLite; see .env.example)
+	npm run build && node $(if $(wildcard .env),--env-file=.env) server/main.ts
 phone: ## Serve the built app to phones on your network
 	npm run build && npx vite preview --host
 sweep: ## Rewrite docs/size-reach.md
