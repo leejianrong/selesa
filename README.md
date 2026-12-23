@@ -48,8 +48,8 @@ illustration, not fitting or medical advice.
   volume ([size reach](docs/size-reach.md)). The volume curve is an estimate.
 - Sister sizes hold equal volume, so the model's tape bust can differ from the
   bra-size figure.
-- Large cups are an extrapolation of the source data's shape, and some have
-  geometry flaws ([shape checks](docs/shape-checks.md)).
+- Large cups are an extrapolation of the source data's shape, and many have a
+  sharp turn in the fold under the breast ([shape checks](docs/shape-checks.md)).
 
 ## Docs
 

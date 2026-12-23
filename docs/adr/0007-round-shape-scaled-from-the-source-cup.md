@@ -20,6 +20,6 @@ replaced by a smooth dome, to be added back as a detail of their own.
 - Small and medium sizes keep the source data's shape; larger ones are our
   extrapolation of it.
 - The source data's age and firmness changes to the cup carry through again.
-- On narrow bands with very large or heavily sagging breasts, a few triangles
-  cross inside the fold under the breast, where it meets the chest.
+- The skin doubles back in the fold of mid-sized breasts, where triangles crossed.
+  One light smoothing pass there removes it, moving no point more than 6 mm.
 - Gravity and sag are rules tuned by eye, not a soft-tissue simulation.

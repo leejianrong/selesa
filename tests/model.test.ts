@@ -173,3 +173,15 @@ test("a size out of reach is reported, not faked", () => {
   expect(reached).toBe(false);
   expect(girths.bust).toBeLessThan(250);
 });
+
+test("the fold under mid-sized breasts does not cross itself", () => {
+  const model = loadModel();
+  const faces = breastTriangles(model);
+  const cases = [[30, "F", 0], [30, "FF", 0], [30, "G", 0], [28, "F", 0.35], [44, "A", 0.35], [48, "AA", 0.7], [32, "E", 0.7], [42, "AA", 0.7]] as const;
+  for (const [band, cup, sag] of cases) {
+    const base = defaultShape();
+    base.form.sag = sag;
+    const { positions } = solve(model, sizeToCm(band, cup), EXTENDED, base);
+    expect([band, cup, sag, selfIntersections(positions, faces)]).toEqual([band, cup, sag, 0]);
+  }
+});
