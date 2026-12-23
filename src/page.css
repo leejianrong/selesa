@@ -27,5 +27,8 @@ button { margin-bottom: 6px; }
   .app input[type=range] { width: 60%; height: 28px; }
 }
 
+#about p { margin: 0 0 8px; font-size: 13px; }
+#speed[hidden] { display: none; }
+
 #link input { width: 100%; }
 #link[hidden] { display: none; }

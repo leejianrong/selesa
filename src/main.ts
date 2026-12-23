@@ -15,6 +15,8 @@ const system = field<HTMLSelectElement>("system");
 const band = field<HTMLSelectElement>("band");
 const cup = field<HTMLSelectElement>("cup");
 const unit = field<HTMLSelectElement>("unit");
+/** `?speed` in the address shows timings, to check a real phone. */
+const timed = new URLSearchParams(location.search).has("speed");
 const underbust = field("underbust");
 const bust = field("bust");
 
@@ -90,6 +92,7 @@ async function start() {
         : `Volume left ${solved.volume.got.toFixed(0)} ml, right ${solved.rightVolume.got.toFixed(0)} ml`,
       `Projection ${show(out)}`,
       `Height ${show((high - low) * 100)}`,
+      timed ? `Updated in ${(performance.now() - began).toFixed(0)} ms` : "",
     ].filter(Boolean).join("\n");
     Object.assign(result.dataset, {
       underbust: String(girths.underbust),
@@ -194,6 +197,26 @@ async function start() {
   });
 
   openLink();
+  if (timed) measureTurning();
+  // Turns the body for three seconds and counts the frames the device manages.
+  function measureTurning() {
+    const output = document.querySelector<HTMLOutputElement>("#speed")!;
+    output.hidden = false;
+    output.textContent = "Turning…";
+    let began = 0, frames = 0;
+    requestAnimationFrame(function turn(now) {
+      began ||= now;
+      const seconds = (now - began) / 1000;
+      viewer.view((seconds / 3) * 2 * Math.PI, 0.3, 2);
+      if (seconds < 3) {
+        frames++;
+        requestAnimationFrame(turn);
+      } else {
+        output.textContent = `Turning: ${(frames / seconds).toFixed(0)} frames per second`;
+        frame();
+      }
+    });
+  }
   Object.assign(window, { selesa: { view: viewer.view } });
 }
 

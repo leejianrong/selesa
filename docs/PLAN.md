@@ -1,6 +1,6 @@
 # Selesa: Plan
 
-Status: slices V1 to V3 and link sharing built · Milestone: MVP
+Status: slices V1 to V3, link sharing and V5 up to the deploy built · Milestone: MVP
 
 ## Problem
 
