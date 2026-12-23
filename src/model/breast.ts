@@ -82,10 +82,16 @@ export function raiseBreasts(model: BodyModel, positions: Float32Array, left: nu
   const { nippleX, nippleY, chestZ, ribs } = frame(model, positions);
 
   const side = (size: number, hang: number) => {
-    const sag = Math.min(1, Math.max(0, hang));
-    const radius = ribs * (0.036 + 0.03 * Math.sqrt(Math.max(0, size))) * (1 - 0.18 * form.projection);
+    // Gravity: the heavier the breast, the more it hangs before any sag is asked
+    // for, and firm tissue resists it. This is a rule of thumb, not a simulation.
+    const weight = 0.35 * smooth(0.3, 1.6, size) * (1 - 0.6 * form.firmness);
+    const asked = Math.min(1, Math.max(0, hang));
+    const sag = asked + (1 - asked) * weight;
+    // Large breasts widen as well as project, so they do not turn into cones.
+    const radius = ribs * (0.036 + 0.03 * Math.sqrt(Math.max(0, size)) + 0.016 * Math.max(0, size)) * (1 - 0.18 * form.projection);
     return {
       sag,
+      size,
       radius,
       projection: PROJECTION * size,
       // On a wide ribcage the breasts sit further in and lower than the source nipples.
@@ -105,14 +111,16 @@ export function raiseBreasts(model: BodyModel, positions: Float32Array, left: nu
     const front = smooth(chestZ - 0.13, chestZ - 0.06, positions[i + 2]);
     if (front === 0) continue;
     soften.set(v, 0.5);
-    const { sag, radius, projection, centreX, centreY, settle } = sides[x < 0 ? 1 : 0];
+    const { sag, radius, projection, size, centreX, centreY, settle } = sides[x < 0 ? 1 : 0];
     if (projection === 0) continue;
     const dx = Math.abs(x) - centreX;
     const dy = positions[i + 1] - centreY;
     const upper = smooth(-0.3, 0.6, dy / radius);
     // The footprint narrows towards the top and bottom, so it reads as round, not square.
     // A sagging breast is narrower where it leaves the chest.
-    const across = dx / (radius * 1.1 * (1 + 0.15 * sag - 0.25 * sag * upper));
+    // A narrow chest has only so much room towards the arm.
+    const wide = radius * 1.1 * (1 + 0.15 * sag - 0.25 * sag * upper);
+    const across = dx / (dx > 0 ? Math.min(wide, 0.09 * ribs) : wide);
     const up = dy / (radius * (0.95 + upper * (0.3 + 0.25 * form.fullness + 0.35 * sag)));
     const r2 = across * across + up * up;
     if (r2 >= 1) continue;
@@ -126,10 +134,25 @@ export function raiseBreasts(model: BodyModel, positions: Float32Array, left: nu
     // Sag lowers the whole outer dome by the same amount, so it stays round, while
     // the rim stays put. The drop depends only on height, which keeps it from folding
     // through itself.
-    const drop = settle * height * (1 + 0.45 * lower) + sag * Math.min(0.1, 0.85 * radius) * smooth(0, 0.35 * projection, height);
+    // The underside swells downwards most halfway out, which rounds it and hangs
+    // it over the fold. Height still rises steadily from the rim, so it cannot
+    // pass through itself.
+    const out = Math.min(1, height / projection);
+    const pouch = lower * 4 * out * (1 - out) * radius * (0.35 + 0.45 * sag) * Math.min(1, Math.max(0, size)) * (1 - 0.5 * form.firmness);
+    const drop = settle * height * (1 + 0.45 * lower) + sag * Math.min(0.1, 0.85 * radius) * Math.min(1, Math.max(0, 0.05 + 1.3 * size)) * smooth(0, 0.35 * projection, height) * front + pouch * front;
     moved.set([Math.sign(x) * OUTWARD * height, -drop, height * (1 - 0.25 * sag)], i);
   }
   // Smoothing the movement, not the surface, rounds the rim and keeps the body's detail.
-  relax(model, moved, soften, 4);
+  relax(model, moved, soften, 6);
   for (const v of soften.keys()) for (let k = 0; k < 3; k++) positions[v * 3 + k] += moved[v * 3 + k];
+  // Skin spreads a hard turn over a little distance: ease the surface itself where
+  // the underside meets the chest.
+  const ease = new Map<number, number>();
+  for (const v of soften.keys()) {
+    const side = sides[positions[v * 3] < 0 ? 1 : 0];
+    const low = 1 - smooth(-0.6, 0, (positions[v * 3 + 1] - side.centreY) / side.radius);
+    const shifted = Math.hypot(moved[v * 3], moved[v * 3 + 1], moved[v * 3 + 2]);
+    if (low * shifted > 0) ease.set(v, 0.5 * low * smooth(0.004, 0.02, shifted));
+  }
+  relax(model, positions, ease, 3);
 }

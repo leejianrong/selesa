@@ -103,9 +103,10 @@ machine. Not yet checked: speed and 30 fps on a real phone.
 
 **Result (2026-12-23):** sag and left/right controls are built. Sizes on bands 28,
 34, 40 and 48 keep their ribcage and volume without crossing themselves at four
-sag levels. Awaiting the owner's review of the sheet (`make sag`); heavy sag on
-large cups looks long and pointed. Reproducing left and right from a link comes
-with V4.
+sag levels. Heavy breasts also hang by their own weight with the slider at zero; this
+is a rule of thumb, not a physics simulation. Awaiting the owner's review of the
+sheet (`make sag`); at heavy sag the outer lower corners still look lumpy.
+Reproducing left and right from a link comes with V4.
 
 ## V4: Share and nipple detail
 

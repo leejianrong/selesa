@@ -52,5 +52,5 @@ impressions, with no scale, from very few people.
 | Reduction lifts and rounds as well as removing volume | Volume only | Do not treat an "after" photo as the natural shape of its size |
 
 Slice V3 added sag, which narrows the top and lowers the outer breast, and
-separate right cup and sag. Still missing from the table: a true overhanging fold,
-and a nipple direction, which needs the V4 nipple detail to show.
+separate right cup and sag. The lower half now swells into a pouch that overhangs
+the fold. Still missing from the table: a nipple direction, which needs the V4 nipple detail to show.
