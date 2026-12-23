@@ -24,6 +24,12 @@
     <label>Wear a bra <input name="bra" type="checkbox" /></label>
     <div id="bra-colours" role="group" aria-label="Bra colour" hidden></div>
     <p id="fitting" class="note" role="status" hidden></p>
+    <fieldset id="artwork" hidden>
+      <legend>Artwork: <span id="artwork-name"></span></legend>
+      <label>Size <span id="artwork-size"></span> <input type="range" name="artSize" min="2" max="30" step="1" value="8" /></label>
+      <label>Repeat all over <input type="checkbox" name="artRepeat" checked /></label>
+      <button type="button" id="remove-artwork">Remove artwork</button>
+    </fieldset>
     <details>
       <summary>Measurements</summary>
       <label>Units <select name="unit"><option value="cm">cm</option><option value="in">inches</option></select></label>
@@ -124,7 +130,7 @@
       <label>I design apparel <input id="designer" type="checkbox" /></label>
       <div id="designs" hidden>
         <h3>My designs</h3>
-        <p class="note">Only you can see these. Trying them on the body comes later.</p>
+        <p class="note">Only you can see these. Links and saved bodies do not include them.</p>
         <form id="upload-design" class="stack">
           <label>Name <input name="name" required maxlength="80" /></label>
           <label>Kind <select name="kind"><option value="bra">Bra</option><option value="lingerie">Lingerie</option><option value="bikini">Bikini</option><option value="other">Other</option></select></label>

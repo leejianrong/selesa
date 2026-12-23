@@ -132,6 +132,14 @@ describe("bodies and designs belong to one account", () => {
     const other = await signUp("nosy@example.com", { adult: true, designer: true });
     expect((await other(`/api/designs/${saved.id}/file`)).status).toBe(404);
     expect((await other(`/api/designs/${saved.id}`, { method: "DELETE" })).status).toBe(404);
+    const layout = (as: typeof mine, json: object) => as(`/api/designs/${saved.id}`, { method: "PATCH", json });
+    expect((await layout(other, { size: 20, repeat: false })).status).toBe(404);
+    expect((await layout(mine, { size: 200, repeat: false })).status).toBe(400);
+    expect((await layout(mine, { size: 12, repeat: "no" })).status).toBe(400);
+    const listed = async () => (await (await mine("/api/designs")).json())[0];
+    expect(await listed()).toMatchObject({ size: 8, repeat: true });
+    expect((await layout(mine, { size: 12, repeat: false })).status).toBe(204);
+    expect(await listed()).toMatchObject({ size: 12, repeat: false });
     expect((await visitor()(`/api/designs/${saved.id}/file`)).status).toBe(401);
     expect((await mine(`/api/designs/${saved.id}`, { method: "DELETE" })).status).toBe(204);
     expect(existsSync(join(dataDir, "uploads", saved.id))).toBe(false);

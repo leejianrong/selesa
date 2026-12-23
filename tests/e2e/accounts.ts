@@ -62,6 +62,33 @@ await page.fill("#upload-design [name=name]", "Balcony");
 await page.setInputFiles("#upload-design [name=file]", image);
 await page.click("#upload-design button");
 await page.waitForFunction(() => document.querySelector<HTMLImageElement>("#design-list img")?.naturalWidth);
+// The artwork goes on the bra, and how it was laid out is kept with the design.
+await page.click("#design-list >> text=Try on");
+await page.waitForSelector("#result[data-printed][data-worn]", { timeout: 60_000 });
+assert.equal(await page.isChecked("[name=bra]"), true);
+const view = () => page.locator("#view").screenshot();
+const repeated = await view();
+await page.uncheck("[name=artRepeat]");
+assert.ok(!(await view()).equals(repeated));
+const saved = page.waitForResponse((r) => r.request().method() === "PATCH" && r.ok());
+await page.fill("[name=artSize]", "14");
+await saved;
+await page.reload();
+await page.waitForSelector("#result[data-bust]");
+await page.click("text=My account");
+await page.click("#design-list >> text=Try on");
+assert.equal(await page.inputValue("[name=artSize]"), "14");
+assert.equal(await page.isChecked("[name=artRepeat]"), false);
+// Signing out takes the artwork off the screen.
+await page.click("#open-account");
+await page.click("#sign-out");
+await page.waitForSelector("#signed-out:visible");
+assert.equal(await page.isVisible("#artwork"), false);
+assert.equal(await page.getAttribute("#result", "data-printed"), null);
+await page.fill("#credentials [name=email]", "ada@example.com");
+await page.fill("#credentials [name=password]", password);
+await page.click("#submit-credentials");
+await page.waitForSelector("#signed-in:visible");
 await page.screenshot({ path: "runs/account.png" });
 
 await page.click("text=Delete account");

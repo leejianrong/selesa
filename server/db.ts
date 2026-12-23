@@ -1,14 +1,18 @@
 /** One set of queries for SQLite and Postgres. */
 import { join } from "node:path";
 import SQLite from "better-sqlite3";
-import { Kysely, PostgresDialect, SqliteDialect } from "kysely";
+import { type Generated, Kysely, PostgresDialect, SqliteDialect } from "kysely";
 import { type Migration, Migrator } from "kysely/migration";
 import pg from "pg";
 import type { Config } from "./config.ts";
 
 export interface Database {
   body: { id: string; user_id: string; name: string; link: string; created_at: string };
-  design: { id: string; user_id: string; name: string; kind: string; mime: string; bytes: number; created_at: string };
+  design: {
+    id: string; user_id: string; name: string; kind: string; mime: string; bytes: number; created_at: string;
+    /** How the artwork sits on the bra: the width of one copy in cm, and 1 to repeat it. */
+    size: Generated<number>; repeat: Generated<number>;
+  };
 }
 
 export function openDatabase({ databaseUrl, dataDir }: Config) {
@@ -35,6 +39,13 @@ const migrations: Record<string, Migration> = {
         .addColumn("mime", "text", (c) => c.notNull())
         .addColumn("bytes", "integer", (c) => c.notNull())
         .execute();
+    },
+  },
+  "0002_artwork_layout": {
+    async up(db) {
+      // One column at a time: SQLite takes no more.
+      await db.schema.alterTable("design").addColumn("size", "integer", (c) => c.notNull().defaultTo(8)).execute();
+      await db.schema.alterTable("design").addColumn("repeat", "integer", (c) => c.notNull().defaultTo(1)).execute();
     },
   },
 };
