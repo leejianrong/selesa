@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { defaultShape } from "../src/model/body.ts";
-import { type Form, NEUTRAL_FORM } from "../src/model/breast.ts";
+import { type Form, NEUTRAL_FORM, SAG_MAX } from "../src/model/breast.ts";
 import { breastTriangles, mirrorOf, selfIntersections } from "../src/model/checks.ts";
 import { clothingCover } from "../src/model/clothing.ts";
 import { girthAt } from "../src/model/girth.ts";
@@ -95,7 +95,7 @@ test("breast controls hold the size and leave the head and feet alone", () => {
   const neutral = solve(model, want).positions;
   const nippleY = neutral[model.manifest.landmarks.nipple * 3 + 1];
   for (const key of Object.keys(NEUTRAL_FORM) as (keyof Form)[]) {
-    for (const value of key === "sag" ? [0.5, 1] : key === "rightSag" ? [0.5] : [-1, 1]) {
+    for (const value of key === "sag" ? [0.35, SAG_MAX] : key === "rightSag" ? [0.5] : [-1, 1]) {
       const base = defaultShape();
       base.form[key] = value;
       const { positions, reached } = solve(model, want, EXTENDED, base);
@@ -115,7 +115,7 @@ test("sag lowers the breast while the ribcage and volume hold", () => {
   const nipple = model.manifest.landmarks.nipple * 3;
   for (const [band, cup] of [[34, "B"], [34, "F"], [40, "C"], [48, "J"]] as const) {
     let previous = Infinity;
-    for (const sag of [0, 0.33, 0.66, 1]) {
+    for (const sag of [0, 0.25, 0.5, SAG_MAX]) {
       const base = defaultShape();
       base.form.sag = sag;
       const { positions, reached } = solve(model, sizeToCm(band, cup), EXTENDED, base);

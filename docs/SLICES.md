@@ -38,7 +38,7 @@ decide on extra deformations or an artist before V2.
 - UK size converts to the expected underbust and bust
 
 **Result (2026-12-22):** all 154 sizes match their underbust and a target volume
-(ADR-0006), on a breast form of our own (ADR-0005). Their realism awaits the owner's review.
+(ADR-0006); the breast's shape is now set by ADR-0007. Their realism awaits the owner's review.
 
 ## V2: Usable body tool
 
@@ -105,7 +105,7 @@ machine. Not yet checked: speed and 30 fps on a real phone.
 34, 40 and 48 keep their ribcage and volume without crossing themselves at four
 sag levels. Heavy breasts also hang by their own weight with the slider at zero; this
 is a rule of thumb, not a physics simulation. Awaiting the owner's review of the
-sheet (`make sag`); at heavy sag the outer lower corners still look lumpy.
+sheet (`make sag`).
 Reproducing left and right from a link comes with V4.
 
 ## V4: Share and nipple detail

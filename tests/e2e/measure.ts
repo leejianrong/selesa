@@ -69,7 +69,7 @@ await page.click("text=Breast shape");
 await slide("projection", "1");
 await slide("firmness", "-1");
 holds(await read(), sizeToCm(34, "DD"));
-await slide("sag", "1");
+await slide("sag", "0.7");
 holds(await read(), sizeToCm(34, "DD"));
 await page.click("summary:text-is('Left and right')");
 await slide("rightCups", "1");

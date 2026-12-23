@@ -1,6 +1,6 @@
 # ADR-0005: The breast shape is our own, not the source data's cup targets
 
-Date: 2026-12-22. Status: accepted.
+Date: 2026-12-22. Status: replaced by ADR-0007.
 
 ## Context
 

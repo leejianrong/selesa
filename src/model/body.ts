@@ -1,5 +1,5 @@
 /** Blends the exported MakeHuman offsets into one vertex buffer (port of Anny's weighting). */
-import { type Form, flattenChest, raiseBreasts, NEUTRAL_FORM } from "./breast.ts";
+import { type Form, cupShape, flattenChest, raiseBreasts, NEUTRAL_FORM } from "./breast.ts";
 
 export interface Target { name: string; factors: string[] | null; offset: number; count: number }
 export interface Manifest {
@@ -111,13 +111,19 @@ export class BodyModel {
     }));
   }
 
+  /** What the source data's full cup adds to this body's flattened chest. */
+  cup(shape: Shape, flat: Float32Array): Float32Array {
+    return cupShape(this, this.blend({ ...shape, cupsize: 1, breast: null }), flat);
+  }
+
   /** Vertices that the largest breast form moves by more than `min` metres. */
   breastVertices(min = 0.002): Set<number> {
+    const full = this.cup(defaultShape(), this.blend({ ...defaultShape(), breast: 0 }));
     const grown = this.base.slice();
-    raiseBreasts(this, grown, 1.6, NEUTRAL_FORM);
+    raiseBreasts(this, grown, full, 1.8, NEUTRAL_FORM);
     // Sag reaches lower than size does.
     const sagged = this.base.slice();
-    raiseBreasts(this, sagged, 1.6, { ...NEUTRAL_FORM, sag: 1 });
+    raiseBreasts(this, sagged, full, 1.8, { ...NEUTRAL_FORM, sag: 1 });
     const moves = (p: Float32Array, v: number) => Math.hypot(...[0, 1, 2].map((k) => p[v * 3 + k] - this.base[v * 3 + k])) > min;
     return new Set(this.torsoVertices.filter((v) => moves(grown, v) || moves(sagged, v)));
   }
@@ -139,7 +145,8 @@ export class BodyModel {
     });
     if (shape.breast !== null) {
       flattenChest(this, out);
-      raiseBreasts(this, out, shape.breast, shape.form, shape.breastRight ?? shape.breast);
+      const right = shape.breastRight ?? shape.breast;
+      if (shape.breast !== 0 || right !== 0) raiseBreasts(this, out, this.cup(shape, out), shape.breast, shape.form, right);
     }
     return out;
   }
