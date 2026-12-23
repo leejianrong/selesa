@@ -60,6 +60,10 @@ const upload = (bytes: number[] | Uint8Array, fields: Record<string, string> = {
 const files = () => readdirSync(join(dataDir, "uploads"));
 
 describe("accounts", () => {
+  test("the health check reaches the database", async () => {
+    expect(await (await visitor()("/healthz")).text()).toBe("ok");
+  });
+
   test("guests and unconfirmed people cannot save", async () => {
     expect((await visitor()("/api/bodies")).status).toBe(401);
     const young = await signUp("unconfirmed@example.com", {});

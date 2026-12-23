@@ -25,6 +25,8 @@ and fix the docs.
   account gets refused.
 - Uploads stay private until there is moderation.
 - Run server tests on Postgres too after changing queries (CI does).
+- The app runs on k3s (ADR-0009): keep `Dockerfile` and `deploy/k8s` in step with
+  new settings, files or services. No cluster test runs.
 - `public/model` is generated. Change `scripts/export_assets.py`, not the output.
 
 ## Working here

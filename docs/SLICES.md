@@ -236,3 +236,87 @@ Provider keys, email sending, policies, moderation, hosting and backups. See
 - One account cannot read, change or delete another's bodies or designs
 - Deleting an account removes its bodies, designs and files
 - A non-image, oversized file or bad body text is refused
+
+# Apparel: one bra
+
+A guest or a designer puts a bra on the body and sees it lift and shape the
+breast; a designer puts their own artwork on it. Decisions:
+[ADR-0010](adr/0010-apparel-as-set-shapes.md) and
+[ADR-0011](adr/0011-soft-body-simulation.md). One style first: an everyday
+soft-cup bra with straps and a band, in the body's own size.
+
+## A1: Soft-body spike
+
+**Delivers:** an answer to the riskiest question: can a browser simulate the
+breast well and fast enough?
+
+**Build plan**
+
+1. Fill each breast with tetrahedra between the flattened chest and the skin
+2. Position-based (XPBD) solver: gravity, soft tissue, volume kept, held at the chest
+3. Work out the unloaded shape, so that with no bra the result is today's shape
+4. A plain smooth cup as a surface the breast cannot pass through, plus support
+
+**Demo:** renders of 34B, 34DD and 38G with and without the cup, and timings.
+
+**Stop and ask the owner** if it needs over 1 s per body on a laptop, or the
+shapes look worse than today's.
+
+## A2: The bra on the body
+
+**Delivers:** a "Wear a bra" switch: cups, band and straps as their own surface
+that follows every size and shape, over the simulated breast, in a chosen colour.
+
+**Build plan**
+
+1. Bra drawn from regions of the body mesh, offset from the skin, with real edges
+2. Simulation in a web worker, so the page stays responsive
+3. Worn or not goes in links and saved bodies
+
+**Demo:** put it on three sizes, turn the body, change size.
+
+## A3: Designer artwork
+
+**Delivers:** a designer picks one of their uploads and sees it on the bra.
+
+**Build plan**
+
+1. Fixed texture coordinates for the bra's pieces
+2. Scale and repeat controls; the choice is saved with the design
+
+**Demo:** upload a pattern, wear it, change the scale, reload.
+
+### Test plan (A1 to A3)
+
+#### End-to-end
+
+- With the bra off, the body is exactly as it was before this milestone
+- Wearing it changes the breast within 1 s on a laptop; the page stays usable
+- A designer sees their artwork on the bra; another account cannot load it
+
+#### Integration
+
+- The breast keeps its volume within 3% with and without the bra
+- No skin shows through the bra and nothing crosses itself, on a sample of sizes
+  and sags
+- Review by eye of a rendered sheet: round and soft, nothing pointed
+
+#### Unit
+
+- With no gravity and no bra the solver returns its rest shape
+- A lone tetrahedron keeps its volume under load
+
+# Running on k3s
+
+[ADR-0009](adr/0009-run-on-k3s.md). Home or private cluster.
+
+## K1: Image and manifests
+
+A container image, and manifests for SQLite or Postgres. CI builds the image and
+renders the manifests; no cluster run (owner, 2026-12-23). **Demo:** the image
+serves the app with either database.
+
+## K2: On the owner's cluster
+
+Push the image, create the secret, apply. Only when the owner says. Steps are in
+[K3S.md](K3S.md).

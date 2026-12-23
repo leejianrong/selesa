@@ -13,5 +13,10 @@ let port = Number(process.env.PORT ?? 3000);
 if (!process.env.PORT) while (!(await free(port))) port++;
 
 const config = readConfig(process.env, port);
-const { app } = await createApp(config, "dist");
-serve({ fetch: app.fetch, port, hostname: process.env.HOST ?? "127.0.0.1" }, () => console.log(`Selesa on ${config.url}`));
+const { app, close } = await createApp(config, "dist");
+const server = serve({ fetch: app.fetch, port, hostname: process.env.HOST ?? "127.0.0.1" }, () => console.log(`Selesa on ${config.url}`));
+// In a container nothing else stops the process when asked.
+process.once("SIGTERM", () => {
+  server.close();
+  void close().then(() => process.exit(0));
+});

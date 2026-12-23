@@ -1,0 +1,69 @@
+apiVersion: v1
+kind: Service
+metadata: { name: postgres }
+spec:
+  selector: { app: postgres }
+  ports: [{ port: 5432 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: postgres }
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector: { matchLabels: { app: postgres } }
+  template:
+    metadata: { labels: { app: postgres } }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: postgres:17
+          env:
+            - { name: POSTGRES_USER, value: selesa }
+            - { name: POSTGRES_DB, value: selesa }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: selesa-secret, key: POSTGRES_PASSWORD } }
+          ports: [{ containerPort: 5432 }]
+          volumeMounts: [{ name: postgres, mountPath: /var/lib/postgresql/data }]
+          readinessProbe: { exec: { command: [pg_isready, -U, selesa] } }
+  volumeClaimTemplates:
+    - metadata: { name: postgres }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 5Gi } }
+---
+# Nightly dump of the database and copy of the uploads. Kept 14 days.
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: backup }
+spec:
+  schedule: "17 3 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000 }
+          containers:
+            - name: backup
+              image: postgres:17
+              env:
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: selesa-secret, key: POSTGRES_PASSWORD } }
+              command:
+                - sh
+                - -ec
+                - |
+                  day=$(date +%F)
+                  pg_dump -h postgres -U selesa -Fc -f "/backups/$day.dump" selesa
+                  tar -czf "/backups/$day-uploads.tgz" -C /data uploads
+                  find /backups -type f -mtime +14 -delete
+              volumeMounts:
+                - { name: data, mountPath: /data, readOnly: true }
+                - { name: backups, mountPath: /backups }
+          volumes:
+            - { name: data, persistentVolumeClaim: { claimName: data } }
+            - { name: backups, persistentVolumeClaim: { claimName: backups } }

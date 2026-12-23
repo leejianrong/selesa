@@ -1,0 +1,18 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: selesa }
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:17
+          command: [sh, -c, "until pg_isready -h postgres -U selesa; do sleep 2; done"]
+      containers:
+        - name: selesa
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: selesa-secret, key: POSTGRES_PASSWORD } }
+            # Built from the password above, so it is written down once.
+            - name: DATABASE_URL
+              value: postgres://selesa:$(POSTGRES_PASSWORD)@postgres:5432/selesa

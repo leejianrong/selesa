@@ -9,14 +9,14 @@ in [SLICES.md](SLICES.md); scope is in [PLAN.md](PLAN.md). Updated 2026-12-23.
       ([PR 1](https://github.com/leejianrong/selesa/pull/1))
 - [x] **V2 Usable body tool:** size picker, sliders, phone layout, skin tones
       ([PR 2](https://github.com/leejianrong/selesa/pull/2))
-  - [ ] Check speed and 30 fps on a real phone (below; put off by the owner, 2026-12-23)
+  - [ ] Check speed and 30 fps on a real phone (below; put off indefinitely, 2026-12-23)
 - [x] **V3 Sag and asymmetry:** sag (up to 0.7), separate right cup and sag
       (`make sag`; PRs 3 to 5)
   - [x] Owner reviews the sag sheet (approved 2026-12-23)
 - [x] **V4 Share:** copy a link that rebuilds the same body, always opening clothed
       (nipple detail moved after the MVP, 2026-12-23)
-- [ ] **V5 Public launch.** On hold: the owner wants everything local for now
-      (2026-12-23).
+- [ ] **V5 Public launch.** Deploying is put off (2026-12-23). The target is now the
+      hosted app on k3s, not the static site.
   - [x] CI fails when an asset has no licence row
   - [x] About, privacy and "illustration only" notes, with the licence texts
   - [x] Deploy workflow, started by hand ([how](DEPLOY.md))
@@ -41,6 +41,20 @@ Plan in [SLICES.md](SLICES.md), decisions in
   - [ ] Moderation, before any upload is shown to other people
   - [ ] Hosting, backups and monitoring
 
+## Apparel: one bra
+
+Plan in [SLICES.md](SLICES.md).
+
+- [ ] **A1 Soft-body spike:** can the browser simulate it well and fast enough?
+- [ ] **A2 The bra on the body:** lift and shape, colour, in links and saved bodies
+- [ ] **A3 Designer artwork** on the bra
+
+## Running on k3s
+
+- [x] **K1 Image and manifests,** SQLite or Postgres ([how](K3S.md)); not yet
+      applied to a cluster
+- [ ] **K2 On the owner's cluster** (on hold until the owner says; [how](K3S.md))
+
 ## Design
 
 - [x] Frontend design pass ([DESIGN.md](../DESIGN.md))
@@ -58,7 +72,7 @@ Plan in [SLICES.md](SLICES.md), decisions in
       ([volume check](volume-check.md))
   - [ ] Read McGhee and Steele's full table, then decide on a refit
 - [x] Shape presets and base width ([shape notes](shape-notes.md))
-  - [ ] Owner reviews the presets
+  - [x] Owner reviews the presets (approved 2026-12-23)
   - [ ] "East-west" needs a nipple direction control; "conical" is left out on purpose
   - [ ] Narrowest base width crosses slightly on large 42 and 44 sizes (9 of 154);
         the Narrow preset on 44H to 44J
@@ -74,7 +88,7 @@ Run these on your own computer, after `git pull` and `make setup`.
 
 ## After the MVP
 
-- [ ] Apparel on the model: bras, lingerie, bikinis
+- [ ] More apparel: further bra styles, lingerie, bikinis (first bra is above)
 - [ ] Design apparel on the platform and sell it
 - [ ] Instagram marketing campaign
 - [ ] Runway walk with realistic rendering and many skin tones

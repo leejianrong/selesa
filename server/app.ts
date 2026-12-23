@@ -6,6 +6,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { csrf } from "hono/csrf";
+import { sql } from "kysely";
 import { decodeSpec, encodeSpec } from "../src/model/spec.ts";
 import { type Auth, createAuth, migrateAuth } from "./auth.ts";
 import type { Config } from "./config.ts";
@@ -45,6 +46,11 @@ export async function createApp(config: Config, dist?: string) {
     c.res.headers.set("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
     c.res.headers.set("X-Content-Type-Options", "nosniff");
     c.res.headers.set("Referrer-Policy", "no-referrer");
+  });
+  // For the cluster: answers only while the database does.
+  app.get("/healthz", async (c) => {
+    await sql`select 1`.execute(db);
+    return c.text("ok");
   });
   app.get("/api/config", (c) => c.json({ providers: Object.keys(config.providers) }));
   app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));

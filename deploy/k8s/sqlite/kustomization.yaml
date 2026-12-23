@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: selesa
+resources: [../base, backup.yaml]
+images:
+  - name: selesa
+    newName: ghcr.io/leejianrong/selesa
+    newTag: latest
