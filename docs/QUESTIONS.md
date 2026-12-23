@@ -46,6 +46,17 @@ None. Round 1 closed on 2026-12-22.
 | Q16 | Versioning | ASSUMED | Parameter schema version in every share link | PLAN |
 | Q17 | Garment fitting and cloth simulation | DEFERRED | Keep mesh topology fixed so garments can be fitted to it later | n/a |
 
+## Hosted app (2026-12-23)
+
+| ID | Question | Status | Answer or default |
+|----|----------|--------|-------------------|
+| H1 | What does an account do first? | DECIDED | Saves bodies; a designer role uploads apparel designs |
+| H2 | Which backend? | DECIDED | Our own, Node and TypeScript, Hono or Fastify, SQLite and Postgres |
+| H3 | How do people sign in? | DECIDED | Google, Apple, Microsoft and the like; email and password too |
+| H4 | Who can be a designer? | ASSUMED | Anyone, by turning it on in their account |
+| H5 | Who sees uploaded designs? | ASSUMED | Only their owner, until there is moderation |
+| H6 | Is an address check or password reset needed locally? | ASSUMED | No; both wait for email sending (H4) |
+
 ## Facts checked (2026-12-22)
 
 - SMPL-X: non-commercial licence; commercial use is licensed separately
