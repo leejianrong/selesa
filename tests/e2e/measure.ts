@@ -6,6 +6,11 @@ import { openApp } from "../../scripts/serve.ts";
 import { sizeToCm, volumeFor } from "../../src/model/sizes.ts";
 
 const { page, errors, close } = await openApp();
+// Nothing is fetched from anywhere but the site itself (no trackers).
+const requested: string[] = [];
+page.context().on("request", (request) => requested.push(request.url()));
+await page.reload();
+await page.waitForSelector("#result[data-bust]");
 const result = page.locator("#result");
 
 async function read() {
@@ -126,6 +131,20 @@ await page.waitForFunction(() => document.querySelector("#result")!.textContent!
 await page.click("button[value=wrong]");
 assert.match(await result.innerText(), /1 of 154 reviewed/);
 
+// The notes and both licence texts are there.
+await page.goto(new URL("./", page.url()).href);
+await page.click("text=About and privacy");
+assert.match(await page.innerText("#about"), /Illustration only[\s\S]*no accounts, cookies, analytics/);
+for (const link of await page.locator("#about a").all()) {
+  const response = await page.request.get(new URL((await link.getAttribute("href"))!, page.url()).href);
+  assert.match(await response.text(), /Apache License|MIT License/);
+}
+await page.goto(new URL("?speed", page.url()).href);
+await page.waitForFunction(() => /\d+ frames per second/.test(document.querySelector("#speed")!.textContent!));
+assert.match(await page.locator("#result").innerText(), /Updated in \d+ ms/);
+
+assert.ok(requested.length > 3);
+assert.deepEqual(requested.filter((url) => new URL(url).origin !== new URL(page.url()).origin), []);
 assert.deepEqual(errors, []);
 await close();
 

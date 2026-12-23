@@ -54,7 +54,8 @@ illustration, not fitting or medical advice.
 ## Docs
 
 [Tasks](docs/TASKS.md), [plan](docs/PLAN.md), [slices](docs/SLICES.md), [decisions](docs/adr/),
-[question register](docs/QUESTIONS.md), [asset licences](ASSETS.md).
+[question register](docs/QUESTIONS.md), [asset licences](ASSETS.md),
+[deploying](docs/DEPLOY.md).
 
 ## Contributing
 

@@ -165,3 +165,7 @@ is not built.
 #### Unit
 
 - None beyond the earlier slices
+
+**Result (2026-12-23):** the licence check, the notes and a hand-started
+[deploy workflow](DEPLOY.md) are built. Not deployed, so the public-address tests
+are open.

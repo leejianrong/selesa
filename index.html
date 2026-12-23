@@ -50,7 +50,23 @@
     <label id="link" hidden>Link <input type="text" readonly /></label>
     <button type="button" id="reset">Reset shape and body</button>
     <output id="result">Loading…</output>
-    <p class="note">An illustration, not fitting or medical advice.</p>
+    <p class="note">Illustration only, not fitting or medical advice.</p>
+    <details id="about">
+      <summary>About and privacy</summary>
+      <p><b>About.</b> Selesa shows what a breast size and shape can look like on a 3D body.</p>
+      <p><b>Illustration only.</b> Real bodies and bras differ, and the shapes have not been
+        checked against scans or fittings. Do not use it to choose a bra or to judge your health.</p>
+      <p><b>Privacy.</b> There are no accounts, cookies, analytics or uploads. Your size and
+        settings are worked out on your device. A copied link holds them after the “#”, which
+        your browser does not send to the server, but anyone you give the link to can see
+        them. The size review page keeps your marks in this browser only. Like any website, the
+        host receives your IP address and browser details when you load the page.</p>
+      <p><b>Credits.</b> Body shapes from MakeHuman data (CC0). Shape blending ported to
+        TypeScript from Anny, Copyright (c) 2025 NAVER Corp.
+        (<a href="licenses/Apache-2.0.txt" target="_blank">Apache-2.0</a>). 3D view by three.js
+        (<a href="licenses/three-MIT.txt" target="_blank">MIT</a>).</p>
+    </details>
+    <output id="speed" hidden></output>
   </form>
   <script type="module" src="/src/main.ts"></script>
 </body>
