@@ -64,7 +64,7 @@ illustration, not fitting or medical advice.
 
 [Tasks](docs/TASKS.md), [plan](docs/PLAN.md), [slices](docs/SLICES.md), [decisions](docs/adr/),
 [question register](docs/QUESTIONS.md), [asset licences](ASSETS.md),
-[deploying](docs/DEPLOY.md).
+[running on k3s](docs/K3S.md), [static deploy](docs/DEPLOY.md).
 
 ## Contributing
 

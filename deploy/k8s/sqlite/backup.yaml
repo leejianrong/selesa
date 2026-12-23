@@ -1,0 +1,31 @@
+# Nightly: a consistent copy of the database, and the uploads. Kept 14 days.
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: backup }
+spec:
+  schedule: "17 3 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000 }
+          containers:
+            - name: backup
+              image: selesa
+              command:
+                - sh
+                - -ec
+                - |
+                  day=$(date +%F)
+                  node -e "new (require('better-sqlite3'))('/data/selesa.db').backup('/backups/$day.db')"
+                  tar -czf "/backups/$day-uploads.tgz" -C /data uploads
+                  find /backups -type f -mtime +14 -delete
+              volumeMounts:
+                - { name: data, mountPath: /data }
+                - { name: backups, mountPath: /backups }
+          volumes:
+            - { name: data, persistentVolumeClaim: { claimName: data } }
+            - { name: backups, persistentVolumeClaim: { claimName: backups } }

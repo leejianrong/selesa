@@ -33,6 +33,12 @@ jobs:
       - run: npx vitest run tests/server.test.ts
         env:
           TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t selesa .
+      - run: kubectl kustomize deploy/k8s/sqlite && kubectl kustomize deploy/k8s/postgres
   e2e:
     runs-on: ubuntu-latest
     steps:

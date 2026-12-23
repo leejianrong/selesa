@@ -57,6 +57,20 @@ None. Round 1 closed on 2026-12-22.
 | H5 | Who sees uploaded designs? | ASSUMED | Only their owner, until there is moderation |
 | H6 | Is an address check or password reset needed locally? | ASSUMED | No; both wait for email sending (H4) |
 
+## Apparel and k3s (2026-12-23)
+
+| ID | Question | Status | Answer or default |
+|----|----------|--------|-------------------|
+| A1 | What does a designer supply? | DECIDED | Artwork printed on set bra shapes |
+| A2 | How real is the first bra? | DECIDED | It lifts and shapes the breast, with real physics |
+| A3 | Which bra first? | ASSUMED | Everyday soft cup, straps and band |
+| A4 | Which size of bra? | ASSUMED | The body's own. No fit advice |
+| A5 | Who sees a designer's artwork? | ASSUMED | Only them, as with uploads now |
+| A6 | Does physics change the body without a bra? | ASSUMED | No: the approved shapes stay |
+| K1 | Where is data kept? | DECIDED | Both: SQLite on a volume, or Postgres in the cluster |
+| K2 | What is the cluster? | DECIDED | Home or private, with the built-in Traefik |
+| K3 | Where do images come from? | ASSUMED | ghcr.io, pushed by a workflow started by hand |
+
 ## Facts checked (2026-12-22)
 
 - SMPL-X: non-commercial licence; commercial use is licensed separately
