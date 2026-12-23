@@ -16,4 +16,7 @@ a source file, so add that row by hand.
 | `public/_headers` | Security headers for Cloudflare Pages | Ours | this repository |
 | `docs/img/app.png` | Screenshot of the app | Ours | this repository |
 | `docs/outlines.svg` | Breast outlines, drawn by `make outlines` | Ours | this repository |
+| `@fontsource-variable/bricolage-grotesque` | Display typeface (dependency) | OFL-1.1 | https://github.com/ateliertriay/bricolage |
+| `@fontsource-variable/figtree` | Text typeface (dependency) | OFL-1.1 | https://github.com/erikdkennedy/figtree |
+| `public/licenses/bricolage-grotesque-OFL.txt`, `public/licenses/figtree-OFL.txt` | Licence texts for the typefaces | OFL-1.1 | the packages above |
 | `three` | 3D rendering (dependency) | MIT | https://github.com/mrdoob/three.js |

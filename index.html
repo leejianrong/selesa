@@ -8,14 +8,18 @@
 </head>
 <body class="app">
   <canvas id="view"></canvas>
-  <form id="controls">
-    <fieldset>
+  <form id="controls" class="panel">
+    <header>
+      <h1>Selesa</h1>
+    </header>
+    <output id="result">Loading…</output>
+    <fieldset class="pickers">
       <legend>Size</legend>
-      <label>View <select name="view"><option value="torso">Torso</option><option value="full">Full body</option></select></label>
-      <label>Sizing <select name="system"><option>UK</option><option>US</option></select></label>
       <label>Band <select name="band"></select></label>
       <label>Cup <select name="cup"></select></label>
+      <label>Sizing <select name="system"><option>UK</option><option>US</option></select></label>
     </fieldset>
+    <label>View <select name="view"><option value="torso">Torso</option><option value="full">Full body</option></select></label>
     <details>
       <summary>Measurements</summary>
       <label>Units <select name="unit"><option value="cm">cm</option><option value="in">inches</option></select></label>
@@ -46,10 +50,11 @@
       <div id="tones" role="group" aria-label="Skin tone"></div>
       <label>Unclothed (18+) <input id="unclothed" type="checkbox" /></label>
     </details>
-    <button type="button" id="share">Copy link</button>
+    <div class="actions">
+      <button type="button" id="share" class="primary">Copy link</button>
+      <button type="button" id="reset">Reset</button>
+    </div>
     <label id="link" hidden>Link <input type="text" readonly /></label>
-    <button type="button" id="reset">Reset shape and body</button>
-    <output id="result">Loading…</output>
     <p class="note">Illustration only, not fitting or medical advice.</p>
     <details id="about">
       <summary>About and privacy</summary>
@@ -64,7 +69,9 @@
       <p><b>Credits.</b> Body shapes from MakeHuman data (CC0). Shape blending ported to
         TypeScript from Anny, Copyright (c) 2025 NAVER Corp.
         (<a href="licenses/Apache-2.0.txt" target="_blank">Apache-2.0</a>). 3D view by three.js
-        (<a href="licenses/three-MIT.txt" target="_blank">MIT</a>).</p>
+        (<a href="licenses/three-MIT.txt" target="_blank">MIT</a>). Typefaces Bricolage Grotesque
+        (<a href="licenses/bricolage-grotesque-OFL.txt" target="_blank">OFL</a>) and Figtree
+        (<a href="licenses/figtree-OFL.txt" target="_blank">OFL</a>).</p>
     </details>
     <output id="speed" hidden></output>
   </form>

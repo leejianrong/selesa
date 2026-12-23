@@ -75,8 +75,8 @@ Also agreed (2026-12-22):
 
 - Apparel, cloth simulation, shop, social campaign (later milestones)
 - Photo upload and body scanning (privacy and abuse risk)
-- Accounts and any backend (selling apparel will need one later; it is not
-  designed yet)
+- Accounts and any backend (now the next milestone, the hosted app:
+  [ADR-0008](adr/0008-hosted-app-with-accounts.md))
 - Genitals, hair, facial editing, posing, male and child bodies
 - Medical or fitting advice: the model is an illustration
 

@@ -41,12 +41,12 @@ async function slide(name: string, value: string) {
 // The size picker.
 await page.selectOption("[name=cup]", "DD");
 holds(await read(), sizeToCm(34, "DD"));
-assert.match((await read()).text, /Size 34DD \(UK\)/);
+assert.match((await read()).text, /Size\s+34DD\s+\(UK\)/);
 await page.selectOption("[name=system]", "US");
 await page.selectOption("[name=cup]", "DDD");
-assert.match((await read()).text, /Size 34DDD \(US\)/);
+assert.match((await read()).text, /Size\s+34DDD\s+\(US\)/);
 await page.selectOption("[name=system]", "UK");
-assert.match((await read()).text, /Size 34E \(UK\)/);
+assert.match((await read()).text, /Size\s+34E\s+\(UK\)/);
 
 // Typed measurements, in inches, and clamping.
 await page.click("text=Measurements");
@@ -55,7 +55,7 @@ await page.fill("[name=underbust]", "29.5");
 await page.fill("[name=bust]", "36");
 await page.click("text=Show");
 holds(await read(), { underbust: 29.5 * 2.54, bust: 36 * 2.54 });
-assert.match((await read()).text, /Model underbust 29\.\d in/);
+assert.match((await read()).text, /Model underbust\s+29\.\d in/);
 await page.fill("[name=underbust]", "10");
 await page.click("text=Show");
 assert.match((await read()).text, /Adjusted to the nearest/);
@@ -79,7 +79,7 @@ await slide("sag", "0.7");
 holds(await read(), sizeToCm(34, "DD"));
 await page.click("summary:text-is('Left and right')");
 await slide("rightCups", "1");
-assert.match((await read()).text, /Volume left \d+ ml, right \d+ ml/);
+assert.match((await read()).text, /Volume\s+left \d+ ml, right \d+ ml/);
 await page.click("#reset");
 assert.equal(await page.inputValue("[name=height]"), "0.5");
 await page.click("[aria-label='Skin tone 5']");
@@ -137,7 +137,7 @@ await page.click("text=About and privacy");
 assert.match(await page.innerText("#about"), /Illustration only[\s\S]*no accounts, cookies, analytics/);
 for (const link of await page.locator("#about a").all()) {
   const response = await page.request.get(new URL((await link.getAttribute("href"))!, page.url()).href);
-  assert.match(await response.text(), /Apache License|MIT License/);
+  assert.match(await response.text(), /Apache License|MIT License|Open Font License/i);
 }
 await page.goto(new URL("?speed", page.url()).href);
 await page.waitForFunction(() => /\d+ frames per second/.test(document.querySelector("#speed")!.textContent!));

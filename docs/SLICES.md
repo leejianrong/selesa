@@ -3,6 +3,8 @@
 Vertical increments. Each ends in something you can demonstrate. V1 confronts the
 riskiest unknown.
 
+The hosted app's slices (H1 to H4) follow V5.
+
 ## V1: Size range on a real mesh
 
 **Delivers:** R1, R2, R8
@@ -169,3 +171,65 @@ is not built.
 **Result (2026-12-23):** the licence check, the notes and a hand-started
 [deploy workflow](DEPLOY.md) are built. Not deployed, so the public-address tests
 are open.
+
+# Hosted app
+
+The same tool served by our own server, with optional accounts. Guests keep using
+it without one. Everything runs locally until the owner says otherwise.
+
+## H1: Accounts
+
+**Delivers:** sign up, sign in, sign out and delete an account.
+
+**Build plan**
+
+1. Node server (Hono) that serves the built app and `/api`
+2. Sign-in with Better Auth: email and password; Google, Microsoft and Apple
+   appear when their keys are set
+3. SQLite by default, Postgres when `DATABASE_URL` is set; both tested
+4. 18+ confirmation at sign-up
+
+**Demo:** `make serve`, create an account, sign out, sign in, delete it.
+
+## H2: Saved bodies
+
+**Delivers:** keep a body under a name and reopen it.
+
+**Build plan**
+
+1. Store the share link's text, checked on the server by the same decoder
+2. List, open, rename and delete; each person sees only their own
+
+**Demo:** save two bodies, reload, open either.
+
+## H3: Designer uploads
+
+**Delivers:** a designer keeps apparel designs in their account.
+
+**Build plan**
+
+1. A designer switch in account settings
+2. Upload a PNG, JPEG or WebP with a name and kind; list and delete
+3. Files are private to their owner. Showing designs on the body comes with the
+   apparel milestone.
+
+**Demo:** turn on designer, upload a design, see it listed, delete it.
+
+## H4: Ready to go online
+
+Provider keys, email sending, policies, moderation, hosting and backups. See
+[TASKS.md](TASKS.md).
+
+### Test plan (H1 to H3)
+
+#### End-to-end
+
+- Sign up, save a body, sign out, sign in and reopen it in a real browser
+- A guest can use the whole tool
+
+#### Integration
+
+- The API tests pass on SQLite and on Postgres
+- One account cannot read, change or delete another's bodies or designs
+- Deleting an account removes its bodies, designs and files
+- A non-image, oversized file or bad body text is refused

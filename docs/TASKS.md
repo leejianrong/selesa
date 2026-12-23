@@ -9,20 +9,39 @@ in [SLICES.md](SLICES.md); scope is in [PLAN.md](PLAN.md). Updated 2026-12-23.
       ([PR 1](https://github.com/leejianrong/selesa/pull/1))
 - [x] **V2 Usable body tool:** size picker, sliders, phone layout, skin tones
       ([PR 2](https://github.com/leejianrong/selesa/pull/2))
-  - [ ] Check speed and 30 fps on a real phone (below)
+  - [ ] Check speed and 30 fps on a real phone (below; put off by the owner, 2026-12-23)
 - [x] **V3 Sag and asymmetry:** sag (up to 0.7), separate right cup and sag
       (`make sag`; PRs 3 to 5)
   - [x] Owner reviews the sag sheet (approved 2026-12-23)
-- [ ] **V4 Share and nipple detail**
-  - [x] Copy a link that rebuilds the same body, always opening clothed
-  - [ ] Nipple detail: not built. A safety check stopped the work; the body stays
-        smooth. Leave it unless the owner raises it.
-- [ ] **V5 Public launch.** Nothing is published before the whole MVP is done.
+- [x] **V4 Share:** copy a link that rebuilds the same body, always opening clothed
+      (nipple detail moved after the MVP, 2026-12-23)
+- [ ] **V5 Public launch.** On hold: the owner wants everything local for now
+      (2026-12-23).
   - [x] CI fails when an asset has no licence row
   - [x] About, privacy and "illustration only" notes, with the licence texts
   - [x] Deploy workflow, started by hand ([how](DEPLOY.md))
   - [ ] Owner sets up Cloudflare and says to deploy
   - [ ] Check the public address in Chrome and Safari, phone and desktop
+
+## Hosted app with accounts
+
+Plan in [SLICES.md](SLICES.md), decisions in
+[ADR-0008](adr/0008-hosted-app-with-accounts.md). Local only for now.
+
+- [ ] **H1 Accounts:** server, sign up and in, delete account, SQLite and Postgres
+- [ ] **H2 Saved bodies:** save, name, open and delete
+- [ ] **H3 Designer uploads:** designer role, upload and manage designs
+- [ ] **H4 Ready to go online**
+  - [ ] Owner creates the Google, Microsoft and Apple sign-in apps (Apple needs a
+        paid developer account and an HTTPS address)
+  - [ ] Email sending, for address checks and password reset
+  - [ ] Privacy policy and terms; a lawyer's view on storing body measurements
+  - [ ] Moderation, before any upload is shown to other people
+  - [ ] Hosting, backups and monitoring
+
+## Design
+
+- [x] Frontend design pass ([DESIGN.md](../DESIGN.md))
 
 ## Shape quality, open
 
@@ -51,5 +70,6 @@ Run these on your own computer, after `git pull` and `make setup`.
 - [ ] Instagram marketing campaign
 - [ ] Runway walk with realistic rendering and many skin tones
 - [ ] Bounce and soft-tissue motion
+- [ ] Nipple detail behind the 18+ step (from V4)
 - [ ] Areola and nipple options, pregnancy, nursing and post-surgery shapes,
       ribcage, shoulders and posture

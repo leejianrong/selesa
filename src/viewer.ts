@@ -6,7 +6,8 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xe9e6e2);
+  const token = (name: string) => new THREE.Color(getComputedStyle(canvas).getPropertyValue(`--color-${name}`).trim());
+  scene.background = token("stage");
   scene.add(new THREE.HemisphereLight(0xffffff, 0x6b625c, 1.25));
   const sun = new THREE.DirectionalLight(0xffffff, 1.9);
   sun.position.set(1.8, 1.8, 1.3);
@@ -24,7 +25,7 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   const clothed = { value: true };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.clothed = clothed;
-    shader.uniforms.cloth = { value: new THREE.Color(0x8497b3) };
+    shader.uniforms.cloth = { value: token("garment") };
     shader.vertexShader = "attribute float cover;\nvarying float vCover;\n" +
       shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvCover = cover;");
     shader.fragmentShader = "uniform bool clothed;\nuniform vec3 cloth;\nvarying float vCover;\n" +
