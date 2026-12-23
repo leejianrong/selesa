@@ -44,10 +44,11 @@ export interface Form {
   fullness: number; // more at the top
   sag: number; // 0..SAG_MAX: the breast hangs over its fold and the top empties
   rightSag: number; // added to `sag` for the wearer's right breast only
+  width: number; // the base against the chest: wider and shallower, or narrower
 }
 /** The most any breast hangs, asked for or from its own weight. */
 export const SAG_MAX = 0.7;
-export const NEUTRAL_FORM: Form = { firmness: 0, spacing: 0, position: 0, projection: 0, fullness: 0, sag: 0, rightSag: 0 };
+export const NEUTRAL_FORM: Form = { firmness: 0, spacing: 0, position: 0, projection: 0, fullness: 0, sag: 0, rightSag: 0, width: 0 };
 
 /** Where the nipples are, and the ribcage width relative to the base mesh. */
 function frame(model: BodyModel, positions: Float32Array) {
@@ -129,7 +130,7 @@ function cap(model: BodyModel, data: Float32Array, centre: number, reach: number
  * smoothed out. `full` is the source data's largest cup on the same body and is
  * overwritten.
  */
-export function cupShape(model: BodyModel, full: Float32Array, flat: Float32Array): Float32Array {
+export function cupShape(model: BodyModel, full: Float32Array, flat: Float32Array, width = 0): Float32Array {
   const nipple = model.manifest.landmarks.nipple;
   const reach = 0.033 * frame(model, flat).ribs;
   // The landmark is on the wearer's left; the other side mirrors it.
@@ -137,8 +138,53 @@ export function cupShape(model: BodyModel, full: Float32Array, flat: Float32Arra
   for (const centre of [nipple, mirrored]) cap(model, full, centre, reach);
   const cup = new Float32Array(flat.length);
   for (const v of model.torsoVertices) for (let k = v * 3; k < v * 3 + 3; k++) cup[k] = full[k] - flat[k];
+  if (width !== 0) reshapeBase(model, cup, flat, width);
   return cup;
 }
+
+/**
+ * Changes how much chest the breast sits on; the solver then restores the volume.
+ * The cup is redrawn over a larger or smaller patch around the nipple, so its
+ * round shape is kept: each point takes what the cup had at the matching spot.
+ */
+function reshapeBase(model: BodyModel, cup: Float32Array, flat: Float32Array, width: number): void {
+  const { nippleX, nippleY } = frame(model, flat);
+  const stretch = 1 + 0.3 * width;
+  const original = cup.slice();
+  const redrawn = new Map<number, number>();
+  // The front-facing triangles, to look spots up on by where they sit across the chest.
+  const front: number[][] = [];
+  for (let f = 0; f < model.torso.length; f += 3) {
+    const [a, b, c] = [model.torso[f] * 3, model.torso[f + 1] * 3, model.torso[f + 2] * 3];
+    const area = (flat[b] - flat[a]) * (flat[c + 1] - flat[a + 1]) - (flat[c] - flat[a]) * (flat[b + 1] - flat[a + 1]);
+    if (area > 0 && flat[a + 2] > 0) front.push([a, b, c, area]);
+  }
+  for (const v of model.torsoVertices) {
+    const i = v * 3;
+    if (flat[i + 2] <= 0) continue;
+    const side = Math.sign(flat[i]) * nippleX;
+    const x = side + (flat[i] - side) / stretch;
+    const y = nippleY + (flat[i + 1] - nippleY) / stretch;
+    if (Math.hypot(flat[i] - side, flat[i + 1] - nippleY) > 0.2) continue;
+    cup[i] = cup[i + 1] = cup[i + 2] = 0;
+    redrawn.set(v, 0.5);
+    for (const [a, b, c, area] of front) {
+      const wb = ((x - flat[a]) * (flat[c + 1] - flat[a + 1]) - (flat[c] - flat[a]) * (y - flat[a + 1])) / area;
+      const wc = ((flat[b] - flat[a]) * (y - flat[a + 1]) - (x - flat[a]) * (flat[b + 1] - flat[a + 1])) / area;
+      if (wb < 0 || wc < 0 || wb + wc > 1) continue;
+      for (let k = 0; k < 3; k++) cup[i + k] = original[a + k] * (1 - wb - wc) + original[b + k] * wb + original[c + k] * wc;
+      break;
+    }
+  }
+  // Looking spots up leaves small ripples; even them out.
+  relax(model, cup, redrawn, 4);
+}
+
+/**
+ * How far of the way to full sag a breast hangs by its own weight: the heavier it
+ * is, the more, and firm tissue resists. A rule of thumb (docs/gravity-check.md).
+ */
+export const ownWeight = (size: number, firmness: number) => 0.3 * smooth(0.5, 1.8, size) * (1 - 0.6 * firmness);
 
 /**
  * Raises both breasts on a flattened chest, in place. A size of 1 is the source
@@ -152,9 +198,7 @@ export function raiseBreasts(model: BodyModel, positions: Float32Array, cup: Flo
   if (peak === 0) return;
 
   const side = (size: number, asked: number) => {
-    // Gravity: the heavier the breast, the more it hangs before any sag is asked
-    // for, and firm tissue resists it. This is a rule of thumb, not a simulation.
-    const weight = 0.3 * smooth(0.5, 1.8, size) * (1 - 0.6 * form.firmness);
+    const weight = ownWeight(size, form.firmness);
     const sag = Math.min(SAG_MAX, Math.max(0, asked));
     return { size, sag: sag + (SAG_MAX - sag) * weight };
   };

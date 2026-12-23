@@ -30,9 +30,9 @@ different across band sizes.
 | Note | Today | Still to do |
 |---|---|---|
 | Volume depends on band | `volumeFor` (ADR-0006) | Check the curve against real data |
-| Base width against projection | The projection slider | A separate base width control |
+| Base width against projection | Base width and projection sliders | |
 | Tissue mix | The firmness slider only moves sag | Softness that changes the contour |
-| Named shapes | None | Presets: round, teardrop, bell, conical, slender, shallow, east-west, wide-set, close-set, relaxed |
+| Named shapes | Presets: round, teardrop, bell, shallow, narrow (slender), wide set, close set, relaxed | East-west; conical is left out as too pointed |
 | Asymmetry and sag | Sag, right cup size and right sag | |
 
 ## Observations from before and after surgery photos

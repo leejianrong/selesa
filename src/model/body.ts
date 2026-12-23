@@ -113,7 +113,7 @@ export class BodyModel {
 
   /** What the source data's full cup adds to this body's flattened chest. */
   cup(shape: Shape, flat: Float32Array): Float32Array {
-    return cupShape(this, this.blend({ ...shape, cupsize: 1, breast: null }), flat);
+    return cupShape(this, this.blend({ ...shape, cupsize: 1, breast: null }), flat, shape.form.width);
   }
 
   /** Vertices that the largest breast form moves by more than `min` metres. */

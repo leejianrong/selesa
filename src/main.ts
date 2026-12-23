@@ -3,6 +3,7 @@ import { showStartError, startApp } from "./app.ts";
 import { element } from "./dom.ts";
 import { defaultShape, type Shape } from "./model/body.ts";
 import { NEUTRAL_FORM, type Form } from "./model/breast.ts";
+import { PRESETS } from "./model/presets.ts";
 import { projection, ribcageShape } from "./model/measure.ts";
 import { BANDS, BUST_CM, clampCm, CM_PER_INCH, sizeLabel, sizeToCm, type System, UK_CUPS, UNDERBUST_CM, US_CUPS } from "./model/sizes.ts";
 import { EXTENDED, solve } from "./model/solver.ts";
@@ -175,11 +176,22 @@ async function start() {
     showFields();
     update();
   });
+  const preset = field<HTMLSelectElement>("preset");
+  for (const name of Object.keys(PRESETS)) preset.add(new Option(name));
+  preset.addEventListener("change", () => {
+    if (!preset.value) return;
+    for (const [key, value] of Object.entries(PRESETS[preset.value])) field(key).value = String(value);
+    update();
+  });
   for (const slider of form.querySelectorAll<HTMLInputElement>("input[type=range]")) {
-    slider.addEventListener("input", soon);
+    slider.addEventListener("input", () => {
+      preset.value = ""; // the shape is no longer the named one
+      soon();
+    });
   }
   document.querySelector("#reset")!.addEventListener("click", () => {
     for (const slider of form.querySelectorAll<HTMLInputElement>("input[type=range]")) slider.value = slider.defaultValue;
+    preset.value = "";
     update();
   });
 
@@ -206,6 +218,7 @@ async function start() {
     listCups();
     for (const name of SLIDER_NAMES) field(name).value = String(spec.sliders[name]);
     chooseTone(spec.tone);
+    field<HTMLSelectElement>("preset").value = "";
   }
   function openLink() {
     const spec = decodeSpec(location.hash);
