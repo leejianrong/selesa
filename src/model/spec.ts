@@ -34,14 +34,16 @@ export interface BodySpec {
   system: System;
   unit: "cm" | "in";
   tone: number; // index of a skin tone
+  bra: number | null; // index of a bra colour; null when none is worn
   sliders: Record<Slider, number>;
 }
 export const TONE_COUNT = 6;
 const DEFAULT_TONE = 2;
+export const BRA_COLOUR_COUNT = 5;
 
 export function defaultSpec(): BodySpec {
   const sliders = Object.fromEntries(SLIDER_NAMES.map((name) => [name, SLIDERS[name][2]])) as Record<Slider, number>;
-  return { ...sizeToCm(34, "C"), system: "UK", unit: "cm", tone: DEFAULT_TONE, sliders };
+  return { ...sizeToCm(34, "C"), system: "UK", unit: "cm", tone: DEFAULT_TONE, bra: null, sliders };
 }
 
 /** The fragment for a link, without the `#`. Defaults are left out. */
@@ -50,6 +52,7 @@ export function encodeSpec(spec: BodySpec): string {
   if (spec.system !== "UK") out.set("system", spec.system);
   if (spec.unit !== "cm") out.set("unit", spec.unit);
   if (spec.tone !== DEFAULT_TONE) out.set("tone", String(spec.tone));
+  if (spec.bra !== null) out.set("bra", String(spec.bra));
   for (const name of SLIDER_NAMES) if (spec.sliders[name] !== SLIDERS[name][2]) out.set(name, String(spec.sliders[name]));
   return out.toString();
 }
@@ -73,6 +76,9 @@ export function decodeSpec(fragment: string): BodySpec | "none" | "unknown" {
   if (values.get("system") === "US") spec.system = "US";
   if (values.get("unit") === "in") spec.unit = "in";
   spec.tone = Math.round(number("tone", [0, TONE_COUNT - 1, DEFAULT_TONE]));
+  // Anything that is not a colour means no bra.
+  const bra = number("bra", [-1, BRA_COLOUR_COUNT - 1, -1]);
+  if (bra >= 0) spec.bra = Math.round(bra);
   for (const name of SLIDER_NAMES) spec.sliders[name] = number(name, SLIDERS[name]);
   return spec;
 }

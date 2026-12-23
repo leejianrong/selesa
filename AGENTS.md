@@ -9,7 +9,8 @@ and fix the docs.
 ## Rules that are not visible in the code
 
 - Adults only: never export or add child, teen or baby shape data (ADR-0003).
-- No genitals. Clothed by default; unclothed only behind the 18+ step.
+- No genitals. Clothed by default; unclothed only behind the 18+ step. A garment
+  that replaces the painted top must always cover the nipples (tests/bra.test.ts).
 - Render only the clothed body when you need to look at it.
 - Never commit photos of real people: the repo is public.
 - The owner wants round, soft, teardrop or pear shapes, nothing pointed or

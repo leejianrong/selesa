@@ -40,7 +40,7 @@ describe("in the soft cup", () => {
     test(`${band}${cup} is lifted, keeps its volume and does not cross itself`, () => {
       const { shape, positions } = solve(model, sizeToCm(band, cup));
       const flat = model.blend(ribcageShape(shape));
-      const worn = wear(model, positions, flat);
+      const worn = wear(model, positions, flat).positions;
       const n = model.manifest.landmarks.nipple * 3 + 1;
       expect(worn[n]).toBeGreaterThan(positions[n]);
       const before = sideVolumes(model, positions, flat);

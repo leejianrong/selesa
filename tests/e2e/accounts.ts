@@ -22,6 +22,10 @@ const password = "correct horse battery";
 
 await page.goto(`http://localhost:${PORT}`);
 await page.waitForSelector("#result[data-bust]");
+// The bra's worker runs under the server's content policy.
+await page.check("[name=bra]");
+await page.waitForSelector("#result[data-worn]", { timeout: 60_000 });
+await page.uncheck("[name=bra]");
 await page.click("text=Sign in");
 await page.click("text=Create an account");
 await page.fill("#credentials [name=name]", "Ada");

@@ -23,7 +23,7 @@ export async function startApp() {
     if (unclothed.checked) unclothed.checked = confirm("Show the unclothed body? Confirm that you are 18 or older.");
     viewer.setClothed(!unclothed.checked);
   });
-  return { model, viewer };
+  return { model, viewer, data: { manifest, bin } };
 }
 
 export function showStartError(output: HTMLElement) {

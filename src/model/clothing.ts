@@ -5,7 +5,8 @@
  */
 import type { BodyModel } from "./body.ts";
 
-export function clothingCover(model: BodyModel): Float32Array {
+/** `top: false` leaves the shorts alone, for when a bra is worn instead. */
+export function clothingCover(model: BodyModel, { top: withTop = true } = {}): Float32Array {
   const { base, torso, manifest } = model;
   const nippleX = base[manifest.landmarks.nipple * 3];
   const nippleY = base[manifest.landmarks.nipple * 3 + 1];
@@ -22,7 +23,7 @@ export function clothingCover(model: BodyModel): Float32Array {
     const top = Math.min(y - (nippleY - 0.18), nippleY + 0.135 - y);
     const strap = Math.min(0.022 - Math.abs(x - nippleX), y - nippleY, nippleY + 0.2 - y);
     const shorts = Math.min(y - (crotch - 0.05), crotch + 0.14 - y);
-    cover[v] = Math.max(top, strap, shorts);
+    cover[v] = withTop ? Math.max(top, strap, shorts) : shorts;
   }
   return cover;
 }

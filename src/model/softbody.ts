@@ -262,23 +262,25 @@ export function unload(body: SoftBody, material: Material, rounds = 1, steps = 1
   return rest;
 }
 
-/** The body with the soft cup on: the same mesh with the breasts held. */
-export function wear(model: BodyModel, positions: Float32Array, flat: Float32Array): Float32Array {
+/** The body with the soft cup on: the same mesh with the breasts held, and the cups. */
+export function wear(model: BodyModel, positions: Float32Array, flat: Float32Array): { positions: Float32Array; cups: [Cup, Cup] } {
   const body = softBody(model, positions, flat);
   const volumes = sideVolumes(model, positions, flat);
-  const cups = ([1, -1] as const).flatMap((side) => softCup(model, body, side, volumes[side > 0 ? 0 : 1] / 1e6) ?? []);
-  if (cups.length === 0) return positions.slice();
-  return withSkin(body, positions, settle(body, unload(body, TISSUE), TISSUE, { from: body.shape, cups, steps: 200 }));
+  const cups = ([1, -1] as const).map((side) => softCup(model, body, side, volumes[side > 0 ? 0 : 1] / 1e6)) as [Cup, Cup];
+  // Nothing to solve on a chest with nothing to hold.
+  if (cups.every((cup) => cup.particles.length === 0)) return { positions: positions.slice(), cups };
+  const x = settle(body, unload(body, TISSUE), TISSUE, { from: body.shape, cups: cups.filter((cup) => cup.particles.length), steps: 200 });
+  return { positions: withSkin(body, positions, x), cups };
 }
 
 /** An everyday soft cup for one side (1 is the wearer's left), in the body's own size. */
-export function softCup(model: BodyModel, body: SoftBody, side: 1 | -1, volume: number): Cup | null {
+export function softCup(model: BodyModel, body: SoftBody, side: 1 | -1, volume: number): Cup {
   const mine = [...body.skin].filter(([v]) => Math.sign(body.shape[body.skin.get(v)! * 3]) === side);
   const at = (p: number, d: number) => body.shape[p * 3 + d];
   // The footprint on the chest where the breast has some depth.
   const root = mine.filter(([v, p]) => Math.hypot(...[0, 1, 2].map((d) => at(p, d) - at(body.chest.get(v)!, d))) > 0.012);
-  // A nearly flat side has nothing to hold.
-  if (root.length < 8) return null;
+  // A nearly flat side has nothing to hold, but a bra still sits on it.
+  if (root.length < 8) return flatCup(model, side);
   const chest = root.map(([v]) => body.chest.get(v)!);
   const xs = chest.map((p) => at(p, 0));
   const mid = (list: number[]) => (Math.min(...list) + Math.max(...list)) / 2;
@@ -311,6 +313,18 @@ export function softCup(model: BodyModel, body: SoftBody, side: 1 | -1, volume: 
     radii: [a, b, c],
     neckline: cy + 0.45 * b,
     particles: mine.map(([, p]) => p),
+  };
+}
+
+function flatCup(model: BodyModel, side: 1 | -1): Cup {
+  const n = model.manifest.landmarks.nipple * 3;
+  const { base } = model;
+  return {
+    centre: [side * Math.abs(base[n]), base[n + 1], base[n + 2] - 0.03],
+    out: [0, 1],
+    radii: [0.055, 0.05, 0.02],
+    neckline: base[n + 1] + 0.02,
+    particles: [],
   };
 }
 

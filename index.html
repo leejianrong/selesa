@@ -21,6 +21,9 @@
       <label>Sizing <select name="system"><option>UK</option><option>US</option></select></label>
     </fieldset>
     <label>View <select name="view"><option value="torso">Torso</option><option value="full">Full body</option></select></label>
+    <label>Wear a bra <input name="bra" type="checkbox" /></label>
+    <div id="bra-colours" role="group" aria-label="Bra colour" hidden></div>
+    <p id="fitting" class="note" role="status" hidden></p>
     <details>
       <summary>Measurements</summary>
       <label>Units <select name="unit"><option value="cm">cm</option><option value="in">inches</option></select></label>
@@ -58,12 +61,13 @@
       <button type="button" id="reset">Reset</button>
     </div>
     <label id="link" hidden>Link <input type="text" readonly /></label>
-    <p class="note">Illustration only, not fitting or medical advice.</p>
+    <p class="note">Illustration only, not fitting or medical advice. Figures are for the body without a bra.</p>
     <details id="about">
       <summary>About and privacy</summary>
       <p><b>About.</b> Selesa shows what a breast size and shape can look like on a 3D body.</p>
       <p><b>Illustration only.</b> Real bodies and bras differ, and the shapes have not been
-        checked against scans or fittings. Do not use it to choose a bra or to judge your health.</p>
+        checked against scans or fittings. The bra is one simple style in the body’s own size, and
+        how it lifts and shapes is simulated with made-up softness, not measured. Do not use it to choose a bra or to judge your health.</p>
       <p data-hosted="no"><b>Privacy.</b> There are no accounts, cookies, analytics or uploads. Your size and
         settings are worked out on your device. A copied link holds them after the “#”, which
         your browser does not send to the server, but anyone you give the link to can see

@@ -47,7 +47,8 @@ Plan in [SLICES.md](SLICES.md).
 
 - [x] **A1 Soft-body spike:** it can ([results](adr/0011-soft-body-simulation.md));
       owner to look at `docs/img/bra-sheet.png`
-- [ ] **A2 The bra on the body:** lift and shape, colour, in links and saved bodies
+- [x] **A2 The bra on the body:** lift and shape, colour, in links and saved bodies;
+      owner to look ("Wear a bra", or `make bra`)
 - [ ] **A3 Designer artwork** on the bra
 
 ## Running on k3s

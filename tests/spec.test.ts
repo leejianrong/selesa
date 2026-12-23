@@ -3,10 +3,12 @@ import { sizeToCm } from "../src/model/sizes.ts";
 import { decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, SLIDERS } from "../src/model/spec.ts";
 
 test("a body survives the trip through a link", () => {
-  const spec = { ...defaultSpec(), ...sizeToCm(38, "F", "US"), system: "US" as const, unit: "in" as const, tone: 5 };
+  const spec = { ...defaultSpec(), ...sizeToCm(38, "F", "US"), system: "US" as const, unit: "in" as const, tone: 5, bra: 3 };
   for (const name of SLIDER_NAMES) spec.sliders[name] = SLIDERS[name][1];
   expect(decodeSpec(`#${encodeSpec(spec)}`)).toEqual(spec);
   expect(decodeSpec(encodeSpec(defaultSpec()))).toEqual(defaultSpec());
+  expect(decodeSpec("v=1&bra=99")).toMatchObject({ bra: 4 });
+  expect(decodeSpec("v=1&bra=none")).toMatchObject({ bra: null });
 });
 
 test("a link cannot undress the body or go outside what the model allows", () => {
