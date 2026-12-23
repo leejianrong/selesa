@@ -24,12 +24,13 @@ function holds(shown: Awaited<ReturnType<typeof read>>, want: { underbust: numbe
 }
 /** Moves a slider and waits for the body to be solved again. */
 async function slide(name: string, value: string) {
-  const before = await result.getAttribute("data-ms");
+  // Two solves can take the same time, so clear the reading and wait for a new one.
+  await result.evaluate((el) => delete (el as HTMLElement).dataset.ms);
   await page.locator(`[name=${name}]`).evaluate((el, v) => {
     (el as HTMLInputElement).value = v;
     el.dispatchEvent(new Event("input", { bubbles: true }));
   }, value);
-  await page.waitForFunction((old) => document.querySelector<HTMLElement>("#result")!.dataset.ms !== old, before);
+  await page.waitForFunction(() => document.querySelector<HTMLElement>("#result")!.dataset.ms);
 }
 
 // The size picker.
@@ -84,6 +85,32 @@ await page.selectOption("[name=view]", "torso");
 page.once("dialog", (dialog) => dialog.dismiss());
 await page.click("#unclothed");
 assert.equal(await page.isChecked("#unclothed"), false);
+
+// A copied link rebuilds the same body in a fresh browser, clothed and without detail.
+await page.selectOption("[name=cup]", "F");
+await slide("sag", "0.4");
+await page.click("[aria-label='Skin tone 5']");
+page.once("dialog", (dialog) => dialog.accept());
+await page.click("#unclothed");
+await page.click("#share");
+const link = await page.inputValue("#link input");
+assert.doesNotMatch(link, /unclothed/);
+const shared = await read();
+
+const other = await page.context().browser()!.newContext();
+const visitor = await other.newPage();
+const ready = () => visitor.waitForFunction(() => document.querySelector<HTMLElement>("#result")!.dataset.volume);
+await visitor.goto(link);
+await ready();
+assert.equal(await visitor.locator("#result").getAttribute("data-volume"), String(shared.volume));
+assert.equal(await visitor.inputValue("[name=sag]"), "0.4");
+assert.equal(await visitor.getAttribute("[aria-label='Skin tone 5']", "aria-pressed"), "true");
+assert.equal(await visitor.isChecked("#unclothed"), false);
+await visitor.goto(link.replace("v=1", "v=9"));
+await visitor.waitForFunction(() => document.querySelector("#result")!.textContent!.includes("different version"));
+await other.close();
+
+await page.click("#unclothed");
 console.log(`solve in this browser: ${(await read()).ms.toFixed(0)} ms`);
 
 // On a phone the controls sit below the body and nothing overflows sideways.

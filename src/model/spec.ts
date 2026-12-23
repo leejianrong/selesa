@@ -1,0 +1,77 @@
+/**
+ * Everything that describes a body, and its form as a link fragment. Whether the
+ * body is clothed is deliberately not part of it: that is asked in each browser
+ * (ADR-0003).
+ */
+import { AGE_MAX, AGE_MIN } from "./body.ts";
+import { SAG_MAX } from "./breast.ts";
+import { BUST_CM, clampCm, sizeToCm, type System, UNDERBUST_CM } from "./sizes.ts";
+
+/** Raise this when a link's values would no longer give the same body. */
+export const VERSION = 1;
+
+/** Every slider as [lowest, highest, default]. */
+export const SLIDERS = {
+  sag: [0, SAG_MAX, 0],
+  firmness: [-1, 1, 0],
+  spacing: [-1, 1, 0],
+  position: [-1, 1, 0],
+  projection: [-1, 1, 0],
+  fullness: [-1, 1, 0],
+  rightCups: [-2, 2, 0],
+  rightSag: [-0.5, 0.5, 0],
+  build: [0, 1, 0.5],
+  height: [0, 1, 0.5],
+  age: [AGE_MIN, AGE_MAX, AGE_MIN],
+} satisfies Record<string, [number, number, number]>;
+export type Slider = keyof typeof SLIDERS;
+export const SLIDER_NAMES = Object.keys(SLIDERS) as Slider[];
+
+export interface BodySpec {
+  underbust: number; // cm
+  bust: number; // cm
+  system: System;
+  unit: "cm" | "in";
+  tone: number; // index of a skin tone
+  sliders: Record<Slider, number>;
+}
+export const TONE_COUNT = 6;
+const DEFAULT_TONE = 2;
+
+export function defaultSpec(): BodySpec {
+  const sliders = Object.fromEntries(SLIDER_NAMES.map((name) => [name, SLIDERS[name][2]])) as Record<Slider, number>;
+  return { ...sizeToCm(34, "C"), system: "UK", unit: "cm", tone: DEFAULT_TONE, sliders };
+}
+
+/** The fragment for a link, without the `#`. Defaults are left out. */
+export function encodeSpec(spec: BodySpec): string {
+  const out = new URLSearchParams({ v: String(VERSION), underbust: String(spec.underbust), bust: String(spec.bust) });
+  if (spec.system !== "UK") out.set("system", spec.system);
+  if (spec.unit !== "cm") out.set("unit", spec.unit);
+  if (spec.tone !== DEFAULT_TONE) out.set("tone", String(spec.tone));
+  for (const name of SLIDER_NAMES) if (spec.sliders[name] !== SLIDERS[name][2]) out.set(name, String(spec.sliders[name]));
+  return out.toString();
+}
+
+/**
+ * Reads a fragment. "none" means it is not a body link, "unknown" that another
+ * version made it. Anything missing or out of range falls back or is clamped.
+ */
+export function decodeSpec(fragment: string): BodySpec | "none" | "unknown" {
+  const values = new URLSearchParams(fragment.replace(/^#/, ""));
+  if (!values.has("v")) return "none";
+  if (values.get("v") !== String(VERSION)) return "unknown";
+  const number = (name: string, [min, max, fallback]: number[]) => {
+    const text = values.get(name);
+    const value = text === null || text === "" ? NaN : Number(text);
+    return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+  };
+  const spec = defaultSpec();
+  spec.underbust = clampCm(number("underbust", [-Infinity, Infinity, spec.underbust]), UNDERBUST_CM).value;
+  spec.bust = clampCm(number("bust", [-Infinity, Infinity, spec.bust]), BUST_CM).value;
+  if (values.get("system") === "US") spec.system = "US";
+  if (values.get("unit") === "in") spec.unit = "in";
+  spec.tone = Math.round(number("tone", [0, TONE_COUNT - 1, DEFAULT_TONE]));
+  for (const name of SLIDER_NAMES) spec.sliders[name] = number(name, SLIDERS[name]);
+  return spec;
+}

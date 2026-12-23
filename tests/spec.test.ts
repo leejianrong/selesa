@@ -1,0 +1,27 @@
+import { expect, test } from "vitest";
+import { sizeToCm } from "../src/model/sizes.ts";
+import { decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, SLIDERS } from "../src/model/spec.ts";
+
+test("a body survives the trip through a link", () => {
+  const spec = { ...defaultSpec(), ...sizeToCm(38, "F", "US"), system: "US" as const, unit: "in" as const, tone: 5 };
+  for (const name of SLIDER_NAMES) spec.sliders[name] = SLIDERS[name][1];
+  expect(decodeSpec(`#${encodeSpec(spec)}`)).toEqual(spec);
+  expect(decodeSpec(encodeSpec(defaultSpec()))).toEqual(defaultSpec());
+});
+
+test("a link cannot undress the body or go outside what the model allows", () => {
+  const spec = decodeSpec("v=1&age=12&sag=9&underbust=5&bust=abc&tone=99&unclothed=1");
+  if (typeof spec === "string") throw new Error(spec);
+  expect(spec.sliders.age).toBe(25);
+  expect(spec.sliders.sag).toBe(SLIDERS.sag[1]);
+  expect(spec.underbust).toBe(60);
+  expect(spec.bust).toBe(defaultSpec().bust);
+  expect(spec.tone).toBe(5);
+  expect(Object.keys(spec)).toEqual(Object.keys(defaultSpec()));
+});
+
+test("a link from another version is not guessed at", () => {
+  expect(decodeSpec("#v=2&bust=90")).toBe("unknown");
+  expect(decodeSpec("#anything")).toBe("none");
+  expect(decodeSpec("")).toBe("none");
+});
