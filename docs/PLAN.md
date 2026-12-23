@@ -1,6 +1,6 @@
 # Selesa: Plan
 
-Status: draft · Milestone: MVP
+Status: slices V1 to V3 and link sharing built · Milestone: MVP
 
 ## Problem
 
@@ -75,7 +75,8 @@ Also agreed (2026-12-22):
 
 - Apparel, cloth simulation, shop, social campaign (later milestones)
 - Photo upload and body scanning (privacy and abuse risk)
-- Accounts and any backend
+- Accounts and any backend (selling apparel will need one later; it is not
+  designed yet)
 - Genitals, hair, facial editing, posing, male and child bodies
 - Medical or fitting advice: the model is an illustration
 
@@ -162,9 +163,8 @@ is judged by eye from a fixed set of rendered sizes; that review is manual.
   are our extrapolation of its round shape.
 - **The volume curve is an estimate** ([ADR-0006](adr/0006-volume-sets-breast-size.md)),
   and the tape bust differs from the bra-size figure by up to about 11 cm.
-- **Solve time.** Up to about 200 ms on the build machine; phones are slower, so
-  R5 is at risk until V2 measures it.
-- **Realism of code-written sag.** It moves vertices without simulating tissue,
-  and may look artificial. V3 reveals it; the fallback is a 3D artist.
+- **Phone speed.** A shape change takes about 50 ms on the build machine; no real
+  phone has been tried (R5).
+- **Sag and gravity are rules tuned by eye**, not a soft-tissue simulation.
 - **Cup size is not a volume standard.** Brands differ, so label results as an
   illustration.

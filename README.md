@@ -1,11 +1,11 @@
 # Selesa
 
-A web tool for seeing breast size and shape on a 3D female body. Type a bra size
-or two measurements and the model changes to match.
+See what a bra size looks like on a body. Type a size such as 34DD, or two
+measurements, shape the model with sliders, and copy a link to it.
 
-**Status: early.** The size range test (V1) and the body tool (V2) are built. It
-is not deployed, has not been tried on a real phone, and the realism of the
-shapes has not been reviewed.
+**Status: early, and not published yet.** It runs on your own computer. It has not
+been tried on a real phone, and the shapes have not been checked against scans or
+fittings.
 
 ![The app showing a 34DD body in a sports top and shorts](docs/img/app.png)
 
@@ -20,31 +20,45 @@ flowchart LR
 Needs Node 22.18 or later.
 
 ```bash
+git clone https://github.com/leejianrong/selesa
+cd selesa
 make setup
 make dev     # open the printed address
 ```
 
 Run `make` to list the other targets.
 
-## What works
+## Using it
 
-- UK and US bra sizes, bands 28 to 48. All 154 sizes match their underbust
-  and target volume ([size reach](docs/size-reach.md)).
-- Side profiles and volume for each cup ([outlines](docs/outlines.svg),
-  [shape checks](docs/shape-checks.md)). Sister sizes hold equal volume, so the model's
-  tape bust can differ from the bra-size figure.
-- Sliders for breast shape (firmness, spacing, position, projection, upper
-  fullness) and body (build, height, age), six skin tones, cm or inches, and a
-  phone layout.
-- Adult bodies only, clothed by default.
-- `review.html`, where a person marks each size good or wrong.
+- Pick a band and cup in UK or US sizing, or type underbust and bust in cm or
+  inches under **Measurements**.
+- **Breast shape** has sag, firmness, spacing, position, projection and upper
+  fullness. **Left and right** makes one side differ.
+- **Body** has build, height, age (25 and over) and skin tone. Drag to turn the
+  model.
+- **Copy link** saves the body in the address. A link always opens clothed.
+- `review.html` steps through every size so you can mark each good or wrong.
 
-Sizes are an illustration, not fitting or medical advice.
+The model is clothed unless you confirm you are 18 or older. Sizes are an
+illustration, not fitting or medical advice.
+
+## Accuracy
+
+- All 154 sizes (bands 28 to 48, cups AA to J) match their underbust and a target
+  volume ([size reach](docs/size-reach.md)). The volume curve is an estimate.
+- Sister sizes hold equal volume, so the model's tape bust can differ from the
+  bra-size figure.
+- Large cups are an extrapolation of the source data's shape, and some have
+  geometry flaws ([shape checks](docs/shape-checks.md)).
 
 ## Docs
 
 [Tasks](docs/TASKS.md), [plan](docs/PLAN.md), [slices](docs/SLICES.md), [decisions](docs/adr/),
 [question register](docs/QUESTIONS.md), [asset licences](ASSETS.md).
+
+## Contributing
+
+Working rules are in [AGENTS.md](AGENTS.md).
 
 ## Licence
 

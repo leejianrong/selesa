@@ -33,7 +33,7 @@ different across band sizes.
 | Base width against projection | The projection slider | A separate base width control |
 | Tissue mix | The firmness slider only moves sag | Softness that changes the contour |
 | Named shapes | None | Presets: round, teardrop, bell, conical, slender, shallow, east-west, wide-set, close-set, relaxed |
-| Asymmetry and sag | None | Slice V3 |
+| Asymmetry and sag | Sag, right cup size and right sag | |
 
 ## Observations from before and after surgery photos
 
@@ -41,7 +41,9 @@ From adult breast reduction photos the owner shared on 2026-12-23. The photos ar
 of real patients and are deliberately not in this repo. These are visual
 impressions, with no scale, from very few people.
 
-| Observed | Model today | To do |
+"Model then" describes the model on the day of the photos, before V3.
+
+| Observed | Model then | To do |
 |---|---|---|
 | The upper slope runs long and nearly straight from the collarbone to the nipple | Similar | Keep |
 | The lower half is full and hangs over its own fold, hiding the skin beneath | A shelf that runs straight back to the chest | A fold with the breast overlapping it |
@@ -51,6 +53,6 @@ impressions, with no scale, from very few people.
 | Left and right differ slightly | Identical | Slice V3 |
 | Reduction lifts and rounds as well as removing volume | Volume only | Do not treat an "after" photo as the natural shape of its size |
 
-Slice V3 added sag, which narrows the top and lowers the outer breast, and
-separate right cup and sag. The lower half now swells into a pouch that overhangs
-the fold. Still missing from the table: a nipple direction, which needs the V4 nipple detail to show.
+Since then: sag and left/right controls, and the source data's round shape
+(ADR-0007), which overhangs the fold and keeps the breasts apart. Still missing:
+nipple direction.
