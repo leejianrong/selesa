@@ -56,3 +56,11 @@ impressions, with no scale, from very few people.
 Since then: sag and left/right controls, and the source data's round shape
 (ADR-0007), which overhangs the fold and keeps the breasts apart. Still missing:
 nipple direction.
+
+## Proportion (owner, 2026-12-23, to keep in mind)
+
+In real life smaller cups usually come with smaller torsos, and large cups (DD
+and up) with bigger torsos and often more fat. The app does not tie these today:
+band, cup and build are set separately. When shapes or limits are next changed,
+this is a reason to let constraints give a little (for example, build following
+size) so that bodies look natural.

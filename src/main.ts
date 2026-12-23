@@ -93,6 +93,9 @@ function currentSpec(): BodySpec {
   };
 }
 
+/** The sliders that make the body; the artwork's size is not one. */
+const shapeSliders = () => form.querySelectorAll<HTMLInputElement>("input[type=range]:not([name=artSize])");
+
 async function start() {
   const { model, viewer, data } = await startApp();
   const unclothed = document.querySelector<HTMLInputElement>("#unclothed")!;
@@ -215,14 +218,14 @@ async function start() {
     for (const [key, value] of Object.entries(PRESETS[preset.value])) field(key).value = String(value);
     update();
   });
-  for (const slider of form.querySelectorAll<HTMLInputElement>("input[type=range]")) {
+  for (const slider of shapeSliders()) {
     slider.addEventListener("input", () => {
       preset.value = ""; // the shape is no longer the named one
       soon();
     });
   }
   document.querySelector("#reset")!.addEventListener("click", () => {
-    for (const slider of form.querySelectorAll<HTMLInputElement>("input[type=range]")) slider.value = slider.defaultValue;
+    for (const slider of shapeSliders()) slider.value = slider.defaultValue;
     preset.value = "";
     update();
   });
@@ -307,6 +310,16 @@ async function start() {
   openLink();
   void startAccount({
     current: () => encodeSpec(currentSpec()),
+    async print(url) {
+      if (url && !bra.checked) {
+        wearing(true);
+        update();
+      }
+      await viewer.setArtwork(url);
+      if (url) result.dataset.printed = "yes";
+      else delete result.dataset.printed;
+    },
+    layout: viewer.setLayout,
     open(link) {
       history.replaceState(null, "", `#${link}`);
       openLink();

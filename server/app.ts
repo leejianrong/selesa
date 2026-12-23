@@ -16,6 +16,7 @@ export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 /** Per account, so one person cannot fill the disk or the database. */
 const MAX_ITEMS = 100;
 export const DESIGN_KINDS = ["bra", "lingerie", "bikini", "other"];
+const SIZES = [2, 30]; // cm
 
 /** The type is read from the file itself, never from what the browser claims. */
 function imageType(bytes: Uint8Array): string | null {
@@ -106,7 +107,8 @@ export async function createApp(config: Config, dist?: string) {
     db.selectFrom("design").selectAll().where("id", "=", c.req.param("id")!).where("user_id", "=", c.var.user.id).executeTakeFirst();
 
   account.get("/designs", async (c) =>
-    c.json(await db.selectFrom("design").select(["id", "name", "kind", "bytes"]).where("user_id", "=", c.var.user.id).orderBy("created_at", "desc").execute()));
+    c.json((await db.selectFrom("design").select(["id", "name", "kind", "bytes", "size", "repeat"]).where("user_id", "=", c.var.user.id).orderBy("created_at", "desc").execute())
+      .map((row) => ({ ...row, repeat: !!row.repeat }))));
 
   account.post("/designs", bodyLimit({ maxSize: MAX_UPLOAD_BYTES + 4096 }), async (c) => {
     const form = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
@@ -127,6 +129,14 @@ export async function createApp(config: Config, dist?: string) {
     const found = await design(c);
     if (!found) return missing(c);
     return c.body(new Uint8Array(await readFile(upload(found.id))), 200, { "Content-Type": found.mime });
+  });
+
+  account.patch("/designs/:id", bodyLimit({ maxSize: 4096 }), async (c) => {
+    const { size, repeat } = await json(c);
+    const fits = typeof size === "number" && Number.isInteger(size) && size >= SIZES[0] && size <= SIZES[1];
+    if (!fits || typeof repeat !== "boolean") return c.json({ error: `Size is ${SIZES[0]} to ${SIZES[1]} cm, and repeat is yes or no.` }, 400);
+    const done = await db.updateTable("design").set({ size, repeat: repeat ? 1 : 0 }).where("id", "=", c.req.param("id")).where("user_id", "=", c.var.user.id).executeTakeFirst();
+    return done.numUpdatedRows ? c.body(null, 204) : missing(c);
   });
 
   account.delete("/designs/:id", async (c) => {

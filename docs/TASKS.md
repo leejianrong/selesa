@@ -49,7 +49,7 @@ Plan in [SLICES.md](SLICES.md).
       owner to look at `docs/img/bra-sheet.png`
 - [x] **A2 The bra on the body:** lift and shape, colour, in links and saved bodies;
       owner to look ("Wear a bra", or `make bra`)
-- [ ] **A3 Designer artwork** on the bra
+- [x] **A3 Designer artwork** on the bra; owner to look
 
 ## Running on k3s
 

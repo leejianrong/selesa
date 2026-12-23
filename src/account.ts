@@ -3,9 +3,15 @@ import { element } from "./dom.ts";
 
 interface User { name: string; email: string; adult: boolean; designer: boolean }
 interface Body { id: string; name: string; link: string }
-interface Design { id: string; name: string; kind: string }
+interface Design { id: string; name: string; kind: string; size: number; repeat: boolean }
 /** How the account reads and sets the body on screen, as link text. */
-export interface Tool { current: () => string; open: (link: string) => void }
+export interface Tool {
+  current: () => string;
+  open: (link: string) => void;
+  /** Puts an image on the bra, wearing it if need be; `null` takes the image off. */
+  print: (url: string | null) => Promise<unknown>;
+  layout: (cm: number, repeat: boolean) => void;
+}
 
 const PROVIDERS: Record<string, string> = { google: "Google", microsoft: "Microsoft", apple: "Apple" };
 
@@ -32,6 +38,20 @@ export async function startAccount(tool: Tool) {
   const message = $("#account-message");
   const credentials = $<HTMLFormElement>("#credentials");
   const designer = $<HTMLInputElement>("#designer");
+
+  const artwork = $("#artwork");
+  const size = $<HTMLInputElement>("#artwork [name=artSize]");
+  const repeat = $<HTMLInputElement>("#artwork [name=artRepeat]");
+  let printed: Design | null = null;
+  const takeOff = () => {
+    printed = null;
+    artwork.hidden = true;
+    void tool.print(null);
+  };
+  const layOut = () => {
+    $("#artwork-size").textContent = `${size.value} cm`;
+    tool.layout(Number(size.value), repeat.checked);
+  };
 
   /** Runs an action and says why if it fails. */
   const attempt = async (action: () => Promise<unknown>) => {
@@ -66,6 +86,7 @@ export async function startAccount(tool: Tool) {
     designer.checked = !!user?.designer;
     // Nothing of one person's stays on the page for the next.
     if (!user) for (const list of ["#body-list", "#design-list"]) $(list).replaceChildren();
+    if (!user?.designer) takeOff();
     $("#designs").hidden = !user?.designer;
     if (user?.adult) await Promise.all([listBodies(), user.designer ? listDesigns() : null]);
   }
@@ -95,8 +116,21 @@ export async function startAccount(tool: Tool) {
     $("#design-list").replaceChildren(...(designs.length ? designs.map((design) => element("li", {},
       element("img", { src: `/api/designs/${design.id}/file`, alt: "" }),
       element("span", {}, `${design.name} (${design.kind})`),
+      button("Try on", async () => {
+        printed = design;
+        size.value = String(design.size);
+        repeat.checked = design.repeat;
+        layOut();
+        $("#artwork-name").textContent = design.name;
+        artwork.hidden = false;
+        dialog.close();
+        await tool.print(`/api/designs/${design.id}/file`);
+      }),
       button("Delete", async () => {
-        if (confirm(`Delete "${design.name}"?`)) await api(`/designs/${design.id}`, "DELETE");
+        if (confirm(`Delete "${design.name}"?`)) {
+          await api(`/designs/${design.id}`, "DELETE");
+          if (printed?.id === design.id) takeOff();
+        }
         await listDesigns();
       }),
     )) : [element("li", { className: "note" }, "No designs yet.")]));
@@ -145,6 +179,16 @@ export async function startAccount(tool: Tool) {
     form.reset();
     await listDesigns();
   });
+  size.addEventListener("input", layOut);
+  repeat.addEventListener("input", layOut);
+  const keep = () => void attempt(async () => {
+    if (!printed) return;
+    Object.assign(printed, { size: Number(size.value), repeat: repeat.checked });
+    await api(`/designs/${printed.id}`, "PATCH", { size: printed.size, repeat: printed.repeat });
+  });
+  size.addEventListener("change", keep);
+  repeat.addEventListener("change", keep);
+  $("#remove-artwork").addEventListener("click", takeOff);
   $("#sign-out").addEventListener("click", () => void attempt(async () => {
     await api("/auth/sign-out", "POST", {});
     await refresh();
