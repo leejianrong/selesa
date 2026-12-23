@@ -154,6 +154,9 @@ is judged by eye from a fixed set of rendered sizes; that review is manual.
 
 ## Open risks
 
+- **One shape per size today.** [Shape notes](shape-notes.md) list what the same
+  size can look like and what the model still lacks.
+
 - **The breast form is our own** ([ADR-0005](adr/0005-own-breast-form.md)). It
   has not been compared with real bodies. The largest sizes look heavy and wide,
   and arms are not checked for overlap.

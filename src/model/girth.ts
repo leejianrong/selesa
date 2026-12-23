@@ -55,7 +55,8 @@ export function crossSection(positions: Float32Array, triangles: Uint32Array, ax
 
 /**
  * Girth of the torso at height y. The cross-section is split into connected loops
- * so that arms are left out; the loop with the largest perimeter around x=0 wins.
+ * so that arms are left out: the tape goes round the largest loop crossing x=0, and
+ * round any loop within its width, such as a breast hanging below where it joins.
  */
 export function girthAt(positions: Float32Array, triangles: Uint32Array, y: number): number {
   const { points, segments } = crossSection(positions, triangles, 1, y);
@@ -73,9 +74,16 @@ export function girthAt(positions: Float32Array, triangles: Uint32Array, y: numb
     if (!loops.has(root)) loops.set(root, []);
     loops.get(root)!.push(point);
   }
+  let torso: Point[] = [];
   let best = 0;
   for (const loop of loops.values()) {
-    if (loop.some((p) => p[0] < 0) && loop.some((p) => p[0] > 0)) best = Math.max(best, hullPerimeter(loop));
+    if (!loop.some((p) => p[0] < 0) || !loop.some((p) => p[0] > 0)) continue;
+    const length = hullPerimeter(loop);
+    if (length > best) [torso, best] = [loop, length];
   }
-  return best;
+  if (!best) return 0;
+  const left = Math.min(...torso.map((p) => p[0]));
+  const right = Math.max(...torso.map((p) => p[0]));
+  const inFront = [...loops.values()].filter((loop) => loop !== torso && loop.every((p) => p[0] > left && p[0] < right));
+  return hullPerimeter(torso.concat(...inFront));
 }

@@ -4,18 +4,17 @@ import { BANDS, sizeLabel, sizeToCm, UK_CUPS } from "../src/model/sizes.ts";
 import { openApp } from "./serve.ts";
 
 const { page, errors, close } = await openApp({ width: 360, height: 360 });
-await page.addStyleTag({ content: "form { display: none }" });
+// This window is narrow enough for the phone layout, so give the body all of it and
+// keep the controls clickable but unseen.
+await page.addStyleTag({ content: ".app canvas { height: 100dvh } .app form { position: fixed; opacity: 0 }" });
+await page.evaluate(() => dispatchEvent(new Event("resize")));
 const cells: { uk: string; us: string; png: string }[] = [];
 for (const cup of UK_CUPS) {
   for (const band of BANDS) {
     const { underbust, bust } = sizeToCm(band, cup);
-    await page.evaluate((size) => {
-      const form = document.querySelector("form")!;
-      form.size.value = size;
-      form.size.dispatchEvent(new Event("input"));
-      form.requestSubmit();
-      (window as any).selesa.view(Math.PI / 5, 0.33, 1.5);
-    }, `${band}${cup}`);
+    await page.selectOption("[name=band]", String(band));
+    await page.selectOption("[name=cup]", cup);
+    await page.evaluate(() => (window as any).selesa.view(Math.PI / 5, 0.33, 1.5));
     const png = (await page.screenshot()).toString("base64");
     cells.push({ uk: `${band}${cup}`, us: sizeLabel(underbust, bust, "US")!, png });
   }

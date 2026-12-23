@@ -4,6 +4,7 @@
  */
 import { type BodyModel, defaultShape, type Shape } from "./body.ts";
 import { breastVolume, type Girths, measureBust, measureUnderbust, ribcageShape } from "./measure.ts";
+import { raiseBreasts } from "./breast.ts";
 import { volumeFor } from "./sizes.ts";
 
 /** The source data's ribcage controls run -1..1; wider limits extrapolate. */
@@ -21,7 +22,8 @@ export function shapeFor(ribs: number, cup: number, base: Shape = defaultShape()
   const beyond = Math.sign(ribs) * Math.max(0, Math.abs(ribs) - 1);
   return {
     ...base,
-    weight: 0.5 + 0.5 * ribs,
+    // `base.weight` is the build asked for; the ribcage search adds to it.
+    weight: base.weight + 0.5 * ribs,
     cupsize: 0,
     breast: cup,
     locals: { ...base.locals, "measure-underbust-circ": ribs, "torso-scale-horiz": beyond, "torso-scale-depth": beyond },
@@ -59,8 +61,12 @@ export function solve(model: BodyModel, want: Girths, limits: Limits = EXTENDED,
     measureUnderbust(model, model.blend(shapeFor(x, 0, base), positions)));
   const flat = model.blend(ribcageShape(shapeFor(ribs.x, 0, base)));
   const target = volumeFor(want);
-  const cup = search(target, limits.cup, 2, (x) =>
-    breastVolume(model, model.blend(shapeFor(ribs.x, x, base), positions), flat));
+  // The chest is already flat, so each try only has to raise the breasts.
+  const cup = search(target, limits.cup, 2, (x) => {
+    positions.set(flat);
+    raiseBreasts(model, positions, x, base.form);
+    return breastVolume(model, positions, flat);
+  });
   const shape = shapeFor(ribs.x, cup.x, base);
   model.blend(shape, positions);
   const girths = { underbust: ribs.got, bust: measureBust(model, positions) };
