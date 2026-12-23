@@ -21,7 +21,9 @@ in [SLICES.md](SLICES.md); scope is in [PLAN.md](PLAN.md). Updated 2026-12-23.
 
 - [ ] Owner reviews the sizes and marks what looks wrong (`review.html`)
 - [ ] Wide bands (48) look shallow and merge into the chest
-- [ ] Large cups look long and pointed from an angle, more so with heavy sag
+- [x] Large cups looked long and pointed; the fold did not overhang
+- [ ] Outer lower corners look lumpy at heavy sag
+- [ ] Soft-tissue physics simulation, to check or replace the gravity rule of thumb
 - [ ] Check the volume curve against real fitting or scan data (ADR-0006)
 - [ ] Shape presets and base width ([shape notes](shape-notes.md))
 
