@@ -101,6 +101,12 @@ machine. Not yet checked: speed and 30 fps on a real phone.
 
 - Vertices outside the region mask do not move
 
+**Result (2026-12-23):** sag and left/right controls are built. Sizes on bands 28,
+34, 40 and 48 keep their ribcage and volume without crossing themselves at four
+sag levels. Awaiting the owner's review of the sheet (`make sag`); heavy sag on
+large cups looks long and pointed. Reproducing left and right from a link comes
+with V4.
+
 ## V4: Share and nipple detail
 
 **Delivers:** R6, R7

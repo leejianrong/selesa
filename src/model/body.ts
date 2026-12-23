@@ -21,6 +21,8 @@ export interface Shape {
   proportions: number;
   cupsize: number; // the source data's cup; 0 is the flat chest sizes are built on
   breast: number | null; // our breast form (breast.ts); null leaves the source chest alone
+  breastRight: number | null; // the wearer's right, when it differs; null matches `breast`
+  rightCups: number; // cup steps the right breast is larger than the left
   firmness: number; // the source data's; the breast form has its own in `form`
   form: Form;
   locals: Record<string, number>; // signed; positive uses `-incr`, negative `-decr`
@@ -33,7 +35,7 @@ export const AGE_MAX = 90;
 export const NEUTRAL_NIPPLES = { "nipple-point": -1, "nipple-size": -1 };
 
 export function defaultShape(): Shape {
-  return { age: AGE_MIN, muscle: 0.5, weight: 0.5, height: 0.5, proportions: 0.5, cupsize: 0.5, breast: null, firmness: 0.5, form: { ...NEUTRAL_FORM }, locals: { ...NEUTRAL_NIPPLES } };
+  return { age: AGE_MIN, muscle: 0.5, weight: 0.5, height: 0.5, proportions: 0.5, cupsize: 0.5, breast: null, breastRight: null, rightCups: 0, firmness: 0.5, form: { ...NEUTRAL_FORM }, locals: { ...NEUTRAL_NIPPLES } };
 }
 
 /** Piecewise-linear weights over evenly spaced anchors 0..1. */
@@ -113,7 +115,11 @@ export class BodyModel {
   breastVertices(min = 0.002): Set<number> {
     const grown = this.base.slice();
     raiseBreasts(this, grown, 1.6, NEUTRAL_FORM);
-    return new Set(this.torsoVertices.filter((v) => Math.hypot(...[0, 1, 2].map((k) => grown[v * 3 + k] - this.base[v * 3 + k])) > min));
+    // Sag reaches lower than size does.
+    const sagged = this.base.slice();
+    raiseBreasts(this, sagged, 1.6, { ...NEUTRAL_FORM, sag: 1 });
+    const moves = (p: Float32Array, v: number) => Math.hypot(...[0, 1, 2].map((k) => p[v * 3 + k] - this.base[v * 3 + k])) > min;
+    return new Set(this.torsoVertices.filter((v) => moves(grown, v) || moves(sagged, v)));
   }
 
   /** Vertex positions in metres, Y up, facing +Z. */
@@ -133,7 +139,7 @@ export class BodyModel {
     });
     if (shape.breast !== null) {
       flattenChest(this, out);
-      raiseBreasts(this, out, shape.breast, shape.form);
+      raiseBreasts(this, out, shape.breast, shape.form, shape.breastRight ?? shape.breast);
     }
     return out;
   }

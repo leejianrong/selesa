@@ -42,6 +42,7 @@ function shape(): Shape {
   base.height = Number(field("height").value);
   base.age = Math.max(AGE_MIN, Number(field("age").value));
   for (const key of Object.keys(NEUTRAL_FORM) as (keyof Form)[]) base.form[key] = Number(field(key).value);
+  base.rightCups = Number(field("rightCups").value);
   return base;
 }
 
@@ -71,7 +72,9 @@ async function start() {
       size ? `Size ${size} (${system.value})` : "Between or beyond listed sizes",
       `Model underbust ${show(girths.underbust)}`,
       `Model bust ${show(girths.bust)}`,
-      `Volume ${solved.volume.got.toFixed(0)} ml each`,
+      solved.rightVolume === solved.volume
+        ? `Volume ${solved.volume.got.toFixed(0)} ml each`
+        : `Volume left ${solved.volume.got.toFixed(0)} ml, right ${solved.rightVolume.got.toFixed(0)} ml`,
       `Projection ${show(out)}`,
       `Height ${show((high - low) * 100)}`,
     ].filter(Boolean).join("\n");
@@ -79,6 +82,7 @@ async function start() {
       underbust: String(girths.underbust),
       bust: String(girths.bust),
       volume: String(solved.volume.got),
+      rightVolume: String(solved.rightVolume.got),
       height: String((high - low) * 100),
       ms: String(performance.now() - began),
     });

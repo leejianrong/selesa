@@ -50,3 +50,7 @@ impressions, with no scale, from very few people.
 | With heavy sag the top goes flat and narrow and the volume collects low, long and pear-shaped | Not possible | Sag as its own control, slice V3 |
 | Left and right differ slightly | Identical | Slice V3 |
 | Reduction lifts and rounds as well as removing volume | Volume only | Do not treat an "after" photo as the natural shape of its size |
+
+Slice V3 added sag, which narrows the top and lowers the outer breast, and
+separate right cup and sag. Still missing from the table: a true overhanging fold,
+and a nipple direction, which needs the V4 nipple detail to show.
