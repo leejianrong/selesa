@@ -160,6 +160,7 @@ export function raiseBreasts(model: BodyModel, positions: Float32Array, cup: Flo
   };
   const sides = [side(left, form.sag), side(right, form.sag + form.rightSag)];
 
+  const fold = new Map<number, number>();
   for (const v of model.torsoVertices) {
     const i = v * 3;
     if (cup[i] === 0 && cup[i + 1] === 0 && cup[i + 2] === 0) continue;
@@ -184,5 +185,10 @@ export function raiseBreasts(model: BodyModel, positions: Float32Array, cup: Flo
     const inner = 0.002;
     if (sign !== 0 && sign * positions[i] < inner) positions[i] = sign * inner * Math.exp((sign * positions[i] - inner) / inner);
     positions[i + 2] += grow * cup[i + 2] * (1 + 0.18 * form.projection + upper * (0.35 * form.fullness - 0.45 * sag));
+    // Skin doubles back in the fold of a mid-sized breast; evening it out a little
+    // stops the two layers crossing.
+    const crease = low * (1 - smooth(0.2, 0.5, out)) * smooth(0.5, 0.7, size) * (1 - smooth(1, 1.3, size));
+    if (crease > 0) fold.set(v, 0.3 * crease);
   }
+  relax(model, positions, fold, 1);
 }
