@@ -272,7 +272,7 @@ async function start() {
       }
     });
   }
-  Object.assign(window, { selesa: { view: viewer.view } });
+  Object.assign(window, { selesa: { view: viewer.view, show: viewer.show } });
 }
 
 start().catch(showStartError(result));

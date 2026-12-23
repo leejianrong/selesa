@@ -45,7 +45,8 @@ Plan in [SLICES.md](SLICES.md), decisions in
 
 Plan in [SLICES.md](SLICES.md).
 
-- [ ] **A1 Soft-body spike:** can the browser simulate it well and fast enough?
+- [x] **A1 Soft-body spike:** it can ([results](adr/0011-soft-body-simulation.md));
+      owner to look at `docs/img/bra-sheet.png`
 - [ ] **A2 The bra on the body:** lift and shape, colour, in links and saved bodies
 - [ ] **A3 Designer artwork** on the bra
 
