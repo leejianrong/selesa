@@ -13,8 +13,10 @@ baby and child shapes, and blends age continuously.
 
 The export includes only the `young` (25) and `old` adult female data; child data
 is never shipped. Age cannot go below 25. No genitals: the groin is smooth.
-Nipples are flattened by default; detail appears only after an 18+ confirmation,
-and a shared link never turns it on for the recipient.
+The body is clothed by default (a sports top and shorts painted on the skin).
+Removing the clothing takes an 18+ confirmation on each visit. Nipples stay
+flattened; detail, when added, sits behind the same confirmation. A shared link
+never turns either on for the recipient. (Clothed default added 2026-12-22.)
 
 ## Alternatives considered
 

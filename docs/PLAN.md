@@ -16,6 +16,42 @@ that reproduces it. No account, no upload.
 
 Later milestones add apparel on the model, then selling apparel designed here.
 
+## Long-term goal: runway shows
+
+After the MVP, the models should walk a runway as in a fashion show, with very
+realistic rendering and a wide variety of skin tones. The MVP does not build
+this (matte surface, one pose), but must not block it:
+
+- Keep vertex order stable, so the MakeHuman rig weights and UV map (CC0) can be
+  added later without redoing shapes or fitted garments.
+- Keep shape (`BodySpec`) separate from how it is drawn, so another renderer can
+  use the same body.
+- Photoreal skin, hair, walking animation and soft-tissue and cloth motion are
+  each large pieces of work. Real-time in a phone browser may not reach the bar,
+  so offline rendering to video is an option to evaluate then.
+
+## Shape parameters
+
+Wanted by the owner (2026-12-22), with where each is expected to land.
+
+| Parameter | When |
+|-----------|------|
+| Firmness, separation/togetherness | MVP (data exists) |
+| Shape, perkiness (sag) | MVP (perkiness and part of shape are code deformations) |
+| Bounce | With the runway goal: needs motion and soft-tissue simulation |
+
+Also agreed (2026-12-22):
+
+| Parameter | Note |
+|-----------|------|
+| Projection, root width | How far out versus how wide at the chest wall |
+| Upper/lower and inner/outer fullness | Much of what "shape" means for bra fit |
+| Shape presets (round, teardrop, bell, conical, side set, east-west) | Named starting points over the sliders |
+| Height on chest, left/right difference | Already in the MVP sliders |
+| Nipple position and direction, areola size and tone | Behind the 18+ toggle |
+| Life stage (pregnancy, nursing, after nursing), surgery (implants, reduction, mastectomy) | Later; needs care and reference data |
+| Ribcage and shoulder shape, posture | Changes how the same size looks and fits |
+
 ## Users and actors
 
 1. Women exploring their own shape and size. They win any conflict.
@@ -26,10 +62,12 @@ Later milestones add apparel on the model, then selling apparel designed here.
 **In this milestone.**
 
 - Full female body, one relaxed pose
-- Measurement input (underbust, bust, UK cup size; cm or inches)
+- Size entry as a bra label (32A, 30D; UK or US sizing) or as measurements in cm or
+  inches, with each shown alongside the other
 - Shape sliders: build, height, age (25 and over), firmness, sag, spacing,
   height on chest, projection, upper/lower fullness, left/right difference
 - Matte surface, several skin tones, orbit and zoom
+- Clothed by default; unclothed behind the 18+ confirmation
 - Shareable link; optional nipple detail behind an 18+ confirmation
 - Public deployment, phone first
 
@@ -116,8 +154,13 @@ is judged by eye from a fixed set of rendered sizes; that review is manual.
 
 ## Open risks
 
-- **Size range.** The base data may stop well short of J cup or look wrong at the
-  extremes. V1 measures this.
+- **The breast form is our own** ([ADR-0005](adr/0005-own-breast-form.md)). It
+  has not been compared with real bodies. The largest sizes look heavy and wide,
+  and arms are not checked for overlap.
+- **The volume curve is an estimate** ([ADR-0006](adr/0006-volume-sets-breast-size.md)),
+  and the tape bust differs from the bra-size figure by up to about 11 cm.
+- **Solve time.** Up to about 200 ms on the build machine; phones are slower, so
+  R5 is at risk until V2 measures it.
 - **Realism of code-written sag.** It moves vertices without simulating tissue,
   and may look artificial. V3 reveals it; the fallback is a 3D artist.
 - **Cup size is not a volume standard.** Brands differ, so label results as an

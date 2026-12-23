@@ -1,0 +1,104 @@
+import { readFileSync } from "node:fs";
+import { expect, test } from "vitest";
+import { breastTriangles, selfIntersections } from "../src/model/checks.ts";
+import { clothingCover } from "../src/model/clothing.ts";
+import { girthAt } from "../src/model/girth.ts";
+import { loadModel } from "../src/model/load-node.ts";
+import { breastVolume, projection, ribcageShape } from "../src/model/measure.ts";
+import { parseSize, sizeLabel, sizeToCm, BANDS, UK_CUPS } from "../src/model/sizes.ts";
+import { solve } from "../src/model/solver.ts";
+
+test("girth of a cylinder is its circumference", () => {
+  const sides = 360;
+  const radius = 0.1;
+  const positions = new Float32Array(sides * 6);
+  const triangles = new Uint32Array(sides * 6);
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * 2 * Math.PI;
+    positions.set([radius * Math.cos(a), 0, radius * Math.sin(a), radius * Math.cos(a), 1, radius * Math.sin(a)], i * 6);
+    const j = (i + 1) % sides;
+    triangles.set([i * 2, j * 2, i * 2 + 1, j * 2, j * 2 + 1, i * 2 + 1], i * 6);
+  }
+  expect(girthAt(positions, triangles, 0.5)).toBeCloseTo(2 * Math.PI * radius, 4);
+});
+
+test("UK sizes convert to measurements and back", () => {
+  expect(sizeToCm(32, "A")).toEqual({ underbust: 70, bust: 83 });
+  expect(sizeToCm(34, "DD")).toEqual({ underbust: 75, bust: 75 + 13 + 4 * 2.54 });
+  expect(parseSize(" 30 d ")).toEqual(sizeToCm(30, "D"));
+  for (const label of ["32Z", "33A", "A32", ""]) expect(parseSize(label)).toBeNull();
+  for (const band of BANDS) {
+    for (const cup of UK_CUPS) {
+      const { underbust, bust } = sizeToCm(band, cup);
+      expect(sizeLabel(underbust, bust)).toBe(`${band}${cup}`);
+    }
+  }
+  expect(sizeLabel(75, 70)).toBeNull();
+  expect(parseSize("34F", "US")).toEqual(parseSize("34DDD", "US"));
+  expect(parseSize("34DDD", "US")).toEqual(parseSize("34E", "UK"));
+  const { underbust, bust } = sizeToCm(34, "F", "UK");
+  expect(sizeLabel(underbust, bust, "US")).toBe("34G");
+});
+
+test("shipped assets contain no child or baby shapes (ADR-0003)", () => {
+  const manifest = readFileSync(new URL("../public/model/manifest.json", import.meta.url), "utf8");
+  const names: string[] = JSON.parse(manifest).targets.map((t: { name: string }) => t.name);
+  expect(names.filter((n) => /baby|child|newborn/.test(n))).toEqual([]);
+});
+
+test("cup size grows the breast, not the ribcage", () => {
+  const model = loadModel();
+  const [small, large] = ["A", "G"].map((cup) => solve(model, sizeToCm(34, cup)));
+  expect(large.shape.locals).toEqual({ ...small.shape.locals });
+  const out = (s: typeof small) => projection(model, s.positions, model.blend(ribcageShape(s.shape)));
+  expect(out(large) - out(small)).toBeGreaterThan(2);
+});
+
+test("large cups grow steadily and never cross themselves", () => {
+  const model = loadModel();
+  const faces = breastTriangles(model);
+  let previous = 0;
+  for (const [band, cup] of [[28, "G"], [28, "GG"], [34, "E"], [34, "FF"], [34, "H"], [34, "J"]] as const) {
+    const { shape, positions, reached } = solve(model, sizeToCm(band, cup));
+    const out = projection(model, positions, model.blend(ribcageShape(shape)));
+    expect(reached).toBe(true);
+    expect(selfIntersections(positions, faces)).toBe(0);
+    if (band === 34) expect(out).toBeGreaterThan(previous);
+    if (band === 34) previous = out;
+  }
+});
+
+test("breast volume grows with the cup", () => {
+  const model = loadModel();
+  const volumes = ["AA", "B", "D", "F", "H", "J"].map((cup) => {
+    const { positions, shape } = solve(model, sizeToCm(34, cup));
+    return breastVolume(model, positions, model.blend(ribcageShape(shape)));
+  });
+  expect(volumes).toEqual([...volumes].sort((a, b) => a - b));
+  expect(volumes[0]).toBeLessThan(150);
+});
+
+test("sister sizes hold the same volume", () => {
+  const model = loadModel();
+  for (const set of [["30DD", "32D", "34C", "36B"], ["34H", "36GG", "38G", "40FF"]]) {
+    const volumes = set.map((size) => solve(model, parseSize(size)!).volume.got);
+    expect(Math.max(...volumes) / Math.min(...volumes)).toBeLessThan(1.1);
+  }
+});
+
+test("painted clothing covers the breasts, nipples and groin", () => {
+  const model = loadModel();
+  const cover = clothingCover(model);
+  for (const v of model.breastVertices(0.01)) expect(cover[v]).toBeGreaterThan(0);
+  expect(cover[model.manifest.landmarks.nipple]).toBeGreaterThan(0.01);
+  // Legs part at the lowest midline vertex; the midline just above it is groin.
+  const midline = [...new Set(model.torso)].filter((v) => Math.abs(model.base[v * 3]) < 0.001);
+  const crotch = Math.min(...midline.map((v) => model.base[v * 3 + 1]));
+  for (const v of midline) if (model.base[v * 3 + 1] < crotch + 0.1) expect(cover[v]).toBeGreaterThan(0);
+});
+
+test("a size out of reach is reported, not faked", () => {
+  const { reached, girths } = solve(loadModel(), { underbust: 75, bust: 250 });
+  expect(reached).toBe(false);
+  expect(girths.bust).toBeLessThan(250);
+});

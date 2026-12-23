@@ -1,0 +1,28 @@
+{
+  "name": "selesa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "e2e": "npm run build && node tests/e2e/measure.ts",
+    "sweep": "node scripts/sweep.ts",
+    "shapes": "node scripts/check_shapes.ts",
+    "outlines": "node scripts/outlines.ts",
+    "sheet": "npm run build && node scripts/render_sheet.ts",
+    "export": "python3 -I scripts/export_assets.py"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "playwright": "^1.63.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

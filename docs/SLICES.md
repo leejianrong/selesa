@@ -37,6 +37,9 @@ decide on extra deformations or an artist before V2.
 - Girth of a known cylinder is correct
 - UK size converts to the expected underbust and bust
 
+**Result (2026-12-22):** all 154 sizes match their underbust and a target volume
+(ADR-0006), on a breast form of our own (ADR-0005). Their realism awaits the owner's review.
+
 ## V2: Usable body tool
 
 **Delivers:** R0, R4, R5
