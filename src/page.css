@@ -116,9 +116,9 @@ li img { width: 44px; height: 44px; object-fit: cover; border-radius: var(--radi
 .tape i:first-of-type::before { translate: -100% 2px; }
 .tape i:last-of-type::before { translate: 0 2px; }
 
-#tones { display: flex; gap: 8px; margin: 4px 0 8px; }
-#tones button { width: 30px; height: 30px; padding: 0; border: 2px solid transparent; box-shadow: inset 0 0 0 1px #0003; }
-#tones button[aria-pressed=true] { border-color: var(--color-on-surface); }
+#tones, #bra-colours:not([hidden]) { display: flex; gap: 8px; margin: 4px 0 8px; }
+#tones button, #bra-colours button { width: 30px; height: 30px; padding: 0; border: 2px solid transparent; box-shadow: inset 0 0 0 1px #0003; }
+#tones button[aria-pressed=true], #bra-colours button[aria-pressed=true] { border-color: var(--color-on-surface); }
 
 /* On a phone the body sits above and the controls scroll below it. */
 @media (max-width: 700px) {

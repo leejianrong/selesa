@@ -2,14 +2,17 @@ import { startAccount } from "./account.ts";
 import { showStartError, startApp } from "./app.ts";
 import { element } from "./dom.ts";
 import { defaultShape, type Shape } from "./model/body.ts";
+import { clothingCover } from "./model/clothing.ts";
 import { NEUTRAL_FORM, type Form } from "./model/breast.ts";
 import { PRESETS } from "./model/presets.ts";
 import { projection, ribcageShape } from "./model/measure.ts";
 import { BANDS, BUST_CM, clampCm, CM_PER_INCH, sizeLabel, sizeToCm, type System, UK_CUPS, UNDERBUST_CM, US_CUPS } from "./model/sizes.ts";
 import { EXTENDED, solve } from "./model/solver.ts";
 import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, type Slider } from "./model/spec.ts";
+import { createWearer } from "./wearer.ts";
 
 const TONES = ["#f1d3bd", "#e3b89b", "#c99a80", "#a8765a", "#7d5139", "#553526"];
+const BRA_COLOURS = { Plum: "#5d4a86", Black: "#2b272e", White: "#eeeaf0", Red: "#a8323e", Blush: "#d99a9c" };
 
 const form = document.querySelector<HTMLFormElement>("#controls")!;
 const result = document.querySelector<HTMLOutputElement>("#result")!;
@@ -77,6 +80,7 @@ function shape(): Shape {
 }
 
 let tone = defaultSpec().tone;
+let braColour = 0;
 
 function currentSpec(): BodySpec {
   return {
@@ -84,12 +88,27 @@ function currentSpec(): BodySpec {
     system: system.value as System,
     unit: unit.value as BodySpec["unit"],
     tone,
+    bra: field("bra").checked ? braColour : null,
     sliders: Object.fromEntries(SLIDER_NAMES.map((name) => [name, Number(field(name).value)])) as Record<Slider, number>,
   };
 }
 
 async function start() {
-  const { model, viewer } = await startApp();
+  const { model, viewer, data } = await startApp();
+  const unclothed = document.querySelector<HTMLInputElement>("#unclothed")!;
+  const fitting = document.querySelector<HTMLElement>("#fitting")!;
+  const shorts = clothingCover(model, { top: false });
+  let worn: Float32Array | null = null; // the bra's cover, while one is on screen
+  const putOn = () => worn && viewer.setBra({ cover: worn, below: shorts, colour: Object.values(BRA_COLOURS)[braColour] });
+  const wearer = createWearer(data.manifest, data.bin, ({ positions, cover }) => {
+    worn = cover;
+    viewer.show(positions);
+    putOn();
+    fitting.hidden = true;
+    result.dataset.worn = "yes";
+  }, () => {
+    fitting.textContent = "Could not fit the bra.";
+  });
   const view = field<HTMLSelectElement>("view");
   const frame = () => (view.value === "full" ? viewer.view(0, 0, 3.9) : viewer.view(Math.PI / 6, 0.3, 2));
   view.addEventListener("change", frame);
@@ -100,7 +119,20 @@ async function start() {
     const solved = solve(model, want, EXTENDED, shape());
     const { girths, positions } = solved;
     const out = projection(model, positions, model.blend(ribcageShape(solved.shape)));
-    viewer.show(positions);
+    delete result.dataset.worn;
+    // A bra is clothing: the unclothed view is of the body alone.
+    if (field("bra").checked && !unclothed.checked) {
+      // The body on screen stays until the fitted one arrives.
+      fitting.textContent = "Fitting the bra…";
+      fitting.hidden = false;
+      wearer.ask(solved.shape);
+    } else {
+      wearer.cancel();
+      fitting.hidden = true;
+      worn = null;
+      viewer.setBra(null);
+      viewer.show(positions);
+    }
     let low = Infinity, high = -Infinity;
     for (let v = 0; v < model.manifest.bodyVertexCount; v++) {
       low = Math.min(low, positions[v * 3 + 1]);
@@ -211,6 +243,32 @@ async function start() {
     [...tones.children].forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
   }
 
+  const bra = field("bra");
+  const colours = document.querySelector<HTMLElement>("#bra-colours")!;
+  Object.entries(BRA_COLOURS).forEach(([name, colour], i) => {
+    const button = element("button", { type: "button", ariaLabel: name, title: name });
+    button.style.background = colour;
+    button.addEventListener("click", () => {
+      chooseColour(i);
+      putOn();
+    });
+    colours.append(button);
+  });
+  function chooseColour(index: number) {
+    braColour = index;
+    [...colours.children].forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+  }
+  chooseColour(0);
+  function wearing(on: boolean) {
+    bra.checked = on;
+    colours.hidden = !on;
+  }
+  bra.addEventListener("change", () => {
+    wearing(bra.checked);
+    update();
+  });
+  unclothed.addEventListener("change", update);
+
   function apply(spec: BodySpec) {
     want = { underbust: spec.underbust, bust: spec.bust };
     system.value = spec.system;
@@ -218,6 +276,8 @@ async function start() {
     listCups();
     for (const name of SLIDER_NAMES) field(name).value = String(spec.sliders[name]);
     chooseTone(spec.tone);
+    wearing(spec.bra !== null);
+    chooseColour(spec.bra ?? 0);
     field<HTMLSelectElement>("preset").value = "";
   }
   function openLink() {
@@ -272,7 +332,7 @@ async function start() {
       }
     });
   }
-  Object.assign(window, { selesa: { view: viewer.view, show: viewer.show } });
+  Object.assign(window, { selesa: { view: viewer.view, show: viewer.show, setBra: viewer.setBra } });
 }
 
 start().catch(showStartError(result));

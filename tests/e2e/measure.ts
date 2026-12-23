@@ -96,6 +96,32 @@ page.once("dialog", (dialog) => dialog.dismiss());
 await page.click("#unclothed");
 assert.equal(await page.isChecked("#unclothed"), false);
 
+// A bra lifts the body on screen; the figures stay those of the body without it.
+const braless = await read();
+const picture = () => page.locator("#view").screenshot();
+const before = await picture();
+const fitted = () => page.waitForSelector("#result[data-worn]", { timeout: 60_000 });
+await page.check("[name=bra]");
+await fitted();
+assert.equal(await page.isVisible("#fitting"), false);
+assert.equal((await read()).volume, braless.volume);
+const plum = await picture();
+assert.ok(!plum.equals(before));
+await page.click("[aria-label='Red']");
+assert.ok(!(await picture()).equals(plum));
+await page.click("#share");
+assert.match(await page.inputValue("#link input"), /bra=3/);
+const braLink = await page.inputValue("#link input");
+// Unclothed is the body alone, and taking the bra off leaves no trace of it.
+page.once("dialog", (dialog) => dialog.accept());
+await page.click("#unclothed");
+assert.equal(await page.getAttribute("#result", "data-worn"), null);
+await page.click("#unclothed");
+await fitted();
+await page.uncheck("[name=bra]");
+await page.click("#share");
+assert.doesNotMatch(await page.inputValue("#link input"), /bra=/);
+
 // A copied link rebuilds the same body in a fresh browser, clothed and without detail.
 await page.selectOption("[name=cup]", "F");
 await slide("sag", "0.4");
@@ -116,6 +142,10 @@ assert.equal(await visitor.locator("#result").getAttribute("data-volume"), Strin
 assert.equal(await visitor.inputValue("[name=sag]"), "0.4");
 assert.equal(await visitor.getAttribute("[aria-label='Skin tone 5']", "aria-pressed"), "true");
 assert.equal(await visitor.isChecked("#unclothed"), false);
+await visitor.goto(braLink);
+await visitor.waitForSelector("#result[data-worn]", { timeout: 60_000 });
+assert.equal(await visitor.isChecked("[name=bra]"), true);
+assert.equal(await visitor.getAttribute("[aria-label='Red']", "aria-pressed"), "true");
 await visitor.goto(link.replace("v=1", "v=9"));
 await visitor.waitForFunction(() => document.querySelector("#result")!.textContent!.includes("different version"));
 await other.close();

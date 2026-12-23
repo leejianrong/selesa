@@ -264,12 +264,13 @@ shapes look worse than today's.
 
 ## A2: The bra on the body
 
-**Delivers:** a "Wear a bra" switch: cups, band and straps as their own surface
-that follows every size and shape, over the simulated breast, in a chosen colour.
+**Delivers:** a "Wear a bra" switch: cups, band and straps, drawn on the body and
+raised off the skin, that follow every size and shape, over the simulated breast,
+in a chosen colour.
 
 **Build plan**
 
-1. Bra drawn from regions of the body mesh, offset from the skin, with real edges
+1. Bra drawn from regions of the body mesh, raised off the skin, with trimmed edges
 2. Simulation in a web worker, so the page stays responsive
 3. Worn or not goes in links and saved bodies
 
