@@ -26,3 +26,6 @@ button { margin-bottom: 6px; }
   .app select, .app input[type=number], .app button { min-height: 36px; font-size: 16px; }
   .app input[type=range] { width: 60%; height: 28px; }
 }
+
+#link input { width: 100%; }
+#link[hidden] { display: none; }

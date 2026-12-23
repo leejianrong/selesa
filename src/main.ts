@@ -1,9 +1,10 @@
 import { showStartError, startApp } from "./app.ts";
-import { AGE_MIN, defaultShape, type Shape } from "./model/body.ts";
+import { defaultShape, type Shape } from "./model/body.ts";
 import { NEUTRAL_FORM, type Form } from "./model/breast.ts";
 import { projection, ribcageShape } from "./model/measure.ts";
 import { BANDS, BUST_CM, clampCm, CM_PER_INCH, sizeLabel, sizeToCm, type System, UK_CUPS, UNDERBUST_CM, US_CUPS } from "./model/sizes.ts";
 import { EXTENDED, solve } from "./model/solver.ts";
+import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, type Slider } from "./model/spec.ts";
 
 const TONES = ["#f1d3bd", "#e3b89b", "#c99a80", "#a8765a", "#7d5139", "#553526"];
 
@@ -40,10 +41,22 @@ function shape(): Shape {
   const base = defaultShape();
   base.weight = Number(field("build").value);
   base.height = Number(field("height").value);
-  base.age = Math.max(AGE_MIN, Number(field("age").value));
+  base.age = Number(field("age").value);
   for (const key of Object.keys(NEUTRAL_FORM) as (keyof Form)[]) base.form[key] = Number(field(key).value);
   base.rightCups = Number(field("rightCups").value);
   return base;
+}
+
+let tone = defaultSpec().tone;
+
+function currentSpec(): BodySpec {
+  return {
+    ...want,
+    system: system.value as System,
+    unit: unit.value as BodySpec["unit"],
+    tone,
+    sliders: Object.fromEntries(SLIDER_NAMES.map((name) => [name, Number(field(name).value)])) as Record<Slider, number>,
+  };
 }
 
 async function start() {
@@ -139,15 +152,48 @@ async function start() {
     button.style.background = tone;
     button.setAttribute("aria-label", `Skin tone ${i + 1}`);
     button.setAttribute("aria-pressed", String(i === 2));
-    button.addEventListener("click", () => {
-      viewer.setTone(tone);
-      for (const other of tones.children) other.setAttribute("aria-pressed", String(other === button));
-    });
+    button.addEventListener("click", () => chooseTone(i));
     tones.append(button);
   });
+  function chooseTone(index: number) {
+    tone = index;
+    viewer.setTone(TONES[index]);
+    [...tones.children].forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+  }
 
-  showFields();
-  update();
+  function apply(spec: BodySpec) {
+    want = { underbust: spec.underbust, bust: spec.bust };
+    system.value = spec.system;
+    unit.value = spec.unit;
+    listCups();
+    for (const name of SLIDER_NAMES) field(name).value = String(spec.sliders[name]);
+    chooseTone(spec.tone);
+  }
+  function openLink() {
+    const spec = decodeSpec(location.hash);
+    note = spec === "unknown" ? "This link is from a different version, so the default body is shown." : "";
+    if (spec !== "none") apply(spec === "unknown" ? defaultSpec() : spec);
+    showFields();
+    update();
+  }
+  addEventListener("hashchange", openLink);
+
+  const linkRow = document.querySelector<HTMLElement>("#link")!;
+  const share = document.querySelector<HTMLButtonElement>("#share")!;
+  share.addEventListener("click", async () => {
+    history.replaceState(null, "", `#${encodeSpec(currentSpec())}`);
+    linkRow.querySelector("input")!.value = location.href;
+    linkRow.hidden = false;
+    try {
+      await navigator.clipboard.writeText(location.href);
+      share.textContent = "Link copied";
+    } catch {
+      linkRow.querySelector("input")!.select(); // no clipboard access: copy by hand
+    }
+    setTimeout(() => (share.textContent = "Copy link"), 2000);
+  });
+
+  openLink();
   Object.assign(window, { selesa: { view: viewer.view } });
 }
 

@@ -134,6 +134,10 @@ Reproducing left and right from a link comes with V4.
 
 - Encode then decode is lossless
 
+**Result (2026-12-23):** the versioned link and copy button are built. A copied
+link rebuilds the same body in a fresh browser, clothed. The nipple detail toggle
+is not built.
+
 ## V5: Public launch
 
 **Delivers:** R5, R6, R8

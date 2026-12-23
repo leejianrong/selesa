@@ -12,8 +12,9 @@ in [SLICES.md](SLICES.md); scope is in [PLAN.md](PLAN.md). Updated 2026-12-23.
   - [ ] Check speed and 30 fps on a real phone
 - [x] **V3 Sag and asymmetry:** sag, and separate right cup and sag (`make sag`)
   - [ ] Owner reviews the sag sheet
-- [ ] **V4 Share and nipple detail** (the nipple is smoothed away until then): copy a link that rebuilds the same body;
-      flattened by default, detail behind the 18+ confirmation
+- [ ] **V4 Share and nipple detail**
+  - [x] Copy a link that rebuilds the same body, always opening clothed
+  - [ ] Nipple detail: not built, the body stays smooth
 - [ ] **V5 Public launch:** asset licence check in CI, deploy, about, privacy and
       "illustration only" notes. Nothing is published before the whole MVP is done.
 
