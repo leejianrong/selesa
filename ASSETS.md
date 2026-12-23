@@ -19,4 +19,7 @@ a source file, so add that row by hand.
 | `@fontsource-variable/bricolage-grotesque` | Display typeface (dependency) | OFL-1.1 | https://github.com/ateliertriay/bricolage |
 | `@fontsource-variable/figtree` | Text typeface (dependency) | OFL-1.1 | https://github.com/erikdkennedy/figtree |
 | `public/licenses/bricolage-grotesque-OFL.txt`, `public/licenses/figtree-OFL.txt` | Licence texts for the typefaces | OFL-1.1 | the packages above |
+| `hono`, `@hono/node-server` | Web server (dependencies) | MIT | https://github.com/honojs |
+| `better-auth` | Accounts and sign-in (dependency) | MIT | https://github.com/better-auth/better-auth |
+| `kysely`, `pg`, `better-sqlite3` | Database access (dependencies) | MIT | https://github.com/kysely-org/kysely, https://github.com/brianc/node-postgres, https://github.com/WiseLibs/better-sqlite3 |
 | `three` | 3D rendering (dependency) | MIT | https://github.com/mrdoob/three.js |

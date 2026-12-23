@@ -12,7 +12,7 @@ running on SQLite or Postgres.
 
 One Node server using Hono serves the built app and `/api`. Better Auth handles
 accounts and sessions: we do not write password or OAuth code ourselves. Queries
-go through Kysely, so one code path serves SQLite (Node's built-in) and Postgres.
+go through Kysely, so one code path serves SQLite (`better-sqlite3`) and Postgres.
 The 3D tool stays in the browser and works without an account.
 
 ## Alternatives considered

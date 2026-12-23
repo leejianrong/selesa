@@ -28,13 +28,15 @@ in [SLICES.md](SLICES.md); scope is in [PLAN.md](PLAN.md). Updated 2026-12-23.
 Plan in [SLICES.md](SLICES.md), decisions in
 [ADR-0008](adr/0008-hosted-app-with-accounts.md). Local only for now.
 
-- [ ] **H1 Accounts:** server, sign up and in, delete account, SQLite and Postgres
-- [ ] **H2 Saved bodies:** save, name, open and delete
-- [ ] **H3 Designer uploads:** designer role, upload and manage designs
+- [x] **H1 Accounts:** server, sign up and in, delete account, SQLite and Postgres
+- [x] **H2 Saved bodies:** save, name, open and delete
+- [x] **H3 Designer uploads:** designer role, upload and manage designs
 - [ ] **H4 Ready to go online**
   - [ ] Owner creates the Google, Microsoft and Apple sign-in apps (Apple needs a
         paid developer account and an HTTPS address)
-  - [ ] Email sending, for address checks and password reset
+  - [ ] Email sending, for address checks and password reset. Until then an address
+        someone else registered first cannot be used by its owner
+  - [ ] Sign-in rate limits checked (the library's apply only in production)
   - [ ] Privacy policy and terms; a lawyer's view on storing body measurements
   - [ ] Moderation, before any upload is shown to other people
   - [ ] Hosting, backups and monitoring

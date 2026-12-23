@@ -1,7 +1,8 @@
 # Selesa
 
-Browser-only tool that shows breast size and shape on a 3D body, for women
-exploring their own shape. Apparel and selling come after the MVP. Open work is
+Tool that shows breast size and shape on a 3D body, for women exploring their own
+shape. The 3D tool runs in the browser; `server/` adds optional accounts
+(ADR-0008). Apparel and selling come after the MVP. Open work is
 in `docs/TASKS.md`; plan and slices are beside it. Trust the code over the docs,
 and fix the docs.
 
@@ -20,6 +21,10 @@ and fix the docs.
 - Vertex order in `public/model` must not change between releases: garments and
   rigging will depend on it.
 - Every new asset needs a row in `ASSETS.md`. No SMPL/SMPL-X (non-commercial).
+- Every API route checks the owner of what it touches. Add a test that another
+  account gets refused.
+- Uploads stay private until there is moderation.
+- Run server tests on Postgres too after changing queries (CI does).
 - `public/model` is generated. Change `scripts/export_assets.py`, not the output.
 
 ## Working here

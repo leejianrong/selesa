@@ -54,8 +54,9 @@ a { color: var(--color-primary); }
 
 label { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 34px; }
 input, select, textarea, button { font: inherit; color: inherit; }
-input:not([type=range], [type=checkbox]), select, textarea { background: var(--color-surface); border: 1px solid var(--color-outline); border-radius: var(--radius-sm); padding: 5px 8px; box-sizing: border-box; }
+input:not([type=range], [type=checkbox], [type=file]), select, textarea { background: var(--color-surface); border: 1px solid var(--color-outline); border-radius: var(--radius-sm); padding: 5px 8px; box-sizing: border-box; }
 input[type=number] { width: 90px; }
+input[type=file] { max-width: 220px; font-size: 13px; }
 input[type=range] { width: 150px; accent-color: var(--color-primary); }
 input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--color-primary); }
 button { background: var(--color-raised); border: 1px solid transparent; border-radius: var(--radius-full); padding: 7px 16px; font-weight: 600; cursor: pointer; }
@@ -80,13 +81,28 @@ textarea { width: 100%; margin-bottom: 8px; }
 #about p { font-size: 13px; }
 output { display: block; white-space: pre-line; }
 
+/* The account sheet. */
+dialog.panel { position: fixed; inset: 0; margin: auto; width: min(380px, calc(100vw - 24px)); height: fit-content; border: 0; color: inherit; }
+dialog.panel:not([open]) { display: none; }
+dialog::backdrop { background: #241c3366; }
+h3 { font-family: var(--font-display); font-size: 16px; margin: 16px 0 6px; }
+ul { list-style: none; margin: 0 0 8px; padding: 0; }
+li { display: flex; align-items: center; gap: 10px; min-height: 36px; border-bottom: 1px solid var(--color-line); }
+li span { flex: 1; overflow-wrap: anywhere; }
+li img { width: 44px; height: 44px; object-fit: cover; border-radius: var(--radius-sm); }
+.row { display: flex; gap: 8px; }
+.row input { flex: 1; min-width: 0; }
+.providers button { display: block; width: 100%; margin-bottom: 8px; background: var(--color-raised); border-radius: var(--radius-full); padding: 8px; text-decoration: none; }
+.warning { color: var(--color-error); }
+#account-message:empty { display: none; }
+
 /* The reading: a size label and the tape it was measured with. */
 #result { white-space: normal; margin-bottom: 12px; }
 #result p { margin: 0; }
 #result .size strong { font-family: var(--font-display); font-size: 52px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
 #result .size .system { color: var(--color-muted); }
 #result .between strong { font-size: 24px; line-height: 1.2; }
-#result .warning { color: var(--color-error); margin-bottom: 4px; }
+#result .warning { margin-bottom: 4px; }
 #result dl { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 0; }
 #result dl div:last-child:nth-child(odd) { grid-column: span 2; }
 #result dt { font-size: 12px; color: var(--color-muted); }
@@ -108,9 +124,9 @@ output { display: block; white-space: pre-line; }
 @media (max-width: 700px) {
   .app { display: flex; flex-direction: column; height: 100dvh; }
   .app canvas { height: 50dvh; flex: none; }
-  .app .panel { position: static; width: auto; max-height: none; flex: 1; border-radius: var(--radius-md) var(--radius-md) 0 0; }
+  .app form.panel { position: static; width: auto; max-height: none; flex: 1; border-radius: var(--radius-md) var(--radius-md) 0 0; }
   select, input, button { min-height: 36px; }
-  input:not([type=range], [type=checkbox]), select { font-size: 16px; }
+  input:not([type=range], [type=checkbox], [type=file]), select { font-size: 16px; }
   input[type=range] { width: 60%; height: 28px; }
   .panel header { margin-bottom: 4px; }
   #result dl { grid-template-columns: repeat(3, 1fr); }

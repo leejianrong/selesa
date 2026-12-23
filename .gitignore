@@ -4,3 +4,5 @@ runs/
 docs/img/size-sheet-*.png
 docs/img/sag-sheet.png
 .wrangler/
+data/
+.env

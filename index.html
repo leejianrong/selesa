@@ -11,6 +11,7 @@
   <form id="controls" class="panel">
     <header>
       <h1>Selesa</h1>
+      <button type="button" id="open-account" hidden>Sign in</button>
     </header>
     <output id="result">Loading…</output>
     <fieldset class="pickers">
@@ -61,11 +62,16 @@
       <p><b>About.</b> Selesa shows what a breast size and shape can look like on a 3D body.</p>
       <p><b>Illustration only.</b> Real bodies and bras differ, and the shapes have not been
         checked against scans or fittings. Do not use it to choose a bra or to judge your health.</p>
-      <p><b>Privacy.</b> There are no accounts, cookies, analytics or uploads. Your size and
+      <p data-hosted="no"><b>Privacy.</b> There are no accounts, cookies, analytics or uploads. Your size and
         settings are worked out on your device. A copied link holds them after the “#”, which
         your browser does not send to the server, but anyone you give the link to can see
         them. The size review page keeps your marks in this browser only. Like any website, the
         host receives your IP address and browser details when you load the page.</p>
+      <p data-hosted="yes" hidden><b>Privacy.</b> Without an account, your size and settings stay on
+        your device. With one, the server keeps your email address, name, saved bodies (which hold
+        measurements) and uploaded designs, and your IP address and browser with each sign-in,
+        until you delete the account. Signing in sets a cookie. There are no analytics. Anyone you
+        give a copied link to can see the body in it.</p>
       <p><b>Credits.</b> Body shapes from MakeHuman data (CC0). Shape blending ported to
         TypeScript from Anny, Copyright (c) 2025 NAVER Corp.
         (<a href="licenses/Apache-2.0.txt" target="_blank">Apache-2.0</a>). 3D view by three.js
@@ -75,6 +81,67 @@
     </details>
     <output id="speed" hidden></output>
   </form>
+  <dialog id="account" class="panel" aria-labelledby="account-title">
+    <header>
+      <h2 id="account-title">Your account</h2>
+      <button type="button" id="close-account">Close</button>
+    </header>
+    <p id="account-message" class="warning" role="alert"></p>
+
+    <section id="signed-out">
+      <div id="providers" class="providers"></div>
+      <form id="credentials" class="stack">
+        <label class="creating">Name <input name="name" required maxlength="80" autocomplete="nickname" /></label>
+        <label>Email <input name="email" type="email" required autocomplete="email" /></label>
+        <label>Password <input name="password" type="password" required minlength="10" autocomplete="current-password" /></label>
+        <label class="creating">I am 18 or older <input type="checkbox" required /></label>
+        <div class="actions">
+          <button class="primary" id="submit-credentials">Sign in</button>
+          <button type="button" id="switch-credentials">Create an account</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="unconfirmed" hidden>
+      <p>Accounts are for adults. Confirm your age to save anything.</p>
+      <button type="button" id="confirm-adult" class="primary">I am 18 or older</button>
+    </section>
+
+    <section id="signed-in" hidden>
+      <h3>Saved bodies</h3>
+      <form id="save-body" class="row">
+        <input name="name" required maxlength="80" placeholder="Name this body" aria-label="Name this body" />
+        <button class="primary">Save</button>
+      </form>
+      <ul id="body-list"></ul>
+
+      <label>I design apparel <input id="designer" type="checkbox" /></label>
+      <div id="designs" hidden>
+        <h3>My designs</h3>
+        <p class="note">Only you can see these. Trying them on the body comes later.</p>
+        <form id="upload-design" class="stack">
+          <label>Name <input name="name" required maxlength="80" /></label>
+          <label>Kind <select name="kind"><option value="bra">Bra</option><option value="lingerie">Lingerie</option><option value="bikini">Bikini</option><option value="other">Other</option></select></label>
+          <label>Image <input name="file" type="file" required accept="image/png,image/jpeg,image/webp" /></label>
+          <button class="primary">Upload</button>
+        </form>
+        <ul id="design-list"></ul>
+      </div>
+    </section>
+
+    <section id="leaving" hidden>
+      <p class="note">Signed in as <span id="who"></span></p>
+      <button type="button" id="sign-out">Sign out</button>
+      <details>
+        <summary>Delete account</summary>
+        <form id="delete-account" class="stack">
+          <label>Password <input name="password" type="password" autocomplete="current-password" /></label>
+          <p class="note">Leave empty if you signed in with another service.</p>
+          <button>Delete my account</button>
+        </form>
+      </details>
+    </section>
+  </dialog>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

@@ -174,6 +174,9 @@ are open.
 
 # Hosted app
 
+**Status (2026-12-23):** H1 to H3 are built and run locally with `make serve`.
+The Google, Microsoft and Apple buttons have not been tried with real keys.
+
 The same tool served by our own server, with optional accounts. Guests keep using
 it without one. Everything runs locally until the owner says otherwise.
 

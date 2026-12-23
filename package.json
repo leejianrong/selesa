@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "npm run build && node tests/e2e/measure.ts",
+    "e2e": "npm run build && node tests/e2e/measure.ts && node tests/e2e/accounts.ts",
     "sweep": "node scripts/sweep.ts",
     "shapes": "node scripts/check_shapes.ts",
     "outlines": "node scripts/outlines.ts",
@@ -17,10 +17,18 @@
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "@fontsource-variable/figtree": "^5.3.1",
+    "@hono/node-server": "^2.1.13",
+    "better-auth": "^1.7.31",
+    "better-sqlite3": "^13.2.0",
+    "hono": "^5.0.5",
+    "kysely": "^0.29.10",
+    "pg": "^8.23.1",
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/three": "^0.188.0",
     "playwright": "^1.63.0",
     "typescript": "^7.1.2",

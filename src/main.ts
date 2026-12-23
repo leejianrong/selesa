@@ -1,4 +1,6 @@
+import { startAccount } from "./account.ts";
 import { showStartError, startApp } from "./app.ts";
+import { element } from "./dom.ts";
 import { defaultShape, type Shape } from "./model/body.ts";
 import { NEUTRAL_FORM, type Form } from "./model/breast.ts";
 import { projection, ribcageShape } from "./model/measure.ts";
@@ -17,12 +19,6 @@ const cup = field<HTMLSelectElement>("cup");
 const unit = field<HTMLSelectElement>("unit");
 /** The tape runs past both ends of what the model covers, so both marks stay on it. */
 const TAPE_CM = [50, 170] as const;
-
-function element(tag: string, props: Partial<HTMLElement> = {}, ...children: (Node | string)[]) {
-  const made = Object.assign(document.createElement(tag), props);
-  made.append(...children);
-  return made;
-}
 
 /** A tape measure marked at the model's underbust and bust. */
 function tape(underbust: number, bust: number, perCm: number) {
@@ -236,6 +232,13 @@ async function start() {
   });
 
   openLink();
+  void startAccount({
+    current: () => encodeSpec(currentSpec()),
+    open(link) {
+      history.replaceState(null, "", `#${link}`);
+      openLink();
+    },
+  });
   if (timed) measureTurning();
   // Turns the body for three seconds and counts the frames the device manages.
   function measureTurning() {

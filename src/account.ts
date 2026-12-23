@@ -1,0 +1,177 @@
+/** Accounts, saved bodies and designs. Shown only when a server offers them. */
+import { element } from "./dom.ts";
+
+interface User { name: string; email: string; adult: boolean; designer: boolean }
+interface Body { id: string; name: string; link: string }
+interface Design { id: string; name: string; kind: string }
+/** How the account reads and sets the body on screen, as link text. */
+export interface Tool { current: () => string; open: (link: string) => void }
+
+const PROVIDERS: Record<string, string> = { google: "Google", microsoft: "Microsoft", apple: "Apple" };
+
+async function api<T = unknown>(path: string, method = "GET", body?: object | FormData): Promise<T> {
+  const json = body && !(body instanceof FormData);
+  const response = await fetch(`/api${path}`, {
+    method,
+    headers: json ? { "content-type": "application/json" } : undefined,
+    body: json ? JSON.stringify(body) : (body as FormData | undefined),
+  });
+  const data = response.status === 204 ? null : await response.json().catch(() => null);
+  if (!response.ok) throw new Error(data?.error ?? data?.message ?? "That did not work. Try again.");
+  return data as T;
+}
+
+export async function startAccount(tool: Tool) {
+  // A static copy of the site has no server: leave the account button hidden.
+  const offered = await api<{ providers: string[] }>("/config").catch(() => null);
+  if (!offered?.providers) return;
+
+  const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+  const dialog = $<HTMLDialogElement>("#account");
+  const opener = $<HTMLButtonElement>("#open-account");
+  const message = $("#account-message");
+  const credentials = $<HTMLFormElement>("#credentials");
+  const designer = $<HTMLInputElement>("#designer");
+
+  /** Runs an action and says why if it fails. */
+  const attempt = async (action: () => Promise<unknown>) => {
+    message.textContent = "";
+    try {
+      await action();
+    } catch (error) {
+      message.textContent = (error as Error).message;
+    }
+  };
+  const onSubmit = (selector: string, action: (data: FormData, form: HTMLFormElement) => Promise<unknown>) =>
+    $<HTMLFormElement>(selector).addEventListener("submit", (event) => {
+      event.preventDefault();
+      const form = event.currentTarget as HTMLFormElement;
+      void attempt(() => action(new FormData(form), form));
+    });
+  const button = (text: string, action: () => Promise<unknown>) => {
+    const made = element("button", { type: "button", className: "link" }, text);
+    made.addEventListener("click", () => void attempt(action));
+    return made;
+  };
+
+  async function refresh() {
+    const session = await api<{ user: User } | null>("/auth/get-session");
+    const user = session?.user;
+    opener.textContent = user ? "My account" : "Sign in";
+    $("#signed-out").hidden = !!user;
+    $("#unconfirmed").hidden = !user || user.adult;
+    $("#signed-in").hidden = !user?.adult;
+    $("#leaving").hidden = !user;
+    $("#who").textContent = user ? user.email : "";
+    designer.checked = !!user?.designer;
+    // Nothing of one person's stays on the page for the next.
+    if (!user) for (const list of ["#body-list", "#design-list"]) $(list).replaceChildren();
+    $("#designs").hidden = !user?.designer;
+    if (user?.adult) await Promise.all([listBodies(), user.designer ? listDesigns() : null]);
+  }
+
+  async function listBodies() {
+    const bodies = await api<Body[]>("/bodies");
+    $("#body-list").replaceChildren(...(bodies.length ? bodies.map((body) => element("li", {},
+      element("span", {}, body.name),
+      button("Open", async () => {
+        tool.open(body.link);
+        dialog.close();
+      }),
+      button("Rename", async () => {
+        const name = prompt("New name", body.name);
+        if (name) await api(`/bodies/${body.id}`, "PATCH", { name });
+        await listBodies();
+      }),
+      button("Delete", async () => {
+        if (confirm(`Delete "${body.name}"?`)) await api(`/bodies/${body.id}`, "DELETE");
+        await listBodies();
+      }),
+    )) : [element("li", { className: "note" }, "Nothing saved yet.")]));
+  }
+
+  async function listDesigns() {
+    const designs = await api<Design[]>("/designs");
+    $("#design-list").replaceChildren(...(designs.length ? designs.map((design) => element("li", {},
+      element("img", { src: `/api/designs/${design.id}/file`, alt: "" }),
+      element("span", {}, `${design.name} (${design.kind})`),
+      button("Delete", async () => {
+        if (confirm(`Delete "${design.name}"?`)) await api(`/designs/${design.id}`, "DELETE");
+        await listDesigns();
+      }),
+    )) : [element("li", { className: "note" }, "No designs yet.")]));
+  }
+
+  // One form both signs in and creates; the extra fields belong to creating.
+  let creating = false;
+  const setCreating = (on: boolean) => {
+    creating = on;
+    for (const field of credentials.querySelectorAll<HTMLElement>(".creating")) {
+      field.hidden = !on;
+      field.querySelector("input")!.disabled = !on;
+    }
+    $("#submit-credentials").textContent = on ? "Create account" : "Sign in";
+    $("#switch-credentials").textContent = on ? "I have an account" : "Create an account";
+  };
+  setCreating(false);
+  $("#switch-credentials").addEventListener("click", () => setCreating(!creating));
+  onSubmit("#credentials", async (data, form) => {
+    const { email, password, name } = Object.fromEntries(data);
+    await api(creating ? "/auth/sign-up/email" : "/auth/sign-in/email", "POST",
+      creating ? { email, password, name, adult: true } : { email, password });
+    form.reset();
+    setCreating(false);
+    await refresh();
+  });
+  $("#providers").replaceChildren(...offered.providers.map((provider) => button(`Continue with ${PROVIDERS[provider]}`, async () => {
+    const { url } = await api<{ url: string }>("/auth/sign-in/social", "POST", { provider, callbackURL: "/", errorCallbackURL: "/" });
+    location.assign(url);
+  })));
+  $("#confirm-adult").addEventListener("click", () => void attempt(async () => {
+    await api("/auth/update-user", "POST", { adult: true });
+    await refresh();
+  }));
+  onSubmit("#save-body", async (data, form) => {
+    await api("/bodies", "POST", { name: data.get("name"), link: tool.current() });
+    form.reset();
+    await listBodies();
+  });
+  designer.addEventListener("change", () => void attempt(async () => {
+    await api("/auth/update-user", "POST", { designer: designer.checked });
+    await refresh();
+  }));
+  onSubmit("#upload-design", async (data, form) => {
+    await api("/designs", "POST", data);
+    form.reset();
+    await listDesigns();
+  });
+  $("#sign-out").addEventListener("click", () => void attempt(async () => {
+    await api("/auth/sign-out", "POST", {});
+    await refresh();
+  }));
+  onSubmit("#delete-account", async (data, form) => {
+    if (!confirm("Delete your account, saved bodies and designs? This cannot be undone.")) return;
+    const password = data.get("password");
+    await api("/auth/delete-user", "POST", password ? { password } : {});
+    form.reset();
+    await refresh();
+  });
+
+  opener.addEventListener("click", () => {
+    message.textContent = "";
+    dialog.showModal();
+  });
+  $("#close-account").addEventListener("click", () => dialog.close());
+  for (const hosted of document.querySelectorAll<HTMLElement>("[data-hosted]")) hosted.hidden = hosted.dataset.hosted !== "yes";
+  opener.hidden = false;
+  await refresh();
+  // A sign-in service that could not finish sends the person back with a reason.
+  const failed = new URLSearchParams(location.search).get("error");
+  if (failed) {
+    message.textContent = failed === "account_not_linked"
+      ? "That email already has a password account. Sign in with your password."
+      : "That sign-in did not finish. Try again.";
+    history.replaceState(null, "", location.pathname + location.hash);
+    dialog.showModal();
+  }
+}
