@@ -27,7 +27,7 @@ for (const [band, cup] of [["30", "D"], ["34", "B"], ["34", "D"], ["34", "F"], [
   await page.selectOption("[name=band]", band);
   await page.selectOption("[name=cup]", cup);
   for (const angle of [Math.PI / 2.5, Math.PI / 7]) {
-    for (const sag of ["0", "0.3", "0.7", "1"]) {
+    for (const sag of ["0", "0.25", "0.5", "0.7"]) {
       await set({ sag });
       cells.push(await shot(`${band}${cup} sag ${sag}`, angle));
     }

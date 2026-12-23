@@ -42,9 +42,11 @@ export interface Form {
   position: number; // higher on the chest
   projection: number; // narrower and further forward
   fullness: number; // more at the top
-  sag: number; // 0..1: the breast hangs over its fold and the top empties
+  sag: number; // 0..SAG_MAX: the breast hangs over its fold and the top empties
   rightSag: number; // added to `sag` for the wearer's right breast only
 }
+/** The most any breast hangs, asked for or from its own weight. */
+export const SAG_MAX = 0.7;
 export const NEUTRAL_FORM: Form = { firmness: 0, spacing: 0, position: 0, projection: 0, fullness: 0, sag: 0, rightSag: 0 };
 
 /** Where the nipples are, and the ribcage width relative to the base mesh. */
@@ -153,8 +155,8 @@ export function raiseBreasts(model: BodyModel, positions: Float32Array, cup: Flo
     // Gravity: the heavier the breast, the more it hangs before any sag is asked
     // for, and firm tissue resists it. This is a rule of thumb, not a simulation.
     const weight = 0.3 * smooth(0.5, 1.8, size) * (1 - 0.6 * form.firmness);
-    const sag = Math.min(1, Math.max(0, asked));
-    return { size, sag: sag + (1 - sag) * weight };
+    const sag = Math.min(SAG_MAX, Math.max(0, asked));
+    return { size, sag: sag + (SAG_MAX - sag) * weight };
   };
   const sides = [side(left, form.sag), side(right, form.sag + form.rightSag)];
 
