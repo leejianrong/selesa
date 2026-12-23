@@ -4,7 +4,10 @@ import { BANDS, sizeLabel, sizeToCm, UK_CUPS } from "../src/model/sizes.ts";
 import { openApp } from "./serve.ts";
 
 const { page, errors, close } = await openApp({ width: 360, height: 360 });
-await page.addStyleTag({ content: "form { opacity: 0 }" });
+// This window is narrow enough for the phone layout, so give the body all of it and
+// keep the controls clickable but unseen.
+await page.addStyleTag({ content: ".app canvas { height: 100dvh } .app form { position: fixed; opacity: 0 }" });
+await page.evaluate(() => dispatchEvent(new Event("resize")));
 const cells: { uk: string; us: string; png: string }[] = [];
 for (const cup of UK_CUPS) {
   for (const band of BANDS) {
