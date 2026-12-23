@@ -1,34 +1,120 @@
-body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #e9e6e2; color: #222; }
-canvas { display: block; width: 100vw; height: 100dvh; touch-action: none; }
-form { position: fixed; top: 12px; left: 12px; background: #fffd; padding: 12px; border-radius: 10px; width: 210px; }
-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
-input { width: 70px; }
-input[type=checkbox] { width: auto; }
-output { display: block; margin-top: 8px; white-space: pre-line; }
-textarea { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
-button { margin-bottom: 6px; }
+/* Tokens first; see DESIGN.md. Components use roles, never raw values. */
+@import "@fontsource-variable/bricolage-grotesque/wght.css";
+@import "@fontsource-variable/figtree/wght.css";
 
-.app form { width: 250px; max-height: calc(100dvh - 48px); overflow-y: auto; }
-.app fieldset { border: 0; padding: 0; margin: 0 0 6px; }
-.app legend { position: absolute; clip-path: inset(50%); }
-.app summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
-.app input[type=range] { width: 130px; }
-#tones { display: flex; gap: 6px; margin-bottom: 8px; }
-#tones button { width: 30px; height: 30px; margin: 0; border-radius: 50%; border: 2px solid #0002; }
-#tones button[aria-pressed=true] { border-color: #222; }
-.note { margin: 8px 0 0; font-size: 12px; color: #666; }
+:root {
+  color-scheme: light dark;
+  --color-stage: #e6e4ee;
+  --color-surface: #fbfaff;
+  --color-raised: #efecf7;
+  --color-on-surface: #241c33;
+  --color-muted: #5d5570;
+  --color-outline: #8a81a0;
+  --color-line: #ded9ea;
+  --color-primary: #5b2a6e;
+  --color-on-primary: #ffffff;
+  --color-tape: #f4c94a;
+  --color-on-tape: #241c33;
+  --color-error: #a3243b;
+  --color-garment: #7b6b99;
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --font-body: "Figtree Variable", system-ui, sans-serif;
+  --radius-sm: 6px;
+  --radius-md: 14px;
+  --radius-full: 999px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-stage: #1b1724;
+    --color-surface: #252031;
+    --color-raised: #302a40;
+    --color-on-surface: #f0edf8;
+    --color-muted: #b7b0c9;
+    --color-outline: #857c9c;
+    --color-line: #3c3550;
+    --color-primary: #d3a6e6;
+    --color-on-primary: #2a1236;
+    --color-error: #ff9aab;
+    --color-garment: #8d7dad;
+  }
+}
+
+body { margin: 0; font: 15px/1.45 var(--font-body); background: var(--color-stage); color: var(--color-on-surface); }
+canvas { display: block; width: 100vw; height: 100dvh; touch-action: none; }
+h1, h2 { font-family: var(--font-display); margin: 0; }
+h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 20px; font-weight: 700; }
+p { margin: 0 0 8px; }
+a { color: var(--color-primary); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[hidden] { display: none !important; }
+
+.panel { position: fixed; top: 12px; left: 12px; width: 300px; max-height: calc(100dvh - 24px); box-sizing: border-box; overflow-y: auto; padding: 16px; background: var(--color-surface); border-radius: var(--radius-md); box-shadow: 0 10px 40px #241c3322; }
+.panel header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+
+label { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 34px; }
+input, select, textarea, button { font: inherit; color: inherit; }
+input:not([type=range], [type=checkbox]), select, textarea { background: var(--color-surface); border: 1px solid var(--color-outline); border-radius: var(--radius-sm); padding: 5px 8px; box-sizing: border-box; }
+input[type=number] { width: 90px; }
+input[type=range] { width: 150px; accent-color: var(--color-primary); }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--color-primary); }
+button { background: var(--color-raised); border: 1px solid transparent; border-radius: var(--radius-full); padding: 7px 16px; font-weight: 600; cursor: pointer; }
+button.primary { background: var(--color-primary); color: var(--color-on-primary); }
+button.link { background: none; border: 0; padding: 4px 0; color: var(--color-primary); text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend { position: absolute; clip-path: inset(50%); }
+.pickers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pickers label { flex-direction: column; align-items: stretch; gap: 2px; color: var(--color-muted); font-size: 13px; }
+.pickers select { color: var(--color-on-surface); font-size: 16px; font-weight: 600; min-height: 38px; }
+details { border-top: 1px solid var(--color-line); }
+summary { cursor: pointer; padding: 9px 0; font-weight: 600; }
+details[open] > summary { color: var(--color-primary); }
+.actions { display: flex; gap: 8px; margin: 12px 0 8px; }
+.actions button { flex: 1; }
+.stack label { margin-bottom: 4px; }
+textarea { width: 100%; margin-bottom: 8px; }
+#link input { flex: 1; min-width: 0; }
+.note { margin: 8px 0; font-size: 12px; color: var(--color-muted); }
+#about p { font-size: 13px; }
+output { display: block; white-space: pre-line; }
+
+/* The reading: a size label and the tape it was measured with. */
+#result { white-space: normal; margin-bottom: 12px; }
+#result p { margin: 0; }
+#result .size strong { font-family: var(--font-display); font-size: 52px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+#result .size .system { color: var(--color-muted); }
+#result .between strong { font-size: 24px; line-height: 1.2; }
+#result .warning { color: var(--color-error); margin-bottom: 4px; }
+#result dl { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 0; }
+#result dl div:last-child:nth-child(odd) { grid-column: span 2; }
+#result dt { font-size: 12px; color: var(--color-muted); }
+#result dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tape { position: relative; height: 34px; margin: 22px 0 10px; border-radius: 4px; color: var(--color-on-tape);
+  background: repeating-linear-gradient(to right, var(--color-on-tape) 0 1px, transparent 1px var(--tick)) top / 100% 7px no-repeat, var(--color-tape);
+  transform: rotate(-1deg); }
+.tape span { position: absolute; bottom: 2px; translate: -50% 0; font-size: 10px; font-weight: 600; }
+.tape i { position: absolute; top: -18px; bottom: 0; width: 2px; translate: -1px 0; background: var(--color-primary); transition: left 0.3s ease; }
+.tape i::before { content: attr(data-name); position: absolute; bottom: 100%; translate: -50% 2px; font: 600 11px var(--font-body); color: var(--color-muted); white-space: nowrap; }
+.tape i:first-of-type::before { translate: -100% 2px; }
+.tape i:last-of-type::before { translate: 0 2px; }
+
+#tones { display: flex; gap: 8px; margin: 4px 0 8px; }
+#tones button { width: 30px; height: 30px; padding: 0; border: 2px solid transparent; box-shadow: inset 0 0 0 1px #0003; }
+#tones button[aria-pressed=true] { border-color: var(--color-on-surface); }
 
 /* On a phone the body sits above and the controls scroll below it. */
 @media (max-width: 700px) {
   .app { display: flex; flex-direction: column; height: 100dvh; }
-  .app canvas { height: 55dvh; flex: none; }
-  .app form { position: static; width: auto; max-height: none; flex: 1; border-radius: 0; }
-  .app select, .app input[type=number], .app button { min-height: 36px; font-size: 16px; }
-  .app input[type=range] { width: 60%; height: 28px; }
+  .app canvas { height: 50dvh; flex: none; }
+  .app .panel { position: static; width: auto; max-height: none; flex: 1; border-radius: var(--radius-md) var(--radius-md) 0 0; }
+  select, input, button { min-height: 36px; }
+  input:not([type=range], [type=checkbox]), select { font-size: 16px; }
+  input[type=range] { width: 60%; height: 28px; }
+  .panel header { margin-bottom: 4px; }
+  #result dl { grid-template-columns: repeat(3, 1fr); }
+  #result dl div:last-child:nth-child(odd) { grid-column: auto; }
 }
 
-#about p { margin: 0 0 8px; font-size: 13px; }
-#speed[hidden] { display: none; }
-
-#link input { width: 100%; }
-#link[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

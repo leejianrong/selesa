@@ -15,6 +15,36 @@ const system = field<HTMLSelectElement>("system");
 const band = field<HTMLSelectElement>("band");
 const cup = field<HTMLSelectElement>("cup");
 const unit = field<HTMLSelectElement>("unit");
+/** The tape runs past both ends of what the model covers, so both marks stay on it. */
+const TAPE_CM = [50, 170] as const;
+
+function element(tag: string, props: Partial<HTMLElement> = {}, ...children: (Node | string)[]) {
+  const made = Object.assign(document.createElement(tag), props);
+  made.append(...children);
+  return made;
+}
+
+/** A tape measure marked at the model's underbust and bust. */
+function tape(underbust: number, bust: number, perCm: number) {
+  const [from, to] = TAPE_CM.map((cm) => cm * perCm);
+  const at = (value: number) => `${((value - from) / (to - from)) * 100}%`;
+  const ruler = element("div", { className: "tape", ariaHidden: "true" });
+  const step = perCm < 1 ? 10 : 20;
+  ruler.style.setProperty("--tick", `${100 / (to - from) * (perCm < 1 ? 1 : 2)}%`);
+  for (let n = Math.ceil((from + 2) / step) * step; n < to - 2; n += step) {
+    const label = element("span", {}, String(n));
+    label.style.left = at(n);
+    ruler.append(label);
+  }
+  for (const [name, cm] of [["under", underbust], ["bust", bust]] as const) {
+    const mark = element("i");
+    mark.dataset.name = name;
+    mark.style.left = at(cm * perCm);
+    ruler.append(mark);
+  }
+  return ruler;
+}
+
 /** `?speed` in the address shows timings, to check a real phone. */
 const timed = new URLSearchParams(location.search).has("speed");
 const underbust = field("underbust");
@@ -81,19 +111,28 @@ async function start() {
     }
     const size = sizeLabel(want.underbust, want.bust, system.value as System);
     const show = (cm: number) => `${(cm * perCm()).toFixed(1)} ${unit.value}`;
-    result.textContent = [
-      note,
-      solved.reached ? "" : "This combination is out of reach. Showing the closest shape.",
-      size ? `Size ${size} (${system.value})` : "Between or beyond listed sizes",
-      `Model underbust ${show(girths.underbust)}`,
-      `Model bust ${show(girths.bust)}`,
-      solved.rightVolume === solved.volume
-        ? `Volume ${solved.volume.got.toFixed(0)} ml each`
-        : `Volume left ${solved.volume.got.toFixed(0)} ml, right ${solved.rightVolume.got.toFixed(0)} ml`,
-      `Projection ${show(out)}`,
-      `Height ${show((high - low) * 100)}`,
-      timed ? `Updated in ${(performance.now() - began).toFixed(0)} ms` : "",
-    ].filter(Boolean).join("\n");
+    const volume = solved.rightVolume === solved.volume
+      ? `${solved.volume.got.toFixed(0)} ml each`
+      : `left ${solved.volume.got.toFixed(0)} ml, right ${solved.rightVolume.got.toFixed(0)} ml`;
+    const reading = [
+      ["Model underbust", show(girths.underbust)],
+      ["Model bust", show(girths.bust)],
+      ["Projection", show(out)],
+      ["Height", show((high - low) * 100)],
+      ["Volume", volume],
+    ].map(([term, value]) => element("div", {}, element("dt", {}, term), element("dd", {}, value)));
+    result.replaceChildren(
+      ...[note, solved.reached ? "" : "This combination is out of reach. Showing the closest shape."]
+        .filter(Boolean)
+        .map((text) => element("p", { className: "warning" }, text)),
+      size
+        ? element("p", { className: "size" }, element("span", { className: "sr-only" }, "Size "),
+          element("strong", {}, size), " ", element("span", { className: "system" }, `(${system.value})`))
+        : element("p", { className: "size between" }, element("strong", {}, "Between or beyond listed sizes")),
+      tape(girths.underbust, girths.bust, perCm()),
+      element("dl", {}, ...reading),
+      ...(timed ? [element("p", { className: "note" }, `Updated in ${(performance.now() - began).toFixed(0)} ms`)] : []),
+    );
     Object.assign(result.dataset, {
       underbust: String(girths.underbust),
       bust: String(girths.bust),

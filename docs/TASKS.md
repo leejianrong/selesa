@@ -41,7 +41,7 @@ Plan in [SLICES.md](SLICES.md), decisions in
 
 ## Design
 
-- [ ] Frontend design pass
+- [x] Frontend design pass ([DESIGN.md](../DESIGN.md))
 
 ## Shape quality, open
 
