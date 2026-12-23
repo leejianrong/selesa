@@ -1,9 +1,28 @@
 body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #e9e6e2; color: #222; }
 canvas { display: block; width: 100vw; height: 100dvh; touch-action: none; }
 form { position: fixed; top: 12px; left: 12px; background: #fffd; padding: 12px; border-radius: 10px; width: 210px; }
-label { display: flex; justify-content: space-between; margin-bottom: 6px; }
+label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
 input { width: 70px; }
 input[type=checkbox] { width: auto; }
 output { display: block; margin-top: 8px; white-space: pre-line; }
 textarea { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
 button { margin-bottom: 6px; }
+
+.app form { width: 250px; max-height: calc(100dvh - 48px); overflow-y: auto; }
+.app fieldset { border: 0; padding: 0; margin: 0 0 6px; }
+.app legend { position: absolute; clip-path: inset(50%); }
+.app summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
+.app input[type=range] { width: 130px; }
+#tones { display: flex; gap: 6px; margin-bottom: 8px; }
+#tones button { width: 30px; height: 30px; margin: 0; border-radius: 50%; border: 2px solid #0002; }
+#tones button[aria-pressed=true] { border-color: #222; }
+.note { margin: 8px 0 0; font-size: 12px; color: #666; }
+
+/* On a phone the body sits above and the controls scroll below it. */
+@media (max-width: 700px) {
+  .app { display: flex; flex-direction: column; height: 100dvh; }
+  .app canvas { height: 55dvh; flex: none; }
+  .app form { position: static; width: auto; max-height: none; flex: 1; border-radius: 0; }
+  .app select, .app input[type=number], .app button { min-height: 36px; font-size: 16px; }
+  .app input[type=range] { width: 60%; height: 28px; }
+}

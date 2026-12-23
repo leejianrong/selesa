@@ -52,6 +52,10 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
       clothed.value = on;
       render();
     },
+    setTone(color: string) {
+      material.color.set(color);
+      render();
+    },
     show(positions: Float32Array) {
       fine.apply(positions, 3, position.array as Float32Array);
       position.needsUpdate = true;

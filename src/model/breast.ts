@@ -40,18 +40,26 @@ function relax(model: BodyModel, data: Float32Array, weights: Map<number, number
   }
 }
 
-/**
- * Raises both breasts on `positions` in place. It first presses out the small mound
- * the source chest has around each nipple, so size 0 is a smooth, flat chest. A
- * little below 0 is flatter still.
- */
-export function addBreasts(model: BodyModel, positions: Float32Array, size: number): void {
+/** Shape controls, each -1..1 with 0 neutral. None of them changes the volume a size holds. */
+export interface Form {
+  firmness: number; // soft breasts sit lower
+  spacing: number; // further apart
+  position: number; // higher on the chest
+  projection: number; // narrower and further forward
+  fullness: number; // more at the top
+}
+export const NEUTRAL_FORM: Form = { firmness: 0, spacing: 0, position: 0, projection: 0, fullness: 0 };
+
+/** Where the nipples are, and the ribcage width relative to the base mesh. */
+function frame(model: BodyModel, positions: Float32Array) {
   const nipple = model.manifest.landmarks.nipple * 3;
   const nippleX = Math.abs(positions[nipple]);
-  const nippleY = positions[nipple + 1];
-  const chestZ = positions[nipple + 2];
-  // Ribcage width, relative to the base mesh, scales the footprint.
-  const ribs = nippleX / Math.abs(model.base[nipple]);
+  return { nippleX, nippleY: positions[nipple + 1], chestZ: positions[nipple + 2], ribs: nippleX / Math.abs(model.base[nipple]) };
+}
+
+/** Presses out the small mound the source chest has around each nipple. */
+export function flattenChest(model: BodyModel, positions: Float32Array): void {
+  const { nippleX, nippleY, chestZ, ribs } = frame(model, positions);
 
   const mound = new Map<number, number>();
   for (const v of model.torsoVertices) {
@@ -61,14 +69,22 @@ export function addBreasts(model: BodyModel, positions: Float32Array, size: numb
     if (distance < 1) mound.set(v, 1 - smooth(0.6, 1, distance));
   }
   relax(model, positions, mound, 150);
+}
+
+/**
+ * Raises both breasts on a flattened chest, in place. `size` 0 leaves it flat and a
+ * little below 0 presses it flatter still.
+ */
+export function raiseBreasts(model: BodyModel, positions: Float32Array, size: number, form: Form): void {
   if (size === 0) return;
+  const { nippleX, nippleY, chestZ, ribs } = frame(model, positions);
 
   // On a wide ribcage the breasts sit further in and lower than the source nipples.
-  const centreX = nippleX / Math.sqrt(Math.max(1, ribs));
-  const centreY = nippleY - 0.04 * Math.max(0, ribs - 1);
-  const radius = ribs * (0.036 + 0.03 * Math.sqrt(Math.max(0, size)));
+  const centreX = nippleX / Math.sqrt(Math.max(1, ribs)) + 0.015 * form.spacing;
+  const centreY = nippleY - 0.04 * Math.max(0, ribs - 1) + 0.025 * form.position;
+  const radius = ribs * (0.036 + 0.03 * Math.sqrt(Math.max(0, size))) * (1 - 0.18 * form.projection);
   const projection = PROJECTION * size;
-  const sag = Math.min(0.5, Math.max(0, 0.2 + 0.4 * size));
+  const sag = Math.min(0.5, Math.max(0, 0.2 + 0.4 * size)) * (1 - 0.6 * form.firmness);
 
   const moved = new Float32Array(positions.length);
   const soften = new Map<number, number>();
@@ -84,11 +100,11 @@ export function addBreasts(model: BodyModel, positions: Float32Array, size: numb
     const upper = smooth(-0.3, 0.6, dy / radius);
     // The footprint narrows towards the top and bottom, so it reads as round, not square.
     const across = dx / (radius * 1.1);
-    const up = dy / (radius * (0.95 + 0.3 * upper));
+    const up = dy / (radius * (0.95 + upper * (0.3 + 0.25 * form.fullness)));
     const r2 = across * across + up * up;
     if (r2 >= 1) continue;
     // A rounder dome below, a longer and gentler slope above.
-    const height = projection * (1 - r2) ** (0.7 + 0.6 * upper) * smooth(0, 0.035, Math.abs(x)) * front;
+    const height = projection * (1 - r2) ** (0.7 + upper * (0.6 - 0.45 * form.fullness)) * smooth(0, 0.035, Math.abs(x)) * front;
     // The lower half drops further than the rim, so the underside hangs as a
     // curve instead of running flat back to the chest.
     const lower = 1 - smooth(-0.9, 0.3, dy / radius);

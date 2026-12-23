@@ -70,6 +70,10 @@ decide on extra deformations or an artist before V2.
 
 - Out-of-range values clamp and are reported
 
+**Result (2026-12-23):** built, and the browser tests pass, including a phone-sized
+screen and the no-WebGL message. A shape change takes about 90 ms on the build
+machine. Not yet checked: speed and 30 fps on a real phone.
+
 ## V3: Sag and asymmetry
 
 **Delivers:** R3

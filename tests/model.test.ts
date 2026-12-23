@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { defaultShape } from "../src/model/body.ts";
+import { type Form, NEUTRAL_FORM } from "../src/model/breast.ts";
 import { breastTriangles, selfIntersections } from "../src/model/checks.ts";
 import { clothingCover } from "../src/model/clothing.ts";
 import { girthAt } from "../src/model/girth.ts";
 import { loadModel } from "../src/model/load-node.ts";
 import { breastVolume, projection, ribcageShape } from "../src/model/measure.ts";
-import { parseSize, sizeLabel, sizeToCm, BANDS, UK_CUPS } from "../src/model/sizes.ts";
-import { solve } from "../src/model/solver.ts";
+import { parseSize, sizeLabel, sizeToCm, clampCm, UNDERBUST_CM, BANDS, UK_CUPS } from "../src/model/sizes.ts";
+import { EXTENDED, solve } from "../src/model/solver.ts";
 
 test("girth of a cylinder is its circumference", () => {
   const sides = 360;
@@ -84,6 +86,40 @@ test("sister sizes hold the same volume", () => {
     const volumes = set.map((size) => solve(model, parseSize(size)!).volume.got);
     expect(Math.max(...volumes) / Math.min(...volumes)).toBeLessThan(1.1);
   }
+});
+
+test("breast controls hold the size and leave the head and feet alone", () => {
+  const model = loadModel();
+  const faces = breastTriangles(model);
+  const want = sizeToCm(34, "DD");
+  const neutral = solve(model, want).positions;
+  const nippleY = neutral[model.manifest.landmarks.nipple * 3 + 1];
+  for (const key of Object.keys(NEUTRAL_FORM) as (keyof Form)[]) {
+    for (const value of [-1, 1]) {
+      const base = defaultShape();
+      base.form[key] = value;
+      const { positions, reached } = solve(model, want, EXTENDED, base);
+      expect(reached).toBe(true);
+      expect(selfIntersections(positions, faces)).toBe(0);
+      expect(positions).not.toEqual(neutral);
+      positions.forEach((x, i) => {
+        if (Math.abs(neutral[i - (i % 3) + 1] - nippleY) > 0.3) expect(x).toBe(neutral[i]);
+      });
+    }
+  }
+});
+
+test("height, build and age change the body while the size holds", () => {
+  const model = loadModel();
+  const want = sizeToCm(34, "DD");
+  for (const edit of [{ height: 0 }, { height: 1 }, { weight: 0 }, { weight: 1 }, { age: 90 }]) {
+    expect(solve(model, want, EXTENDED, { ...defaultShape(), ...edit }).reached).toBe(true);
+  }
+});
+
+test("out-of-range measurements clamp and are reported", () => {
+  expect(clampCm(10, UNDERBUST_CM)).toEqual({ value: 60, clamped: true });
+  expect(clampCm(75, UNDERBUST_CM)).toEqual({ value: 75, clamped: false });
 });
 
 test("painted clothing covers the breasts, nipples and groin", () => {

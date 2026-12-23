@@ -1,5 +1,5 @@
 /** Blends the exported MakeHuman offsets into one vertex buffer (port of Anny's weighting). */
-import { addBreasts } from "./breast.ts";
+import { type Form, flattenChest, raiseBreasts, NEUTRAL_FORM } from "./breast.ts";
 
 export interface Target { name: string; factors: string[] | null; offset: number; count: number }
 export interface Manifest {
@@ -21,7 +21,8 @@ export interface Shape {
   proportions: number;
   cupsize: number; // the source data's cup; 0 is the flat chest sizes are built on
   breast: number | null; // our breast form (breast.ts); null leaves the source chest alone
-  firmness: number;
+  firmness: number; // the source data's; the breast form has its own in `form`
+  form: Form;
   locals: Record<string, number>; // signed; positive uses `-incr`, negative `-decr`
 }
 
@@ -32,7 +33,7 @@ export const AGE_MAX = 90;
 export const NEUTRAL_NIPPLES = { "nipple-point": -1, "nipple-size": -1 };
 
 export function defaultShape(): Shape {
-  return { age: AGE_MIN, muscle: 0.5, weight: 0.5, height: 0.5, proportions: 0.5, cupsize: 0.5, breast: null, firmness: 0.5, locals: { ...NEUTRAL_NIPPLES } };
+  return { age: AGE_MIN, muscle: 0.5, weight: 0.5, height: 0.5, proportions: 0.5, cupsize: 0.5, breast: null, firmness: 0.5, form: { ...NEUTRAL_FORM }, locals: { ...NEUTRAL_NIPPLES } };
 }
 
 /** Piecewise-linear weights over evenly spaced anchors 0..1. */
@@ -111,7 +112,7 @@ export class BodyModel {
   /** Vertices that the largest breast form moves by more than `min` metres. */
   breastVertices(min = 0.002): Set<number> {
     const grown = this.base.slice();
-    addBreasts(this, grown, 1.6);
+    raiseBreasts(this, grown, 1.6, NEUTRAL_FORM);
     return new Set(this.torsoVertices.filter((v) => Math.hypot(...[0, 1, 2].map((k) => grown[v * 3 + k] - this.base[v * 3 + k])) > min));
   }
 
@@ -130,7 +131,10 @@ export class BodyModel {
         out[v + 2] += delta[i * 3 + 2] * weight;
       }
     });
-    if (shape.breast !== null) addBreasts(this, out, shape.breast);
+    if (shape.breast !== null) {
+      flattenChest(this, out);
+      raiseBreasts(this, out, shape.breast, shape.form);
+    }
     return out;
   }
 }

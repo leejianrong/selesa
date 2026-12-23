@@ -49,3 +49,13 @@ export function volumeFor({ underbust, bust }: { underbust: number; bust: number
   const s = step + (band - 34) / 2;
   return s > 0 ? 100 + 95 * s + 6 * s * s : Math.max(40, 100 + 30 * s);
 }
+
+export const CM_PER_INCH = INCH;
+
+/** Keeps a measurement inside what the model covers, and says if it had to. */
+export function clampCm(value: number, [min, max]: readonly [number, number]): { value: number; clamped: boolean } {
+  const inside = Math.min(max, Math.max(min, value));
+  return { value: inside, clamped: inside !== value };
+}
+export const UNDERBUST_CM = [60, 110] as const;
+export const BUST_CM = [70, 160] as const;
