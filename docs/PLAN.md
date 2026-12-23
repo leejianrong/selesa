@@ -157,9 +157,9 @@ is judged by eye from a fixed set of rendered sizes; that review is manual.
 - **One shape per size today.** [Shape notes](shape-notes.md) list what the same
   size can look like and what the model still lacks.
 
-- **The breast form is our own** ([ADR-0005](adr/0005-own-breast-form.md)). It
-  has not been compared with real bodies. The largest sizes look heavy and wide,
-  and arms are not checked for overlap.
+- **The breast is the source data's full cup, scaled and reshaped**
+  ([ADR-0007](adr/0007-round-shape-scaled-from-the-source-cup.md)). Large sizes
+  are our extrapolation of its round shape.
 - **The volume curve is an estimate** ([ADR-0006](adr/0006-volume-sets-breast-size.md)),
   and the tape bust differs from the bra-size figure by up to about 11 cm.
 - **Solve time.** Up to about 200 ms on the build machine; phones are slower, so

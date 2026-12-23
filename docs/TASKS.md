@@ -12,7 +12,7 @@ in [SLICES.md](SLICES.md); scope is in [PLAN.md](PLAN.md). Updated 2026-12-23.
   - [ ] Check speed and 30 fps on a real phone
 - [x] **V3 Sag and asymmetry:** sag, and separate right cup and sag (`make sag`)
   - [ ] Owner reviews the sag sheet
-- [ ] **V4 Share and nipple detail:** copy a link that rebuilds the same body;
+- [ ] **V4 Share and nipple detail** (the nipple is smoothed away until then): copy a link that rebuilds the same body;
       flattened by default, detail behind the 18+ confirmation
 - [ ] **V5 Public launch:** asset licence check in CI, deploy, about, privacy and
       "illustration only" notes. Nothing is published before the whole MVP is done.
@@ -22,7 +22,8 @@ in [SLICES.md](SLICES.md); scope is in [PLAN.md](PLAN.md). Updated 2026-12-23.
 - [ ] Owner reviews the sizes and marks what looks wrong (`review.html`)
 - [ ] Wide bands (48) look shallow and merge into the chest
 - [x] Large cups looked long and pointed; the fold did not overhang
-- [ ] Outer lower corners look lumpy at heavy sag
+- [x] Rounder, softer shapes from the source data's cup (ADR-0007)
+- [ ] Small triangle crossings inside the fold on a few very large sizes
 - [ ] Soft-tissue physics simulation, to check or replace the gravity rule of thumb
 - [ ] Check the volume curve against real fitting or scan data (ADR-0006)
 - [ ] Shape presets and base width ([shape notes](shape-notes.md))

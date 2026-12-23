@@ -63,10 +63,11 @@ export function solve(model: BodyModel, want: Girths, limits: Limits = EXTENDED,
   const flat = model.blend(ribcageShape(shapeFor(ribs.x, 0, base)));
   // The chest is already flat, so each try only has to raise the breasts. The two
   // sides do not affect each other, so each is solved for its own volume.
+  const cup = model.cup(shapeFor(ribs.x, 0, base), flat);
   const fit = (side: 0 | 1, target: number) => {
     const found = search(target, limits.cup, 2, (x) => {
       positions.set(flat);
-      raiseBreasts(model, positions, x, base.form);
+      raiseBreasts(model, positions, cup, x, base.form);
       return sideVolumes(model, positions, flat)[side];
     });
     return { size: found.x, volume: { got: found.got, target } };
