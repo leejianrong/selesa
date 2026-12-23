@@ -52,9 +52,16 @@ Plan in [SLICES.md](SLICES.md), decisions in
 - [x] Rounder, softer shapes from the source data's cup (ADR-0007)
 - [x] No size has triangles crossing at sag 0, 0.35 or 0.7
   - [ ] Projection turned fully down still crosses slightly on 30F and, sagged, 48J
-- [ ] Soft-tissue physics simulation, to check or replace the gravity rule of thumb
-- [ ] Check the volume curve against real fitting or scan data (ADR-0006)
-- [ ] Shape presets and base width ([shape notes](shape-notes.md))
+- [x] Soft-tissue simulation as a check on the gravity rule; the rule stays
+      ([gravity check](gravity-check.md))
+- [x] Check the volume curve against published data: not enough to change it
+      ([volume check](volume-check.md))
+  - [ ] Read McGhee and Steele's full table, then decide on a refit
+- [x] Shape presets and base width ([shape notes](shape-notes.md))
+  - [ ] Owner reviews the presets
+  - [ ] "East-west" needs a nipple direction control; "conical" is left out on purpose
+  - [ ] Narrowest base width crosses slightly on large 42 and 44 sizes (9 of 154);
+        the Narrow preset on 44H to 44J
 
 ## Owner's checks
 

@@ -18,6 +18,7 @@ export const SLIDERS = {
   position: [-1, 1, 0],
   projection: [-1, 1, 0],
   fullness: [-1, 1, 0],
+  width: [-0.4, 1, 0], // narrower than this, many sizes cross themselves
   rightCups: [-2, 2, 0],
   rightSag: [-0.5, 0.5, 0],
   build: [0, 1, 0.5],

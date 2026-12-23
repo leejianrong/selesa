@@ -7,6 +7,7 @@ import { clothingCover } from "../src/model/clothing.ts";
 import { girthAt } from "../src/model/girth.ts";
 import { loadModel } from "../src/model/load-node.ts";
 import { breastVolume, projection, ribcageShape } from "../src/model/measure.ts";
+import { PRESETS } from "../src/model/presets.ts";
 import { parseSize, sizeLabel, sizeToCm, clampCm, volumeFor, UNDERBUST_CM, BANDS, UK_CUPS } from "../src/model/sizes.ts";
 import { EXTENDED, solve } from "../src/model/solver.ts";
 
@@ -185,3 +186,27 @@ test("the fold under mid-sized breasts does not cross itself", () => {
     expect([band, cup, sag, selfIntersections(positions, faces)]).toEqual([band, cup, sag, 0]);
   }
 });
+
+test("base width spreads or narrows the breast while its volume holds", () => {
+  const model = loadModel();
+  const [narrow, plain, wide] = [-0.4, 0, 1].map((width) => {
+    const base = defaultShape();
+    base.form.width = width;
+    const { positions, shape, volume } = solve(model, sizeToCm(34, "D"), EXTENDED, base);
+    expect(volume.got / volume.target).toBeCloseTo(1, 1);
+    return projection(model, positions, model.blend(ribcageShape(shape)));
+  });
+  expect(wide).toBeLessThan(plain);
+  expect(narrow).toBeGreaterThan(plain);
+});
+
+test("every shape preset holds the size and does not cross itself", () => {
+  const model = loadModel();
+  const faces = breastTriangles(model);
+  for (const [name, form] of Object.entries(PRESETS)) {
+    for (const [band, cup] of [[30, "F"], [34, "B"], [34, "DD"], [40, "G"]] as const) {
+      const { positions, reached } = solve(model, sizeToCm(band, cup), EXTENDED, { ...defaultShape(), form });
+      expect([name, band, cup, reached, selfIntersections(positions, faces)]).toEqual([name, band, cup, true, 0]);
+    }
+  }
+}, 30_000);
