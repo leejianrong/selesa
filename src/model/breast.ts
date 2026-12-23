@@ -40,15 +40,17 @@ function relax(model: BodyModel, data: Float32Array, weights: Map<number, number
   }
 }
 
-/** Shape controls, each -1..1 with 0 neutral. None of them changes the volume a size holds. */
+/** Shape controls, 0 neutral. None of them changes the volume a size holds. */
 export interface Form {
   firmness: number; // soft breasts sit lower
   spacing: number; // further apart
   position: number; // higher on the chest
   projection: number; // narrower and further forward
   fullness: number; // more at the top
+  sag: number; // 0..1: the breast hangs over its fold and the top empties
+  rightSag: number; // added to `sag` for the wearer's right breast only
 }
-export const NEUTRAL_FORM: Form = { firmness: 0, spacing: 0, position: 0, projection: 0, fullness: 0 };
+export const NEUTRAL_FORM: Form = { firmness: 0, spacing: 0, position: 0, projection: 0, fullness: 0, sag: 0, rightSag: 0 };
 
 /** Where the nipples are, and the ribcage width relative to the base mesh. */
 function frame(model: BodyModel, positions: Float32Array) {
@@ -72,19 +74,27 @@ export function flattenChest(model: BodyModel, positions: Float32Array): void {
 }
 
 /**
- * Raises both breasts on a flattened chest, in place. `size` 0 leaves it flat and a
- * little below 0 presses it flatter still.
+ * Raises both breasts on a flattened chest, in place. A size of 0 leaves that side
+ * flat and a little below 0 presses it flatter still. `right` is the wearer's right
+ * (negative x).
  */
-export function raiseBreasts(model: BodyModel, positions: Float32Array, size: number, form: Form): void {
-  if (size === 0) return;
+export function raiseBreasts(model: BodyModel, positions: Float32Array, left: number, form: Form, right = left): void {
   const { nippleX, nippleY, chestZ, ribs } = frame(model, positions);
 
-  // On a wide ribcage the breasts sit further in and lower than the source nipples.
-  const centreX = nippleX / Math.sqrt(Math.max(1, ribs)) + 0.015 * form.spacing;
-  const centreY = nippleY - 0.04 * Math.max(0, ribs - 1) + 0.025 * form.position;
-  const radius = ribs * (0.036 + 0.03 * Math.sqrt(Math.max(0, size))) * (1 - 0.18 * form.projection);
-  const projection = PROJECTION * size;
-  const sag = Math.min(0.5, Math.max(0, 0.2 + 0.4 * size)) * (1 - 0.6 * form.firmness);
+  const side = (size: number, hang: number) => {
+    const sag = Math.min(1, Math.max(0, hang));
+    const radius = ribs * (0.036 + 0.03 * Math.sqrt(Math.max(0, size))) * (1 - 0.18 * form.projection);
+    return {
+      sag,
+      radius,
+      projection: PROJECTION * size,
+      // On a wide ribcage the breasts sit further in and lower than the source nipples.
+      centreX: nippleX / Math.sqrt(Math.max(1, ribs)) + 0.015 * form.spacing + 0.008 * sag,
+      centreY: nippleY - 0.04 * Math.max(0, ribs - 1) + 0.025 * form.position,
+      settle: Math.min(0.5, Math.max(0, 0.2 + 0.4 * size)) * (1 - 0.6 * form.firmness),
+    };
+  };
+  const sides = [side(left, form.sag), side(right, form.sag + form.rightSag)];
 
   const moved = new Float32Array(positions.length);
   const soften = new Map<number, number>();
@@ -95,20 +105,29 @@ export function raiseBreasts(model: BodyModel, positions: Float32Array, size: nu
     const front = smooth(chestZ - 0.13, chestZ - 0.06, positions[i + 2]);
     if (front === 0) continue;
     soften.set(v, 0.5);
+    const { sag, radius, projection, centreX, centreY, settle } = sides[x < 0 ? 1 : 0];
+    if (projection === 0) continue;
     const dx = Math.abs(x) - centreX;
     const dy = positions[i + 1] - centreY;
     const upper = smooth(-0.3, 0.6, dy / radius);
     // The footprint narrows towards the top and bottom, so it reads as round, not square.
-    const across = dx / (radius * 1.1);
-    const up = dy / (radius * (0.95 + upper * (0.3 + 0.25 * form.fullness)));
+    // A sagging breast is narrower where it leaves the chest.
+    const across = dx / (radius * 1.1 * (1 + 0.15 * sag - 0.25 * sag * upper));
+    const up = dy / (radius * (0.95 + upper * (0.3 + 0.25 * form.fullness + 0.35 * sag)));
     const r2 = across * across + up * up;
     if (r2 >= 1) continue;
-    // A rounder dome below, a longer and gentler slope above.
-    const height = projection * (1 - r2) ** (0.7 + upper * (0.6 - 0.45 * form.fullness)) * smooth(0, 0.035, Math.abs(x)) * front;
+    // A rounder dome below, a longer and gentler slope above. Sag empties the top.
+    const dome = (1 - r2) ** (0.7 - 0.2 * sag * (1 - upper) + upper * (0.6 - 0.45 * form.fullness + 1.2 * sag));
+    // The breasts stay apart at the breastbone.
+    const height = projection * dome * smooth(0.004, 0.045, Math.abs(x)) * front;
     // The lower half drops further than the rim, so the underside hangs as a
     // curve instead of running flat back to the chest.
     const lower = 1 - smooth(-0.9, 0.3, dy / radius);
-    moved.set([Math.sign(x) * OUTWARD * height, -sag * height * (1 + 0.45 * lower), height], i);
+    // Sag lowers the whole outer dome by the same amount, so it stays round, while
+    // the rim stays put. The drop depends only on height, which keeps it from folding
+    // through itself.
+    const drop = settle * height * (1 + 0.45 * lower) + sag * Math.min(0.1, 0.85 * radius) * smooth(0, 0.35 * projection, height);
+    moved.set([Math.sign(x) * OUTWARD * height, -drop, height * (1 - 0.25 * sag)], i);
   }
   // Smoothing the movement, not the surface, rounds the rim and keeps the body's detail.
   relax(model, moved, soften, 4);

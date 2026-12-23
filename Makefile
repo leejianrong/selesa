@@ -18,6 +18,10 @@ sweep: ## Rewrite docs/size-reach.md
 	npm run sweep
 sheet: ## Render docs/img/size-sheet-uk.png and -us.png for review by eye
 	npm run sheet
+
+sag: ## Render sizes against sag levels, clothed
+	npm run build
+	node scripts/render_sag.ts
 shapes: ## Rewrite docs/shape-checks.md
 	npm run shapes
 outlines: ## Rewrite docs/outlines.svg

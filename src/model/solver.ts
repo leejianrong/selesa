@@ -3,14 +3,14 @@
  * breast holds the volume that size should (ADR-0006). The bust is then measured.
  */
 import { type BodyModel, defaultShape, type Shape } from "./body.ts";
-import { breastVolume, type Girths, measureBust, measureUnderbust, ribcageShape } from "./measure.ts";
+import { type Girths, measureBust, measureUnderbust, ribcageShape, sideVolumes } from "./measure.ts";
 import { raiseBreasts } from "./breast.ts";
-import { volumeFor } from "./sizes.ts";
+import { CM_PER_INCH, volumeFor } from "./sizes.ts";
 
 /** The source data's ribcage controls run -1..1; wider limits extrapolate. */
 export interface Range { min: number; max: number }
 export interface Limits { ribs: Range; cup: Range }
-const CUP: Range = { min: -0.3, max: 2.5 };
+const CUP: Range = { min: -0.3, max: 3.5 };
 export const NATIVE: Limits = { ribs: { min: -1, max: 1 }, cup: CUP };
 export const EXTENDED: Limits = { ribs: { min: -2, max: 3 }, cup: CUP };
 
@@ -33,7 +33,8 @@ export function shapeFor(ribs: number, cup: number, base: Shape = defaultShape()
 export interface Solution {
   shape: Shape;
   girths: Girths;
-  volume: { got: number; target: number }; // ml, one breast
+  volume: { got: number; target: number }; // ml, the left breast
+  rightVolume: { got: number; target: number };
   reached: boolean;
   positions: Float32Array;
 }
@@ -60,17 +61,23 @@ export function solve(model: BodyModel, want: Girths, limits: Limits = EXTENDED,
   const ribs = search(want.underbust, limits.ribs, 0.1, (x) =>
     measureUnderbust(model, model.blend(shapeFor(x, 0, base), positions)));
   const flat = model.blend(ribcageShape(shapeFor(ribs.x, 0, base)));
-  const target = volumeFor(want);
-  // The chest is already flat, so each try only has to raise the breasts.
-  const cup = search(target, limits.cup, 2, (x) => {
-    positions.set(flat);
-    raiseBreasts(model, positions, x, base.form);
-    return breastVolume(model, positions, flat);
-  });
-  const shape = shapeFor(ribs.x, cup.x, base);
+  // The chest is already flat, so each try only has to raise the breasts. The two
+  // sides do not affect each other, so each is solved for its own volume.
+  const fit = (side: 0 | 1, target: number) => {
+    const found = search(target, limits.cup, 2, (x) => {
+      positions.set(flat);
+      raiseBreasts(model, positions, x, base.form);
+      return sideVolumes(model, positions, flat)[side];
+    });
+    return { size: found.x, volume: { got: found.got, target } };
+  };
+  const left = fit(0, volumeFor(want));
+  const differs = base.rightCups !== 0 || base.form.rightSag !== 0;
+  const right = differs ? fit(1, volumeFor({ underbust: want.underbust, bust: want.bust + base.rightCups * CM_PER_INCH })) : left;
+  const shape = { ...shapeFor(ribs.x, left.size, base), breastRight: right.size };
   model.blend(shape, positions);
   const girths = { underbust: ribs.got, bust: measureBust(model, positions) };
-  const reached = Math.abs(girths.underbust - want.underbust) <= TOLERANCE_CM
-    && Math.abs(cup.got - target) <= Math.max(25, 0.05 * target);
-  return { shape, girths, volume: { got: cup.got, target }, reached, positions };
+  const near = ({ got, target }: { got: number; target: number }) => Math.abs(got - target) <= Math.max(25, 0.05 * target);
+  const reached = Math.abs(girths.underbust - want.underbust) <= TOLERANCE_CM && near(left.volume) && near(right.volume);
+  return { shape, girths, volume: left.volume, rightVolume: right.volume, reached, positions };
 }

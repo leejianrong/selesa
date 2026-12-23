@@ -43,7 +43,7 @@ Sizes are an illustration, not fitting or medical advice.
 
 ## Docs
 
-[Plan](docs/PLAN.md), [slices](docs/SLICES.md), [decisions](docs/adr/),
+[Tasks](docs/TASKS.md), [plan](docs/PLAN.md), [slices](docs/SLICES.md), [decisions](docs/adr/),
 [question register](docs/QUESTIONS.md), [asset licences](ASSETS.md).
 
 ## Licence

@@ -1,0 +1,36 @@
+# Tasks
+
+The work agreed at kickoff, and what has come up since. Detail and test plans are
+in [SLICES.md](SLICES.md); scope is in [PLAN.md](PLAN.md). Updated 2026-12-23.
+
+## MVP
+
+- [x] **V1 Size range on a real mesh:** export the model, solve sizes, size sheets
+      ([PR 1](https://github.com/leejianrong/selesa/pull/1))
+- [x] **V2 Usable body tool:** size picker, sliders, phone layout, skin tones
+      ([PR 2](https://github.com/leejianrong/selesa/pull/2))
+  - [ ] Check speed and 30 fps on a real phone
+- [x] **V3 Sag and asymmetry:** sag, and separate right cup and sag (`make sag`)
+  - [ ] Owner reviews the sag sheet
+- [ ] **V4 Share and nipple detail:** copy a link that rebuilds the same body;
+      flattened by default, detail behind the 18+ confirmation
+- [ ] **V5 Public launch:** asset licence check in CI, deploy, about, privacy and
+      "illustration only" notes. Nothing is published before the whole MVP is done.
+
+## Shape quality, open
+
+- [ ] Owner reviews the sizes and marks what looks wrong (`review.html`)
+- [ ] Wide bands (48) look shallow and merge into the chest
+- [ ] Large cups look long and pointed from an angle, more so with heavy sag
+- [ ] Check the volume curve against real fitting or scan data (ADR-0006)
+- [ ] Shape presets and base width ([shape notes](shape-notes.md))
+
+## After the MVP
+
+- [ ] Apparel on the model: bras, lingerie, bikinis
+- [ ] Design apparel on the platform and sell it
+- [ ] Instagram marketing campaign
+- [ ] Runway walk with realistic rendering and many skin tones
+- [ ] Bounce and soft-tissue motion
+- [ ] Areola and nipple options, pregnancy, nursing and post-surgery shapes,
+      ribcage, shoulders and posture

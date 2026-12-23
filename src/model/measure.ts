@@ -34,19 +34,29 @@ export function projection(model: BodyModel, positions: Float32Array, ribcage: F
 }
 
 /** The same shape with a flat chest, to measure what is under the breasts. */
-export const ribcageShape = (shape: Shape): Shape => ({ ...shape, breast: 0 });
+export const ribcageShape = (shape: Shape): Shape => ({ ...shape, breast: 0, breastRight: 0 });
 
-/** Volume of one breast in ml: what the shape encloses beyond its flat chest. */
-export function breastVolume(model: BodyModel, positions: Float32Array, flat: Float32Array): number {
-  let sum = 0;
+/**
+ * What each breast encloses beyond its flat chest, in ml: [left, right], the
+ * wearer's right being negative x.
+ */
+export function sideVolumes(model: BodyModel, positions: Float32Array, flat: Float32Array): [number, number] {
+  const sums: [number, number] = [0, 0];
   const { torso } = model;
   for (let f = 0; f < torso.length; f += 3) {
     const a = torso[f] * 3, b = torso[f + 1] * 3, c = torso[f + 2] * 3;
+    const side = flat[a] + flat[b] + flat[c] < 0 ? 1 : 0;
     for (const [p, sign] of [[positions, 1], [flat, -1]] as const) {
-      sum += sign * (p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1])
+      sums[side] += sign * (p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1])
         + p[a + 1] * (p[b + 2] * p[c] - p[b] * p[c + 2])
         + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]));
     }
   }
-  return (sum / 12) * 1e6; // a sixth per tetrahedron, halved for one side
+  return [(sums[0] / 6) * 1e6, (sums[1] / 6) * 1e6]; // a sixth per tetrahedron
+}
+
+/** The average volume of the two breasts, in ml. */
+export function breastVolume(model: BodyModel, positions: Float32Array, flat: Float32Array): number {
+  const [left, right] = sideVolumes(model, positions, flat);
+  return (left + right) / 2;
 }

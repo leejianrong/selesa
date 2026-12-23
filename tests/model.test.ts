@@ -2,12 +2,12 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { defaultShape } from "../src/model/body.ts";
 import { type Form, NEUTRAL_FORM } from "../src/model/breast.ts";
-import { breastTriangles, selfIntersections } from "../src/model/checks.ts";
+import { breastTriangles, mirrorOf, selfIntersections } from "../src/model/checks.ts";
 import { clothingCover } from "../src/model/clothing.ts";
 import { girthAt } from "../src/model/girth.ts";
 import { loadModel } from "../src/model/load-node.ts";
 import { breastVolume, projection, ribcageShape } from "../src/model/measure.ts";
-import { parseSize, sizeLabel, sizeToCm, clampCm, UNDERBUST_CM, BANDS, UK_CUPS } from "../src/model/sizes.ts";
+import { parseSize, sizeLabel, sizeToCm, clampCm, volumeFor, UNDERBUST_CM, BANDS, UK_CUPS } from "../src/model/sizes.ts";
 import { EXTENDED, solve } from "../src/model/solver.ts";
 
 test("girth of a cylinder is its circumference", () => {
@@ -95,7 +95,7 @@ test("breast controls hold the size and leave the head and feet alone", () => {
   const neutral = solve(model, want).positions;
   const nippleY = neutral[model.manifest.landmarks.nipple * 3 + 1];
   for (const key of Object.keys(NEUTRAL_FORM) as (keyof Form)[]) {
-    for (const value of [-1, 1]) {
+    for (const value of key === "sag" ? [0.5, 1] : key === "rightSag" ? [0.5] : [-1, 1]) {
       const base = defaultShape();
       base.form[key] = value;
       const { positions, reached } = solve(model, want, EXTENDED, base);
@@ -107,6 +107,41 @@ test("breast controls hold the size and leave the head and feet alone", () => {
       });
     }
   }
+});
+
+test("sag lowers the breast while the ribcage and volume hold", () => {
+  const model = loadModel();
+  const faces = breastTriangles(model);
+  const nipple = model.manifest.landmarks.nipple * 3;
+  for (const [band, cup] of [[34, "B"], [34, "F"], [40, "C"], [48, "J"]] as const) {
+    let previous = Infinity;
+    for (const sag of [0, 0.33, 0.66, 1]) {
+      const base = defaultShape();
+      base.form.sag = sag;
+      const { positions, reached } = solve(model, sizeToCm(band, cup), EXTENDED, base);
+      expect(reached).toBe(true);
+      expect(selfIntersections(positions, faces)).toBe(0);
+      expect(positions[nipple + 1]).toBeLessThan(previous);
+      previous = positions[nipple + 1];
+    }
+  }
+});
+
+test("left and right can differ in size and sag", () => {
+  const model = loadModel();
+  const nipple = model.manifest.landmarks.nipple * 3;
+  const mirror = mirrorOf(model, model.manifest.landmarks.nipple);
+  const want = sizeToCm(34, "C");
+  const larger = solve(model, want, EXTENDED, { ...defaultShape(), rightCups: 1 });
+  expect(larger.reached).toBe(true);
+  expect(larger.volume.got).toBeCloseTo(volumeFor(want), -1);
+  expect(larger.rightVolume.got).toBeCloseTo(volumeFor(sizeToCm(34, "D")), -1);
+
+  const base = defaultShape();
+  base.form.rightSag = 0.5;
+  const uneven = solve(model, want, EXTENDED, base).positions;
+  const heights = [uneven[nipple + 1], uneven[mirror * 3 + 1]].sort((a, b) => a - b);
+  expect(heights[1] - heights[0]).toBeGreaterThan(0.02);
 });
 
 test("height, build and age change the body while the size holds", () => {
