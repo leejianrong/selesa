@@ -95,8 +95,9 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
 - [x] **C1** Bra styles: plunge, balconette, sports; owner to look (`make bra`)
   - [x] Soft cup: straps reach the cups, and large cups no longer cross
         (44J Narrow still does, as it does without a bra)
-  - [ ] Plunge and sports still cross on many large cups on small bands
-        (`make bra-check`); the soft cup's fix would apply
+  - [x] No style crosses on large cups (44J Narrow still does, as without a bra)
+  - [ ] Real self-collision in the simulation, instead of evening out afterwards;
+        try it with the bounce spike (M2)
 - [ ] **C2** Bikinis
 - [ ] **C3** Lingerie
 - [ ] **B1** Natural proportions: torso and fat follow cup size
