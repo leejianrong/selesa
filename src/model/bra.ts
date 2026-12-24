@@ -67,14 +67,12 @@ export function braCover(model: BodyModel, positions: Float32Array, cups: [Cup, 
     }
     const { strap } = cut;
     const strapX = Math.min(strap.to, Math.max(strap.from, Math.abs(cx) + strap.out * a));
-    // The strap starts a little below the edge where they meet.
-    const meets = cut.steep ? strapX - Math.abs(cx) : strap.out * a;
-    const from = z > cz - 0.02 ? neckline(meets) - 0.012 : under;
     cover[v * FIELDS] = near(inside);
     // Not clipped: the shader adds the band's edges to this.
     cover[v * FIELDS + 1] = y - under;
     cover[v * FIELDS + 2] = Math.abs(x) - strapX;
-    cover[v * FIELDS + 3] = near(Math.min(y - from, top - base[v * 3 + 1]));
+    // A strap runs down into the cup, so that it cannot stop short of it.
+    cover[v * FIELDS + 3] = near(Math.min(y - under, top - base[v * 3 + 1]));
   }
   return cover;
 }

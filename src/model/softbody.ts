@@ -6,6 +6,7 @@
  */
 import type { BodyModel } from "./body.ts";
 import { relax } from "./breast.ts";
+import { breastTriangles, selfIntersections } from "./checks.ts";
 import { nippleOf, sideVolumes } from "./measure.ts";
 import { DEFAULT_STYLE, MOST_PUSH, STYLES, type Style } from "./styles.ts";
 
@@ -25,6 +26,10 @@ export const TISSUE: Material = { shear: 900, bulk: 250000, density: 950, skin: 
 const LAYERS = 3;
 /** Shallower than this and a point belongs to the chest, which does not move. */
 const EDGE = 0.004;
+/** Each breast keeps this far to its own side, metres. */
+const MIDLINE = 0.002;
+/** Rounds of evening out after which a crossing is left as it is. */
+const MOST_UNCROSSING = 600;
 /** How far round a nipple an eased cup leaves the skin's own shape alone, metres. */
 const CARRIED = 0.035;
 
@@ -240,7 +245,7 @@ function hold(x: Float64Array, weight: Float64Array, cup: Cup, closed: number): 
   for (const p of cup.particles) {
     if (weight[p] === 0) continue;
     // Cups pushed together must not send one breast into the other.
-    if (cup.wall && x[p * 3] * cup.wall < 0.002) x[p * 3] = cup.wall * 0.002;
+    if (cup.wall && x[p * 3] * cup.wall < MIDLINE) x[p * 3] = cup.wall * MIDLINE;
     const dx = x[p * 3] - cx, y = x[p * 3 + 1] - cy, dz = x[p * 3 + 2] - cz;
     const along = dx * nx + dz * nz, across = dx * nz - dz * nx;
     if (along <= 0 || x[p * 3 + 1] > cup.neckline) continue;
@@ -275,7 +280,8 @@ export function wear(model: BodyModel, positions: Float32Array, flat: Float32Arr
   if (cups.every((cup) => cup.particles.length === 0)) return { positions: positions.slice(), cups };
   const x = settle(body, unload(body, TISSUE), TISSUE, { from: body.shape, cups: cups.filter((cup) => cup.particles.length), steps: 200 });
   const worn = withSkin(body, positions, x);
-  return { positions: style.ease ? eased(model, body, positions, worn, style.ease) : worn, cups };
+  const shaped = style.ease ? eased(model, body, positions, worn, style.ease) : worn;
+  return { positions: style.uncross ? uncrossed(model, body, positions, shaped) : shaped, cups };
 }
 
 /**
@@ -298,6 +304,34 @@ function eased(model: BodyModel, body: SoftBody, before: Float32Array, after: Fl
   }
   relax(model, moved, patch, 300);
   return before.map((value, k) => value + moved[k]);
+}
+
+/**
+ * A large breast lifted by a cup can fold through itself. Where it does, the
+ * cup's movement is evened out a little at a time until it no longer does, and
+ * the breasts are kept to their own sides. A body that does not cross is returned
+ * untouched.
+ */
+function uncrossed(model: BodyModel, body: SoftBody, before: Float32Array, after: Float32Array): Float32Array {
+  const triangles = breastTriangles(model);
+  let crossing = selfIntersections(after, triangles);
+  if (!crossing) return after;
+  const free = [...body.skin].filter(([, p]) => body.free[p]).map(([v]) => v);
+  const weights = new Map(free.map((v) => [v, 0.5]));
+  const moved = after.map((value, k) => value - before[k]);
+  let best = after;
+  for (let rounds = 0; rounds < MOST_UNCROSSING; rounds += 10) {
+    relax(model, moved, weights, 10);
+    const out = before.map((value, k) => value + moved[k]);
+    for (const v of free) {
+      const side = Math.sign(before[v * 3]);
+      if (side && side * out[v * 3] < MIDLINE) out[v * 3] = side * MIDLINE;
+    }
+    const found = selfIntersections(out, triangles);
+    if (found < crossing) [best, crossing] = [out, found];
+    if (!found) break;
+  }
+  return best;
 }
 
 /** A style's cup for one side (1 is the wearer's left), in the body's own size. */
