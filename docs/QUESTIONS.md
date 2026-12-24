@@ -76,7 +76,7 @@ None. Round 1 closed on 2026-12-22.
 | ID | Question | Status | Answer or default |
 |----|----------|--------|-------------------|
 | M1 | What to build first? | ASSUMED | C (apparel), then B, N, M, R |
-| M2 | Which bra styles? | ASSUMED | Plunge, balconette, sports |
+| M2 | Which bra styles? | DECIDED | Plunge, balconette, sports (2026-12-24) |
 | M3 | Who makes and ships what is sold? | OPEN | Needed before S. Default until then: show designs only |
 | M4 | Runway in the browser or as video? | OPEN | Decide after R2 |
 | M5 | May build follow size by default? | ASSUMED | Yes, until the person sets build |

@@ -343,6 +343,13 @@ time. S waits for hosting and the owner's decisions.
 First step of C1: move cut and support into a style description, so a new style is
 data plus its own checks.
 
+**C1 built (2026-12-24), awaiting the owner's review.** A style is an entry in
+`src/model/styles.ts` and its check in `tests/bra.test.ts`; `make bra` renders them
+side by side and `make bra-check` runs every size. The soft cup is unchanged. Known
+limits: sports flattens large breasts only modestly and gives up to about 15% of
+volume on the biggest sizes; small sizes differ more in cut than in shape; a faint
+soft peak can show at the nipple, as it does without a bra.
+
 ## B: Body realism
 
 | Slice | Delivers | Done when |

@@ -92,7 +92,9 @@ Run these on your own computer, after `git pull` and `make setup`.
 
 Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
 
-- [ ] **C1** Bra styles: plunge, balconette, sports
+- [x] **C1** Bra styles: plunge, balconette, sports; owner to look (`make bra`)
+  - [ ] Soft cup: straps stop short of the cups on 38G and 48J (there before C1;
+        left as it is until the owner says)
 - [ ] **C2** Bikinis
 - [ ] **C3** Lingerie
 - [ ] **B1** Natural proportions: torso and fat follow cup size

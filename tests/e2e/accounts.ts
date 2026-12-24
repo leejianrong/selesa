@@ -67,9 +67,15 @@ await page.click("#design-list >> text=Try on");
 await page.waitForSelector("#result[data-printed][data-worn]", { timeout: 60_000 });
 assert.equal(await page.isChecked("[name=bra]"), true);
 const view = () => page.locator("#view").screenshot();
-const repeated = await view();
-await page.uncheck("[name=artRepeat]");
-assert.ok(!(await view()).equals(repeated));
+// It is printed on every style: how it is laid out shows on each.
+for (const style of ["plunge", "balconette", "sports", "soft"]) {
+  await page.selectOption("[name=braStyle]", style);
+  await page.waitForSelector(`#result[data-worn=${style}]`, { timeout: 60_000 });
+  await page.check("[name=artRepeat]");
+  const all = await view();
+  await page.uncheck("[name=artRepeat]");
+  assert.ok(!(await view()).equals(all), style);
+}
 const saved = page.waitForResponse((r) => r.request().method() === "PATCH" && r.ok());
 await page.fill("[name=artSize]", "14");
 await saved;

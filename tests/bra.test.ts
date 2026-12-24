@@ -1,35 +1,84 @@
 import { describe, expect, test } from "vitest";
 import { defaultShape } from "../src/model/body.ts";
-import { ALWAYS_COVERED, braCover, insideBra, nippleOf } from "../src/model/bra.ts";
+import { braCover, insideBra } from "../src/model/bra.ts";
+import { breastTriangles, selfIntersections } from "../src/model/checks.ts";
 import { loadModel } from "../src/model/load-node.ts";
-import { ribcageShape } from "../src/model/measure.ts";
+import { nippleOf, projection, ribcageShape, sideVolumes } from "../src/model/measure.ts";
 import { PRESETS } from "../src/model/presets.ts";
 import { sizeToCm } from "../src/model/sizes.ts";
 import { wear } from "../src/model/softbody.ts";
 import { solve } from "../src/model/solver.ts";
+import { ALWAYS_COVERED, STYLE_NAMES, type StyleName, STYLES } from "../src/model/styles.ts";
 
 const model = loadModel();
+
+function solved(band: number, cup: string, form: object = {}) {
+  const base = defaultShape();
+  Object.assign(base.form, form);
+  const { shape, positions } = solve(model, sizeToCm(band, cup), undefined, base);
+  return { positions, flat: model.blend(ribcageShape(shape)) };
+}
+
+/** A body with a style on, and what the checks look at. */
+function fitted(body: ReturnType<typeof solved>, name: StyleName) {
+  const worn = wear(model, body.positions, body.flat, STYLES[name]);
+  const cover = braCover(model, worn.positions, worn.cups, STYLES[name]);
+  const [x, y] = nippleOf(model, worn.positions, 1);
+  return { positions: worn.positions, cover, x, y, out: projection(model, worn.positions, body.flat) };
+}
+
 const bodies = [
-  [28, "AA", {}], [34, "C", {}], [38, "G", {}], [48, "J", {}], [34, "F", { sag: 0.7 }], [34, "D", PRESETS.Shallow],
+  [28, "AA", {}], [34, "C", {}], [38, "G", {}], [48, "J", {}], [34, "F", { sag: 0.7 }],
+  ...Object.values(PRESETS).map((form) => [34, "D", form] as const),
 ] as const;
 
-describe("the bra", () => {
+describe.each(STYLE_NAMES)("the %s bra", (name) => {
   for (const [band, cup, form] of bodies) {
     test(`covers both nipples and stays off the head on ${band}${cup} ${JSON.stringify(form)}`, () => {
-      const base = defaultShape();
-      Object.assign(base.form, form);
-      const { shape, positions } = solve(model, sizeToCm(band, cup), undefined, base);
-      const worn = wear(model, positions, model.blend(ribcageShape(shape)));
-      const cover = braCover(model, worn.positions, worn.cups);
+      const { positions, cover } = fitted(solved(band, cup, form), name);
       for (const side of [1, -1] as const) {
-        const [nx, ny, nz] = nippleOf(model, worn.positions, side);
+        const [nx, ny, nz] = nippleOf(model, positions, side);
         const near = model.torsoVertices.filter((v) =>
-          Math.hypot(worn.positions[v * 3] - nx, worn.positions[v * 3 + 1] - ny, worn.positions[v * 3 + 2] - nz) < ALWAYS_COVERED - 0.005);
+          Math.hypot(positions[v * 3] - nx, positions[v * 3 + 1] - ny, positions[v * 3 + 2] - nz) < ALWAYS_COVERED - 0.005);
         expect(near.length).toBeGreaterThan(3);
-        for (const v of near) expect(insideBra(cover, v)).toBeGreaterThan(0.004);
+        for (const v of near) expect(insideBra(cover, v, STYLES[name])).toBeGreaterThan(0.004);
       }
       const neck = model.base[model.manifest.landmarks.nipple * 3 + 1] + 0.22;
-      for (const v of model.torsoVertices) if (model.base[v * 3 + 1] > neck) expect(insideBra(cover, v)).toBeLessThanOrEqual(0);
+      for (const v of model.torsoVertices) if (model.base[v * 3 + 1] > neck) expect(insideBra(cover, v, STYLES[name])).toBeLessThanOrEqual(0);
     }, 30_000);
+  }
+});
+
+/** What makes each style the style it says it is. A new style adds its own here. */
+const CHECKS: Record<StyleName, (it: ReturnType<typeof fitted>, soft: ReturnType<typeof fitted>) => void> = {
+  soft: () => {},
+  // Higher than the soft cup, and closer together.
+  plunge: (it, soft) => {
+    expect(it.y - soft.y).toBeGreaterThan(0.01);
+    expect(soft.x - it.x).toBeGreaterThan(0.01);
+  },
+  // The highest lift of any, without moving inwards as a plunge does.
+  balconette: (it, soft) => {
+    expect(it.y - soft.y).toBeGreaterThan(0.015);
+    expect(Math.abs(soft.x - it.x)).toBeLessThan(0.01);
+  },
+  // Held flatter against the chest.
+  sports: (it, soft) => expect(soft.out - it.out).toBeGreaterThan(0.3),
+};
+
+describe("each style", () => {
+  const triangles = breastTriangles(model);
+  for (const [band, cup] of [[34, "DD"], [38, "G"], [48, "J"]] as const) {
+    test(`shapes ${band}${cup} its own way without crossing`, () => {
+      const body = solved(band, cup);
+      const before = sideVolumes(model, body.positions, body.flat);
+      const all = Object.fromEntries(STYLE_NAMES.map((name) => [name, fitted(body, name)])) as Record<StyleName, ReturnType<typeof fitted>>;
+      for (const name of STYLE_NAMES) {
+        CHECKS[name](all[name], all.soft);
+        expect(selfIntersections(all[name].positions, triangles), name).toBe(0);
+        sideVolumes(model, all[name].positions, body.flat).forEach((v, side) => expect(Math.abs(v / before[side] - 1), name).toBeLessThan(0.16));
+      }
+      expect(all.balconette.y).toBeGreaterThan(all.plunge.y);
+    }, 60_000);
   }
 });

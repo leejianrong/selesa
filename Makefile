@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks dev check test e2e gravity serve phone sweep sheet sag bra shapes outlines export
+.PHONY: help setup hooks dev check test e2e gravity serve phone sweep sheet sag bra bra-check shapes outlines export
 
 help: ## List targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -26,9 +26,11 @@ sheet: ## Render docs/img/size-sheet-uk.png and -us.png for review by eye
 sag: ## Render sizes against sag levels, clothed
 	npm run build
 	node scripts/render_sag.ts
-bra: ## Render bodies with and without the soft cup, clothed
+bra: ## Render bodies without a bra and in every style, clothed
 	npm run build
 	node scripts/render_bra.ts
+bra-check: ## Check cover and crossing for every style, size and preset (slow)
+	node scripts/check_bra.ts
 gravity: ## Rewrite docs/gravity-check.md
 	node scripts/gravity_check.ts
 shapes: ## Rewrite docs/shape-checks.md

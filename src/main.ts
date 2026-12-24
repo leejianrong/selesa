@@ -9,6 +9,7 @@ import { projection, ribcageShape } from "./model/measure.ts";
 import { BANDS, BUST_CM, clampCm, CM_PER_INCH, sizeLabel, sizeToCm, type System, UK_CUPS, UNDERBUST_CM, US_CUPS } from "./model/sizes.ts";
 import { EXTENDED, solve } from "./model/solver.ts";
 import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, type Slider } from "./model/spec.ts";
+import { DEFAULT_STYLE, STYLE_NAMES, type StyleName, STYLES } from "./model/styles.ts";
 import { createWearer } from "./wearer.ts";
 
 const TONES = ["#f1d3bd", "#e3b89b", "#c99a80", "#a8765a", "#7d5139", "#553526"];
@@ -89,6 +90,7 @@ function currentSpec(): BodySpec {
     unit: unit.value as BodySpec["unit"],
     tone,
     bra: field("bra").checked ? braColour : null,
+    braStyle: field<HTMLSelectElement>("braStyle").value as StyleName,
     sliders: Object.fromEntries(SLIDER_NAMES.map((name) => [name, Number(field(name).value)])) as Record<Slider, number>,
   };
 }
@@ -101,14 +103,14 @@ async function start() {
   const unclothed = document.querySelector<HTMLInputElement>("#unclothed")!;
   const fitting = document.querySelector<HTMLElement>("#fitting")!;
   const shorts = clothingCover(model, { top: false });
-  let worn: Float32Array | null = null; // the bra's cover, while one is on screen
-  const putOn = () => worn && viewer.setBra({ cover: worn, below: shorts, colour: Object.values(BRA_COLOURS)[braColour] });
-  const wearer = createWearer(data.manifest, data.bin, ({ positions, cover }) => {
-    worn = cover;
+  let worn: { cover: Float32Array; style: StyleName } | null = null; // the bra on screen
+  const putOn = () => worn && viewer.setBra({ ...worn, below: shorts, colour: Object.values(BRA_COLOURS)[braColour] });
+  const wearer = createWearer(data.manifest, data.bin, ({ positions, cover, style }) => {
+    worn = { cover, style };
     viewer.show(positions);
     putOn();
     fitting.hidden = true;
-    result.dataset.worn = "yes";
+    result.dataset.worn = style;
   }, () => {
     fitting.textContent = "Could not fit the bra.";
   });
@@ -128,7 +130,7 @@ async function start() {
       // The body on screen stays until the fitted one arrives.
       fitting.textContent = "Fitting the bra…";
       fitting.hidden = false;
-      wearer.ask(solved.shape);
+      wearer.ask(solved.shape, field<HTMLSelectElement>("braStyle").value as StyleName);
     } else {
       wearer.cancel();
       fitting.hidden = true;
@@ -262,9 +264,14 @@ async function start() {
     [...colours.children].forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
   }
   chooseColour(0);
+  const style = field<HTMLSelectElement>("braStyle");
+  for (const name of STYLE_NAMES) style.add(new Option(STYLES[name].label, name));
+  style.addEventListener("change", update);
+  const styleRow = document.querySelector<HTMLElement>("#bra-style")!;
   function wearing(on: boolean) {
     bra.checked = on;
     colours.hidden = !on;
+    styleRow.hidden = !on;
   }
   bra.addEventListener("change", () => {
     wearing(bra.checked);
@@ -281,6 +288,7 @@ async function start() {
     chooseTone(spec.tone);
     wearing(spec.bra !== null);
     chooseColour(spec.bra ?? 0);
+    style.value = spec.bra === null ? DEFAULT_STYLE : spec.braStyle;
     field<HTMLSelectElement>("preset").value = "";
   }
   function openLink() {
