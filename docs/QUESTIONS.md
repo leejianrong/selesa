@@ -71,6 +71,17 @@ None. Round 1 closed on 2026-12-22.
 | K2 | What is the cluster? | DECIDED | Home or private, with the built-in Traefik |
 | K3 | Where do images come from? | ASSUMED | ghcr.io, pushed by a workflow started by hand |
 
+## After the MVP (2026-12-24)
+
+| ID | Question | Status | Answer or default |
+|----|----------|--------|-------------------|
+| M1 | What to build first? | ASSUMED | C (apparel), then B, N, M, R |
+| M2 | Which bra styles? | ASSUMED | Plunge, balconette, sports |
+| M3 | Who makes and ships what is sold? | OPEN | Needed before S. Default until then: show designs only |
+| M4 | Runway in the browser or as video? | OPEN | Decide after R2 |
+| M5 | May build follow size by default? | ASSUMED | Yes, until the person sets build |
+| M6 | What makes the breasts move? | ASSUMED | A jump, then walking |
+
 ## Facts checked (2026-12-22)
 
 - SMPL-X: non-commercial licence; commercial use is licensed separately
