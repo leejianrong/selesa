@@ -90,11 +90,25 @@ Run these on your own computer, after `git pull` and `make setup`.
 
 ## After the MVP
 
-- [ ] More apparel: further bra styles, lingerie, bikinis (first bra is above)
-- [ ] Design apparel on the platform and sell it
-- [ ] Instagram marketing campaign
-- [ ] Runway walk with realistic rendering and many skin tones
-- [ ] Bounce and soft-tissue motion
-- [ ] Nipple detail behind the 18+ step (from V4)
-- [ ] Areola and nipple options, pregnancy, nursing and post-surgery shapes,
-      ribcage, shoulders and posture
+Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
+
+- [ ] **C1** Bra styles: plunge, balconette, sports
+- [ ] **C2** Bikinis
+- [ ] **C3** Lingerie
+- [ ] **B1** Natural proportions: torso and fat follow cup size
+- [ ] **B2** Ribcage and shoulders
+- [ ] **N1** Nipple detail behind the 18+ step
+- [ ] **N2** Areola and nipple options
+- [ ] **M1** Skeleton and poses
+- [ ] **B3** Posture (needs M1)
+- [ ] **M2** Bounce spike
+- [ ] **M3** Walk
+- [ ] **R1** Realistic skin, hair, lighting, many tones
+- [ ] **R2** Rendering spike: browser or video
+- [ ] **R3** Runway show
+- [ ] **D1** Placing artwork
+- [ ] **D2** Collections
+- [ ] **P1** Instagram campaign plan (nothing posted before launch)
+- [ ] **S1, S2** Showcase and selling (blocked: hosting, moderation, payments)
+
+Put off (2026-12-24): pregnancy, nursing and post-surgery shapes.

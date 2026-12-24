@@ -321,3 +321,83 @@ serves the app with either database.
 
 Push the image, create the secret, apply. Only when the owner says. Steps are in
 [K3S.md](K3S.md).
+
+# After the MVP
+
+Planned 2026-12-24 at the owner's request, without hosting work. Pregnancy,
+nursing and post-surgery shapes are put off. Each slice ends with something the
+owner can look at, and is judged by eye as well as by its checks. Nothing here has
+an estimate. Choices still open are in [QUESTIONS.md](QUESTIONS.md).
+
+Order: C, then B, then N, then M, then R. D can start any time after C1, and P1 any
+time. S waits for hosting and the owner's decisions.
+
+## C: More apparel
+
+| Slice | Delivers | Done when |
+|---|---|---|
+| C1 Bra styles | Plunge, balconette and sports, beside today's soft cup: own cup shape, support, neckline and straps. Saved in links | Each lifts visibly differently; nipples covered on every size; soft cup unchanged |
+| C2 Bikinis | Triangle and bandeau tops with matching bottoms, printable like the bra | Tops and bottoms cover on every size, sag and preset |
+| C3 Lingerie | Bralette, camisole, bodysuit and briefs sets, with sheer-look trims that never show skin under cups or crotch | As C2; a design's kind decides which garments it can go on |
+
+First step of C1: move cut and support into a style description, so a new style is
+data plus its own checks.
+
+## B: Body realism
+
+| Slice | Delivers | Done when |
+|---|---|---|
+| B1 Natural proportions | Build follows the size (smaller cups on slighter torsos, DD and up on fuller ones with more fat) until the person sets build themselves | Sizes still match their measurements; old links open the same body |
+| B2 Ribcage and shoulders | Ribcage depth and width, shoulder width and slope | Underbust still matches; bra straps and band still sit right |
+| B3 Posture | Upright to rounded shoulders | Needs M1 (the skeleton); garments follow |
+
+## N: Nipple detail (18+)
+
+| Slice | Delivers | Done when |
+|---|---|---|
+| N1 Shape and direction | Nipple detail behind the 18+ step, turning down and out with sag | Off by default, never in links, never under a garment |
+| N2 Options | Areola size and tone, nipple size and projection | As N1 |
+
+Only the owner looks at these: the working rule is that nobody else renders the
+unclothed body, so checks here are numeric and the visual review is the owner's.
+
+## M: Movement
+
+| Slice | Delivers | Done when |
+|---|---|---|
+| M1 Skeleton | MakeHuman rig and skin weights (CC0) exported alongside the mesh; a few still poses | Vertex order unchanged; rest pose identical to today |
+| M2 Bounce spike | Can the soft-body solve keep up frame by frame? A jump on the spot, bare of garments and in the bra | A measured frame rate on a laptop and a phone. **Stop and ask** if it cannot reach 30 fps; the fallback is motion computed once, then played back |
+| M3 Walk | A walk cycle with garments, and bounce from M2 | No skin through garments across the cycle |
+
+The walk needs motion data with a licence that allows it, or one made by us.
+
+## R: Runway
+
+| Slice | Delivers | Done when |
+|---|---|---|
+| R1 Skin | Wide range of skin tones with realistic skin, lighting and hair | Every asset has a licence row; owner approves the look |
+| R2 Rendering spike | Compare in the browser with rendering video offline | A sample of each, with speed and size; owner picks |
+| R3 Show | A runway scene, several bodies and sizes walking in chosen designs | Owner approves |
+
+## D: Design tools
+
+| Slice | Delivers | Done when |
+|---|---|---|
+| D1 Placing artwork | Move, rotate and mirror artwork; different art on cups, band and straps; fabric and trim colours | Saved with the design; other accounts refused |
+| D2 Collections | Save a whole look (style, colours, art, body) and export pictures of it | Reopens the same; exports are clothed only |
+
+## P: Promotion
+
+| Slice | Delivers | Done when |
+|---|---|---|
+| P1 Campaign plan | A written Instagram plan: audience, posts, and what Meta's rules allow (they restrict imagery focused on breasts) | Owner approves. Nothing is posted before the public launch |
+
+## S: Selling
+
+Blocked: needs hosting, moderation of uploads, payments, terms and privacy advice,
+and a decision on who makes and ships.
+
+| Slice | Delivers |
+|---|---|
+| S1 Showcase | Designers publish designs, after moderation, for others to try on |
+| S2 Orders | Choose a size and order |
