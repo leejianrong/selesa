@@ -1,15 +1,16 @@
 import { startAccount } from "./account.ts";
+import type { Point } from "./model/bra.ts";
 import { showStartError, startApp } from "./app.ts";
 import { element } from "./dom.ts";
 import { defaultShape, type Shape } from "./model/body.ts";
-import { clothingCover } from "./model/clothing.ts";
+import { hipTies, clothingCover } from "./model/clothing.ts";
 import { NEUTRAL_FORM, type Form } from "./model/breast.ts";
 import { PRESETS } from "./model/presets.ts";
 import { projection, ribcageShape } from "./model/measure.ts";
 import { BANDS, BUST_CM, clampCm, CM_PER_INCH, sizeLabel, sizeToCm, type System, UK_CUPS, UNDERBUST_CM, US_CUPS } from "./model/sizes.ts";
 import { EXTENDED, solve } from "./model/solver.ts";
 import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, type Slider } from "./model/spec.ts";
-import { DEFAULT_STYLE, STYLE_NAMES, type StyleName, STYLES } from "./model/styles.ts";
+import { type Cut, DEFAULT_STYLE, STYLE_NAMES, type StyleName, STYLES } from "./model/styles.ts";
 import { createWearer } from "./wearer.ts";
 
 const TONES = ["#f1d3bd", "#e3b89b", "#c99a80", "#a8765a", "#7d5139", "#553526"];
@@ -82,6 +83,7 @@ function shape(): Shape {
 
 let tone = defaultSpec().tone;
 let braColour = 0;
+let trimColour: number | null = null; // matches the first colour
 
 function currentSpec(): BodySpec {
   return {
@@ -90,6 +92,7 @@ function currentSpec(): BodySpec {
     unit: unit.value as BodySpec["unit"],
     tone,
     bra: field("bra").checked ? braColour : null,
+    trim: trimColour,
     braStyle: field<HTMLSelectElement>("braStyle").value as StyleName,
     sliders: Object.fromEntries(SLIDER_NAMES.map((name) => [name, Number(field(name).value)])) as Record<Slider, number>,
   };
@@ -103,10 +106,12 @@ async function start() {
   const unclothed = document.querySelector<HTMLInputElement>("#unclothed")!;
   const fitting = document.querySelector<HTMLElement>("#fitting")!;
   const shorts = clothingCover(model, { top: false });
-  let worn: { cover: Float32Array; style: StyleName } | null = null; // the bra on screen
-  const putOn = () => worn && viewer.setBra({ ...worn, below: shorts, colour: Object.values(BRA_COLOURS)[braColour] });
-  const wearer = createWearer(data.manifest, data.bin, ({ positions, cover, style }) => {
-    worn = { cover, style };
+  let worn: { cover: Float32Array; style: StyleName; ties: ReturnType<typeof hipTies>; strings: Point[][] } | null = null; // the bra on screen
+  // A bikini brings its own bottom, so nothing is painted under it.
+  const nothing = new Float32Array(shorts.length).fill(-0.01);
+  const putOn = () => worn && viewer.setBra({ ...worn, below: (STYLES[worn.style] as Cut).bottom ? nothing : shorts, colour: Object.values(BRA_COLOURS)[braColour], trim: trimColour === null ? undefined : Object.values(BRA_COLOURS)[trimColour] });
+  const wearer = createWearer(data.manifest, data.bin, ({ positions, cover, style, strings }) => {
+    worn = { cover, style, strings, ties: (STYLES[style] as Cut).bottom ? hipTies(model, positions) : [] };
     viewer.show(positions);
     putOn();
     fitting.hidden = true;
@@ -264,13 +269,31 @@ async function start() {
     [...colours.children].forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
   }
   chooseColour(0);
+  const trims = document.querySelector<HTMLElement>("#trim-colours")!;
+  const trimNames = [["Matching", null], ...Object.entries(BRA_COLOURS)] as const;
+  trimNames.forEach(([name, colour], i) => {
+    const button = element("button", { type: "button", ariaLabel: `${name} strings and edges`, title: name });
+    button.style.background = colour ?? "linear-gradient(135deg, #888 50%, #ccc 50%)";
+    button.addEventListener("click", () => {
+      chooseTrim(i === 0 ? null : i - 1);
+      putOn();
+    });
+    trims.append(button);
+  });
+  function chooseTrim(index: number | null) {
+    trimColour = index;
+    [...trims.children].forEach((button, i) => button.setAttribute("aria-pressed", String(i === (index === null ? 0 : index + 1))));
+  }
+  chooseTrim(null);
   const style = field<HTMLSelectElement>("braStyle");
   for (const name of STYLE_NAMES) style.add(new Option(STYLES[name].label, name));
   style.addEventListener("change", update);
   const styleRow = document.querySelector<HTMLElement>("#bra-style")!;
+  const trimRow = document.querySelector<HTMLElement>("#trim-row")!;
   function wearing(on: boolean) {
     bra.checked = on;
     colours.hidden = !on;
+    trimRow.hidden = !on;
     styleRow.hidden = !on;
   }
   bra.addEventListener("change", () => {
@@ -288,6 +311,7 @@ async function start() {
     chooseTone(spec.tone);
     wearing(spec.bra !== null);
     chooseColour(spec.bra ?? 0);
+    chooseTrim(spec.trim);
     style.value = spec.bra === null ? DEFAULT_STYLE : spec.braStyle;
     field<HTMLSelectElement>("preset").value = "";
   }

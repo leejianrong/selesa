@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { defaultShape } from "../src/model/body.ts";
-import { braCover, insideBra } from "../src/model/bra.ts";
+import { braCover, halterStrings, insideBra } from "../src/model/bra.ts";
 import { breastTriangles, selfIntersections } from "../src/model/checks.ts";
 import { loadModel } from "../src/model/load-node.ts";
 import { nippleOf, projection, ribcageShape, sideVolumes } from "../src/model/measure.ts";
@@ -64,7 +64,42 @@ const CHECKS: Record<StyleName, (it: ReturnType<typeof fitted>, soft: ReturnType
   },
   // Held flatter against the chest.
   sports: (it, soft) => expect(soft.out - it.out).toBeGreaterThan(0.3),
+  // Hardly lifted: lower than the soft cup.
+  triangle: (it, soft) => expect(soft.y - it.y).toBeGreaterThan(0.003),
+  // Strapless: nothing above the breasts.
+  bandeau: (it) => {
+    const shoulder = model.base[model.manifest.landmarks.nipple * 3 + 1] + 0.14;
+    for (const v of model.torsoVertices) if (model.base[v * 3 + 1] > shoulder) expect(insideBra(it.cover, v, STYLES.bandeau)).toBeLessThanOrEqual(0);
+  },
 };
+
+test("a triangle bikini's strings run from the cups to meet behind the neck", () => {
+  for (const [band, cup] of [[30, "A"], [34, "DD"], [48, "J"]] as const) {
+    const body = solved(band, cup);
+    const worn = wear(model, body.positions, body.flat, STYLES.triangle);
+    const [left, right] = halterStrings(model, worn.positions, worn.cups, STYLES.triangle);
+    for (const [side, line] of [[1, left], [-1, right]] as const) {
+      const nipple = nippleOf(model, worn.positions, side);
+      expect(line[0][1]).toBeGreaterThan(nipple[1] + ALWAYS_COVERED);
+      expect(line[0][1]).toBeLessThan(line[line.length - 1][1]);
+      expect(Math.sign(line[0][0])).toBe(side);
+      expect(line[line.length - 1][2]).toBeLessThan(line[0][2] - 0.08); // behind
+    }
+    expect(left[left.length - 1]).toEqual(right[right.length - 1]);
+  }
+  expect(halterStrings(model, model.base, [] as never, STYLES.bandeau)).toEqual([]);
+}, 60_000);
+
+describe.each(["triangle", "bandeau"] as const)("the %s bikini's briefs", (name) => {
+  test("cover the crotch, front and back, and tie round the hips", () => {
+    const { cover } = fitted(solved(34, "C"), name);
+    const { base, torsoVertices } = model;
+    const crotch = Math.min(...torsoVertices.filter((v) => Math.abs(base[v * 3]) < 0.001).map((v) => base[v * 3 + 1]));
+    const covered = torsoVertices.filter((v) => Math.abs(base[v * 3]) < 0.018 && base[v * 3 + 1] >= crotch - 0.005 && base[v * 3 + 1] < crotch + 0.06);
+    expect(covered.length).toBeGreaterThan(10);
+    for (const v of covered) expect(insideBra(cover, v, STYLES[name])).toBeGreaterThan(0.002);
+  }, 30_000);
+});
 
 // These folded through themselves before the cup's movement was evened out.
 describe("on a large breast", () => {

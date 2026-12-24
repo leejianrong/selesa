@@ -68,7 +68,7 @@ await page.waitForSelector("#result[data-printed][data-worn]", { timeout: 60_000
 assert.equal(await page.isChecked("[name=bra]"), true);
 const view = () => page.locator("#view").screenshot();
 // It is printed on every style: how it is laid out shows on each.
-for (const style of ["plunge", "balconette", "sports", "soft"]) {
+for (const style of ["triangle", "bandeau", "plunge", "balconette", "sports", "soft"]) {
   await page.selectOption("[name=braStyle]", style);
   await page.waitForSelector(`#result[data-worn=${style}]`, { timeout: 60_000 });
   await page.check("[name=artRepeat]");

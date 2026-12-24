@@ -28,7 +28,7 @@ sag: ## Render sizes against sag levels, clothed
 	node scripts/render_sag.ts
 bra: ## Render bodies without a bra and in every style, clothed
 	npm run build
-	node scripts/render_bra.ts
+	node scripts/render_bra.ts && node scripts/render_bra.ts docs/img/bikini-sheet
 bra-check: ## Check cover and crossing for every style, size and preset (slow)
 	node scripts/check_bra.ts
 gravity: ## Rewrite docs/gravity-check.md

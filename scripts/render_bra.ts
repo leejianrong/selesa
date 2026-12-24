@@ -2,17 +2,18 @@
  * Renders each body without a bra and in every style, clothed, to
  * docs/img/bra-sheet-front.png, bra-sheet.png (three-quarter) and
  * bra-sheet-side.png. `node scripts/render_bra.ts out 34B 38G` writes elsewhere
- * (out-front.png and so on) and only those bodies.
+ * (out-front.png and so on) and only those bodies. A name with "bikini" in it
+ * gives the bikinis instead of the bras.
  */
 import { loadModel } from "../src/model/load-node.ts";
 import { defaultShape } from "../src/model/body.ts";
-import { braCover } from "../src/model/bra.ts";
-import { clothingCover } from "../src/model/clothing.ts";
+import { braCover, halterStrings } from "../src/model/bra.ts";
+import { clothingCover, hipTies } from "../src/model/clothing.ts";
 import { ribcageShape } from "../src/model/measure.ts";
 import { PRESETS } from "../src/model/presets.ts";
 import { sizeToCm } from "../src/model/sizes.ts";
 import { wear } from "../src/model/softbody.ts";
-import { STYLE_NAMES, STYLES } from "../src/model/styles.ts";
+import { type Cut, STYLE_NAMES, STYLES } from "../src/model/styles.ts";
 import { solve } from "../src/model/solver.ts";
 import { openApp } from "./serve.ts";
 
@@ -29,6 +30,10 @@ const bodies = [
 const torso = new Set(model.torsoVertices);
 const armless = (positions: number[]) => positions.map((value, i) => (torso.has(Math.floor(i / 3)) ? value : NaN));
 const [out = "docs/img/bra-sheet", ...only] = process.argv.slice(2);
+// Bikinis are a sheet of their own, framed to take in the briefs.
+const bikini = out.includes("bikini");
+const names = STYLE_NAMES.filter((name) => Boolean((STYLES[name] as Cut).bottom) === bikini);
+const nothing = shorts.map(() => -0.01);
 const views = [["-front", 0], ["", Math.PI / 4.5], ["-side", Math.PI / 2]] as const;
 const { page, errors, close } = await openApp({ width: 900, height: 900 });
 await page.addStyleTag({ content: "form { opacity: 0 }" });
@@ -40,27 +45,28 @@ for (const [label, band, cup, form] of bodies) {
   Object.assign(base.form, form);
   const { shape, positions } = solve(model, sizeToCm(band, cup), undefined, base);
   const flat = model.blend(ribcageShape(shape));
-  const fitted = STYLE_NAMES.map((name) => {
+  const fitted = names.map((name) => {
     const worn = wear(model, positions, flat, STYLES[name]);
     const cover = Array.from(braCover(model, worn.positions, worn.cups, STYLES[name]));
-    return [STYLES[name].label, Array.from(worn.positions), cover, name] as const;
+    const cords = { strings: halterStrings(model, worn.positions, worn.cups, STYLES[name]), ties: (STYLES[name] as Cut).bottom ? hipTies(model, worn.positions) : [] };
+    return [STYLES[name].label, Array.from(worn.positions), cover, name, cords] as const;
   });
-  const states = [["No bra", Array.from(positions), null, null] as const, ...fitted];
+  const states = [["No bra", Array.from(positions), null, null, null] as const, ...fitted];
   for (const [i, [, angle]] of views.entries()) {
-    for (const [state, body, bra, style] of states) {
-      await page.evaluate(([p, a, bra, below, style]) => {
+    for (const [state, body, bra, style, cords] of states) {
+      await page.evaluate(([p, a, bra, below, style, height, distance, cords]) => {
         const app = (window as any).selesa;
         app.show(new Float32Array(p));
-        app.setBra(bra && { cover: new Float32Array(bra), below: new Float32Array(below), colour: "#5d4a86", style });
-        app.view(a, 0.41, 1.95);
-      }, [angle === Math.PI / 2 ? armless(body) : body, angle, bra, shorts, style] as const);
+        app.setBra(bra && { cover: new Float32Array(bra), below: new Float32Array(below), colour: "#5d4a86", style, ...cords });
+        app.view(a, height, distance);
+      }, [angle === Math.PI / 2 ? armless(body) : body, angle, bra, bikini ? nothing : shorts, style, bikini ? 0.22 : 0.41, bikini ? 2.9 : 1.95, cords] as const);
       await page.waitForTimeout(150);
-      const png = (await page.screenshot({ clip: { x: 250, y: 250, width: 400, height: 400 } })).toString("base64");
+      const png = (await page.screenshot({ clip: { x: 250, y: bikini ? 180 : 250, width: 400, height: bikini ? 540 : 400 } })).toString("base64");
       sheets[i].push(`<figure><img src="data:image/png;base64,${png}"><figcaption>${label}, ${state}</figcaption></figure>`);
     }
   }
 }
-const columns = STYLE_NAMES.length + 1;
+const columns = names.length + 1;
 await page.setViewportSize({ width: 300 * columns, height: 100 });
 for (const [i, [suffix]] of views.entries()) {
   await page.setContent(`<style>body{margin:0;display:grid;grid-template-columns:repeat(${columns},300px);font:14px sans-serif}
