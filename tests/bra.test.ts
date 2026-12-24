@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { defaultShape } from "../src/model/body.ts";
 import { braCover, insideBra } from "../src/model/bra.ts";
 import { breastTriangles, selfIntersections } from "../src/model/checks.ts";
+import { clothingCover } from "../src/model/clothing.ts";
 import { loadModel } from "../src/model/load-node.ts";
 import { nippleOf, projection, ribcageShape, sideVolumes } from "../src/model/measure.ts";
 import { PRESETS } from "../src/model/presets.ts";
@@ -64,7 +65,29 @@ const CHECKS: Record<StyleName, (it: ReturnType<typeof fitted>, soft: ReturnType
   },
   // Held flatter against the chest.
   sports: (it, soft) => expect(soft.out - it.out).toBeGreaterThan(0.3),
+  // Hardly lifted: lower than the soft cup.
+  triangle: (it, soft) => expect(soft.y - it.y).toBeGreaterThan(0.003),
+  // Strapless: nothing above the breasts.
+  bandeau: (it) => {
+    const shoulder = model.base[model.manifest.landmarks.nipple * 3 + 1] + 0.14;
+    for (const v of model.torsoVertices) if (model.base[v * 3 + 1] > shoulder) expect(insideBra(it.cover, v, STYLES.bandeau)).toBeLessThanOrEqual(0);
+  },
 };
+
+describe.each(["triangle", "bandeau"] as const)("the %s bikini's briefs", (name) => {
+  test("cover what the shorts cover between and above the legs", () => {
+    const { cover } = fitted(solved(34, "C"), name);
+    const { base, torsoVertices } = model;
+    const shorts = clothingCover(model, { top: false });
+    const crotch = Math.min(...torsoVertices.filter((v) => Math.abs(base[v * 3]) < 0.001).map((v) => base[v * 3 + 1]));
+    const covered = torsoVertices.filter((v) => Math.abs(base[v * 3]) < 0.04 && base[v * 3 + 1] >= crotch - 0.005 && base[v * 3 + 1] < crotch + 0.1);
+    expect(covered.length).toBeGreaterThan(20);
+    for (const v of covered) {
+      expect(shorts[v]).toBeGreaterThan(0);
+      expect(insideBra(cover, v, STYLES[name])).toBeGreaterThan(0.004);
+    }
+  }, 30_000);
+});
 
 // These folded through themselves before the cup's movement was evened out.
 describe("on a large breast", () => {

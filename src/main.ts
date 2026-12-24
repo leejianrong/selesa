@@ -9,7 +9,7 @@ import { projection, ribcageShape } from "./model/measure.ts";
 import { BANDS, BUST_CM, clampCm, CM_PER_INCH, sizeLabel, sizeToCm, type System, UK_CUPS, UNDERBUST_CM, US_CUPS } from "./model/sizes.ts";
 import { EXTENDED, solve } from "./model/solver.ts";
 import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, type Slider } from "./model/spec.ts";
-import { DEFAULT_STYLE, STYLE_NAMES, type StyleName, STYLES } from "./model/styles.ts";
+import { type Cut, DEFAULT_STYLE, STYLE_NAMES, type StyleName, STYLES } from "./model/styles.ts";
 import { createWearer } from "./wearer.ts";
 
 const TONES = ["#f1d3bd", "#e3b89b", "#c99a80", "#a8765a", "#7d5139", "#553526"];
@@ -104,7 +104,9 @@ async function start() {
   const fitting = document.querySelector<HTMLElement>("#fitting")!;
   const shorts = clothingCover(model, { top: false });
   let worn: { cover: Float32Array; style: StyleName } | null = null; // the bra on screen
-  const putOn = () => worn && viewer.setBra({ ...worn, below: shorts, colour: Object.values(BRA_COLOURS)[braColour] });
+  // A bikini brings its own bottom, so nothing is painted under it.
+  const nothing = new Float32Array(shorts.length).fill(-0.01);
+  const putOn = () => worn && viewer.setBra({ ...worn, below: (STYLES[worn.style] as Cut).bottom ? nothing : shorts, colour: Object.values(BRA_COLOURS)[braColour] });
   const wearer = createWearer(data.manifest, data.bin, ({ positions, cover, style }) => {
     worn = { cover, style };
     viewer.show(positions);

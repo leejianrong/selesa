@@ -31,7 +31,7 @@ export interface Cut {
   /** The band reaches this far under and over its line, which is the foot of the lower cup. */
   band: { below: number; above: number };
   /** Half width, where it sits out from the cup's centre (in a), and the limits of its distance from the midline. */
-  strap: { half: number; out: number; from: number; to: number };
+  strap: { half: number; out: number; from: number; to: number; /** A halter: its distance from the midline up at the neck. */ neck?: number };
   /**
    * The top edge. At the cup's centre it is `height` b above it, and never less than
    * `clear` above the nipple. It rises `slope` b for each a towards the armpit,
@@ -44,6 +44,12 @@ export interface Cut {
   gore: number;
   /** How far the cups reach towards the armpit, in a; null goes all round the body. */
   side: number | null;
+  /** Triangle cups: a point above each nipple, a foot this wide either way in a. */
+  triangle?: number;
+  /** One straight top edge across both cups, dropping behind to this far above the band's line. */
+  straight?: number;
+  /** Comes with matching briefs, worn instead of the shorts. */
+  bottom?: boolean;
 }
 
 export interface Style extends Support, Cut {
@@ -90,6 +96,24 @@ export const STYLES = {
     strap: { half: 0.019, out: 0.25, from: 0.065, to: 0.105 },
     neckline: { height: 0.95, clear: 0.065, slope: 0.2, inner: -0.4, outer: 0.6 },
     gore: -1, side: null,
+  },
+  /** Two triangles on a string band, tied up at the neck: little lift. */
+  triangle: {
+    label: "Triangle bikini",
+    lift: 0.28, raise: 0, room: 1.3, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0, apart: false, ease: 0, top: 0.4,
+    band: { below: 0.011, above: 0.003 },
+    strap: { half: 0.0055, out: 0, from: 0.03, to: 0.14, neck: 0.05 },
+    neckline: { height: 0.95, clear: 0.078, slope: 0, inner: 0, outer: 0 },
+    gore: -1, side: 0.95, triangle: 1, bottom: true,
+  },
+  /** A strapless band of fabric that presses a little. */
+  bandeau: {
+    label: "Bandeau bikini",
+    lift: 0.32, raise: 0, room: 1.18, deepest: 1, wide: 1.1, tall: 0.9, push: 0, apart: true, ease: 30, top: 0.6,
+    band: { below: 0.008, above: 0.006 },
+    strap: { half: 0, out: 0, from: 0.06, to: 0.105 },
+    neckline: { height: 0.55, clear: 0.052, slope: 0, inner: 0, outer: 0 },
+    gore: -1, side: null, straight: 0.075, bottom: true,
   },
 } satisfies Record<string, Style>;
 

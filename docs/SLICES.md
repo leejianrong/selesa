@@ -357,6 +357,12 @@ it does not; other bodies are left as they are. No style crosses except on 44J
 Narrow (soft cup and sports), which also does without a bra. Those large sizes take
 up to about a second longer to fit.
 
+C2 built (2026-12-24): a triangle and a bandeau bikini are two more entries in
+`src/model/styles.ts`. Their briefs are part of the same garment, so colour,
+artwork, links and saved bodies work as for a bra, and the painted shorts come
+off. `make bra` draws them to `docs/img/bikini-sheet*.png`. The owner's references
+and what they differ in are in [bikini-notes.md](bikini-notes.md).
+
 ## B: Body realism
 
 | Slice | Delivers | Done when |
