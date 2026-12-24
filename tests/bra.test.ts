@@ -66,12 +66,16 @@ const CHECKS: Record<StyleName, (it: ReturnType<typeof fitted>, soft: ReturnType
   sports: (it, soft) => expect(soft.out - it.out).toBeGreaterThan(0.3),
 };
 
-// These folded through themselves before the soft cup evened that out.
-describe("the soft cup on a large breast", () => {
+// These folded through themselves before the cup's movement was evened out.
+describe("on a large breast", () => {
   const triangles = breastTriangles(model);
-  for (const [band, cup, preset] of [[28, "J", undefined], [30, "J", "Teardrop"], [42, "J", "Narrow"]] as const) {
-    test(`does not cross on ${band}${cup} ${preset ?? ""}`, () => {
-      const { positions } = fitted(solved(band, cup, preset && PRESETS[preset]), "soft");
+  const folded: [StyleName, number, string, string?][] = [
+    ["soft", 28, "J"], ["soft", 30, "J", "Teardrop"], ["soft", 42, "J", "Narrow"],
+    ["plunge", 28, "J"], ["balconette", 28, "J", "Relaxed"], ["sports", 28, "J", "Relaxed"],
+  ];
+  for (const [name, band, cup, preset] of folded) {
+    test(`the ${name} bra does not cross on ${band}${cup} ${preset ?? ""}`, () => {
+      const { positions } = fitted(solved(band, cup, preset ? PRESETS[preset] : {}), name);
       expect(selfIntersections(positions, triangles)).toBe(0);
     }, 30_000);
   }
