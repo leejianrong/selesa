@@ -352,11 +352,10 @@ bra.
 
 `make bra-check` over 594 bodies (every size, and each preset on five cups of
 every band): no nipple bare in any style. Volume against no bra: soft cup 0.87 to
-1.04, balconette 0.89 to 1.08, plunge 0.82 to 1.08, sports 0.73 to 1.04. The
-breasts cross on some large cups, mostly on small bands: 75 bodies in sports, 47
-in plunge, 6 in balconette and 1 in the soft cup (44J Narrow, which also crosses
-without a bra). The soft cup had 98 until a body that crosses had the cup's
-movement evened out; bodies that did not cross are unchanged.
+1.04, balconette 0.89 to 1.08, plunge 0.82 to 1.08, sports 0.73 to 1.04. Where a breast would fold through itself, the cup's movement is evened out until
+it does not; other bodies are left as they are. No style crosses except on 44J
+Narrow (soft cup and sports), which also does without a bra. Those large sizes take
+up to about a second longer to fit.
 
 ## B: Body realism
 
