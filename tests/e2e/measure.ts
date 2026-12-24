@@ -122,6 +122,12 @@ for (const style of ["triangle", "bandeau", "plunge", "balconette", "sports"]) {
 assert.equal((await read()).volume, braless.volume);
 await page.click("#share");
 assert.match(await page.inputValue("#link input"), /style=sports/);
+// Strings and edges can be a second colour, which also travels in the link.
+const matching = await picture();
+await page.click("[aria-label='White strings and edges']");
+assert.ok(!(await picture()).equals(matching));
+await page.click("#share");
+assert.match(await page.inputValue("#link input"), /trim=2/);
 const braLink = await page.inputValue("#link input");
 // Unclothed is the body alone, and taking the bra off leaves no trace of it.
 page.once("dialog", (dialog) => dialog.accept());
@@ -158,6 +164,7 @@ await visitor.waitForSelector("#result[data-worn]", { timeout: 60_000 });
 assert.equal(await visitor.isChecked("[name=bra]"), true);
 assert.equal(await visitor.getAttribute("[aria-label='Red']", "aria-pressed"), "true");
 assert.equal(await visitor.inputValue("[name=braStyle]"), "sports");
+assert.equal(await visitor.getAttribute("[aria-label='White strings and edges']", "aria-pressed"), "true");
 await visitor.waitForSelector("#result[data-worn=sports]", { timeout: 60_000 });
 // A link made before there were styles still gives the soft cup.
 await visitor.goto(braLink.replace("&style=sports", ""));

@@ -99,8 +99,9 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
   - [ ] Real self-collision in the simulation, instead of evening out afterwards;
         try it with the bounce spike (M2)
 - [x] **C2** Bikinis: triangle and bandeau, with briefs; owner to look (`make bra`)
-  - [ ] Closer to the owner's references ([bikini-notes.md](bikini-notes.md)):
-        tie-side string bottoms, strings and binding in a second colour
+  - [x] Closer to the owner's references ([bikini-notes.md](bikini-notes.md)):
+        tie-side string bottoms, a second colour, straight halter strings
+  - [ ] Not yet: gathered fabric, braided strings, beads and charms
 - [ ] **C3** Lingerie
 - [ ] **B1** Natural proportions: torso and fat follow cup size
 - [ ] **B2** Ribcage and shoulders

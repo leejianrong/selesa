@@ -3,7 +3,7 @@ import { sizeToCm } from "../src/model/sizes.ts";
 import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, SLIDERS } from "../src/model/spec.ts";
 
 test("a body survives the trip through a link", () => {
-  const spec = { ...defaultSpec(), ...sizeToCm(38, "F", "US"), system: "US" as const, unit: "in" as const, tone: 5, bra: 3, braStyle: "plunge" as const };
+  const spec = { ...defaultSpec(), ...sizeToCm(38, "F", "US"), system: "US" as const, unit: "in" as const, tone: 5, bra: 3, braStyle: "plunge" as const, trim: 1 };
   for (const name of SLIDER_NAMES) spec.sliders[name] = SLIDERS[name][1];
   expect(decodeSpec(`#${encodeSpec(spec)}`)).toEqual(spec);
   expect(decodeSpec(encodeSpec(defaultSpec()))).toEqual(defaultSpec());
@@ -13,6 +13,8 @@ test("a body survives the trip through a link", () => {
   expect(encodeSpec(decodeSpec("v=1&bra=1") as BodySpec)).not.toContain("style");
   expect(decodeSpec("v=1&bra=1")).toMatchObject({ bra: 1, braStyle: "soft" });
   expect(decodeSpec("v=1&bra=1&style=corset")).toMatchObject({ braStyle: "soft" });
+  expect(decodeSpec("v=1&bra=1&trim=9")).toMatchObject({ trim: 4 });
+  expect(decodeSpec("v=1&bra=1&trim=x")).toMatchObject({ trim: null });
   expect(decodeSpec("v=1&bra=1&style=sports")).toMatchObject({ braStyle: "sports" });
 });
 
