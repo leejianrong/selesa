@@ -29,7 +29,7 @@ const EDGE = 0.004;
 /** Each breast keeps this far to its own side, metres. */
 const MIDLINE = 0.002;
 /** Rounds of evening out after which a crossing is left as it is. */
-const MOST_UNCROSSING = 300;
+const MOST_UNCROSSING = 600;
 /** How far round a nipple an eased cup leaves the skin's own shape alone, metres. */
 const CARRIED = 0.035;
 

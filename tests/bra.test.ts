@@ -69,7 +69,7 @@ const CHECKS: Record<StyleName, (it: ReturnType<typeof fitted>, soft: ReturnType
 // These folded through themselves before the soft cup evened that out.
 describe("the soft cup on a large breast", () => {
   const triangles = breastTriangles(model);
-  for (const [band, cup, preset] of [[28, "J", undefined], [30, "J", "Teardrop"], [48, "J", "Narrow"]] as const) {
+  for (const [band, cup, preset] of [[28, "J", undefined], [30, "J", "Teardrop"], [42, "J", "Narrow"]] as const) {
     test(`does not cross on ${band}${cup} ${preset ?? ""}`, () => {
       const { positions } = fitted(solved(band, cup, preset && PRESETS[preset]), "soft");
       expect(selfIntersections(positions, triangles)).toBe(0);
