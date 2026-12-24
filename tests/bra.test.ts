@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { defaultShape } from "../src/model/body.ts";
-import { braCover, halterStrings, insideBra } from "../src/model/bra.ts";
+import { braCover, insideBra } from "../src/model/bra.ts";
+import { crotchVertex } from "../src/model/clothing.ts";
+import { drape } from "../src/model/drape.ts";
 import { breastTriangles, selfIntersections } from "../src/model/checks.ts";
 import { loadModel } from "../src/model/load-node.ts";
 import { nippleOf, projection, ribcageShape, sideVolumes } from "../src/model/measure.ts";
@@ -8,7 +10,7 @@ import { PRESETS } from "../src/model/presets.ts";
 import { sizeToCm } from "../src/model/sizes.ts";
 import { wear } from "../src/model/softbody.ts";
 import { solve } from "../src/model/solver.ts";
-import { ALWAYS_COVERED, STYLE_NAMES, type StyleName, STYLES } from "../src/model/styles.ts";
+import { ALWAYS_COVERED, type Cut, STYLE_NAMES, type StyleName, STYLES } from "../src/model/styles.ts";
 
 const model = loadModel();
 
@@ -24,7 +26,19 @@ function fitted(body: ReturnType<typeof solved>, name: StyleName) {
   const worn = wear(model, body.positions, body.flat, STYLES[name]);
   const cover = braCover(model, worn.positions, worn.cups, STYLES[name]);
   const [x, y] = nippleOf(model, worn.positions, 1);
-  return { positions: worn.positions, cover, x, y, out: projection(model, worn.positions, body.flat) };
+  const made = (STYLES[name] as Cut).bottom ? drape(model, worn.positions, worn.cups, name) : null;
+  return { positions: worn.positions, cover, x, y, made, out: projection(model, worn.positions, body.flat) };
+}
+
+/** Whether the skin at a vertex is hidden: by the painted bra, or under a bikini's fabric. */
+function covered(it: ReturnType<typeof fitted>, v: number, name: StyleName) {
+  if (!it.made) return insideBra(it.cover, v, STYLES[name]) > 0.004;
+  const p = [0, 1, 2].map((k) => it.positions[v * 3 + k]);
+  const fabric = it.made.positions;
+  for (let i = 0; i < fabric.length; i += 3) {
+    if (Math.hypot(fabric[i] - p[0], fabric[i + 1] - p[1], fabric[i + 2] - p[2]) < 0.009) return true;
+  }
+  return false;
 }
 
 const bodies = [
@@ -35,16 +49,18 @@ const bodies = [
 describe.each(STYLE_NAMES)("the %s bra", (name) => {
   for (const [band, cup, form] of bodies) {
     test(`covers both nipples and stays off the head on ${band}${cup} ${JSON.stringify(form)}`, () => {
-      const { positions, cover } = fitted(solved(band, cup, form), name);
+      const it = fitted(solved(band, cup, form), name);
+      const { positions, cover } = it;
       for (const side of [1, -1] as const) {
         const [nx, ny, nz] = nippleOf(model, positions, side);
         const near = model.torsoVertices.filter((v) =>
           Math.hypot(positions[v * 3] - nx, positions[v * 3 + 1] - ny, positions[v * 3 + 2] - nz) < ALWAYS_COVERED - 0.005);
         expect(near.length).toBeGreaterThan(3);
-        for (const v of near) expect(insideBra(cover, v, STYLES[name])).toBeGreaterThan(0.004);
+        for (const v of near) expect(covered(it, v, name)).toBe(true);
       }
       const neck = model.base[model.manifest.landmarks.nipple * 3 + 1] + 0.22;
       for (const v of model.torsoVertices) if (model.base[v * 3 + 1] > neck) expect(insideBra(cover, v, STYLES[name])).toBeLessThanOrEqual(0);
+      if (it.made) for (let i = 1; i < it.made.positions.length; i += 3) expect(it.made.positions[i]).toBeLessThan(it.y + 0.16); // short of the neck
     }, 30_000);
   }
 });
@@ -69,35 +85,31 @@ const CHECKS: Record<StyleName, (it: ReturnType<typeof fitted>, soft: ReturnType
   // Strapless: nothing above the breasts.
   bandeau: (it) => {
     const shoulder = model.base[model.manifest.landmarks.nipple * 3 + 1] + 0.14;
-    for (const v of model.torsoVertices) if (model.base[v * 3 + 1] > shoulder) expect(insideBra(it.cover, v, STYLES.bandeau)).toBeLessThanOrEqual(0);
+    for (const line of it.made!.cords) for (const p of line) expect(p[1]).toBeLessThan(shoulder);
   },
 };
 
 test("a triangle bikini's strings run from the cups to meet behind the neck", () => {
   for (const [band, cup] of [[30, "A"], [34, "DD"], [48, "J"]] as const) {
-    const body = solved(band, cup);
-    const worn = wear(model, body.positions, body.flat, STYLES.triangle);
-    const [left, right] = halterStrings(model, worn.positions, worn.cups, STYLES.triangle);
+    const it = fitted(solved(band, cup), "triangle");
+    const [left, , right] = it.made!.cords.slice(1); // after each triangle's edge, its string
     for (const [side, line] of [[1, left], [-1, right]] as const) {
-      const nipple = nippleOf(model, worn.positions, side);
-      expect(line[0][1]).toBeGreaterThan(nipple[1] + ALWAYS_COVERED);
+      expect(line[0][1]).toBeGreaterThan(it.y + ALWAYS_COVERED);
       expect(line[0][1]).toBeLessThan(line[line.length - 1][1]);
       expect(Math.sign(line[0][0])).toBe(side);
       expect(line[line.length - 1][2]).toBeLessThan(line[0][2] - 0.08); // behind
     }
     expect(left[left.length - 1]).toEqual(right[right.length - 1]);
   }
-  expect(halterStrings(model, model.base, [] as never, STYLES.bandeau)).toEqual([]);
 }, 60_000);
 
-describe.each(["triangle", "bandeau"] as const)("the %s bikini's briefs", (name) => {
-  test("cover the crotch, front and back, and tie round the hips", () => {
-    const { cover } = fitted(solved(34, "C"), name);
-    const { base, torsoVertices } = model;
-    const crotch = Math.min(...torsoVertices.filter((v) => Math.abs(base[v * 3]) < 0.001).map((v) => base[v * 3 + 1]));
-    const covered = torsoVertices.filter((v) => Math.abs(base[v * 3]) < 0.018 && base[v * 3 + 1] >= crotch - 0.005 && base[v * 3 + 1] < crotch + 0.06);
-    expect(covered.length).toBeGreaterThan(10);
-    for (const v of covered) expect(insideBra(cover, v, STYLES[name])).toBeGreaterThan(0.002);
+describe.each(["triangle", "bandeau"] as const)("the %s bikini's bottom", (name) => {
+  test("covers the crotch, front and back", () => {
+    const it = fitted(solved(34, "C"), name);
+    const crotch = it.positions[crotchVertex(model) * 3 + 1];
+    const middle = model.torsoVertices.filter((v) => Math.abs(model.base[v * 3]) < 0.018 && it.positions[v * 3 + 1] >= crotch - 0.005 && it.positions[v * 3 + 1] < crotch + 0.06);
+    expect(middle.length).toBeGreaterThan(10);
+    for (const v of middle) expect(covered(it, v, name)).toBe(true);
   }, 30_000);
 });
 

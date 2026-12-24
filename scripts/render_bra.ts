@@ -7,8 +7,9 @@
  */
 import { loadModel } from "../src/model/load-node.ts";
 import { defaultShape } from "../src/model/body.ts";
-import { braCover, halterStrings } from "../src/model/bra.ts";
-import { clothingCover, hipTies } from "../src/model/clothing.ts";
+import { braCover } from "../src/model/bra.ts";
+import { drape } from "../src/model/drape.ts";
+import { clothingCover } from "../src/model/clothing.ts";
 import { ribcageShape } from "../src/model/measure.ts";
 import { PRESETS } from "../src/model/presets.ts";
 import { sizeToCm } from "../src/model/sizes.ts";
@@ -48,18 +49,20 @@ for (const [label, band, cup, form] of bodies) {
   const fitted = names.map((name) => {
     const worn = wear(model, positions, flat, STYLES[name]);
     const cover = Array.from(braCover(model, worn.positions, worn.cups, STYLES[name]));
-    const cords = { strings: halterStrings(model, worn.positions, worn.cups, STYLES[name]), ties: (STYLES[name] as Cut).bottom ? hipTies(model, worn.positions) : [] };
-    return [STYLES[name].label, Array.from(worn.positions), cover, name, cords] as const;
+    const made = (STYLES[name] as Cut).bottom ? drape(model, worn.positions, worn.cups, name) : null;
+    // Typed arrays do not cross into the page as they are.
+    const plain = made && { ...made, positions: Array.from(made.positions), indices: Array.from(made.indices) };
+    return [STYLES[name].label, Array.from(worn.positions), cover, name, plain] as const;
   });
   const states = [["No bra", Array.from(positions), null, null, null] as const, ...fitted];
   for (const [i, [, angle]] of views.entries()) {
-    for (const [state, body, bra, style, cords] of states) {
-      await page.evaluate(([p, a, bra, below, style, height, distance, cords]) => {
+    for (const [state, body, bra, style, made] of states) {
+      await page.evaluate(([p, a, bra, below, style, height, distance, made]) => {
         const app = (window as any).selesa;
         app.show(new Float32Array(p));
-        app.setBra(bra && { cover: new Float32Array(bra), below: new Float32Array(below), colour: "#5d4a86", style, ...cords });
+        app.setBra(bra && { cover: new Float32Array(bra), below: new Float32Array(below), colour: "#5d4a86", style, drape: made && { ...made, positions: new Float32Array(made.positions), indices: new Uint32Array(made.indices) } });
         app.view(a, height, distance);
-      }, [angle === Math.PI / 2 ? armless(body) : body, angle, bra, bikini ? nothing : shorts, style, bikini ? 0.22 : 0.41, bikini ? 2.9 : 1.95, cords] as const);
+      }, [angle === Math.PI / 2 ? armless(body) : body, angle, bra, bikini ? nothing : shorts, style, bikini ? 0.22 : 0.41, bikini ? 2.9 : 1.95, made] as const);
       await page.waitForTimeout(150);
       const png = (await page.screenshot({ clip: { x: 250, y: bikini ? 180 : 250, width: 400, height: bikini ? 540 : 400 } })).toString("base64");
       sheets[i].push(`<figure><img src="data:image/png;base64,${png}"><figcaption>${label}, ${state}</figcaption></figure>`);

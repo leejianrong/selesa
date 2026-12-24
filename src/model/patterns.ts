@@ -78,3 +78,13 @@ export function outline({ corners, bow }: Piece): string {
   });
   return `M ${at(corners[0])} ${edges.join(" ")} Z`;
 }
+
+/** The point `t` of the way along the edge that starts at corner `i`, as `outline` draws it. */
+export function edgePoint({ corners, bow }: Piece, i: number, t: number): Point {
+  const from = corners[i], to = corners[(i + 1) % corners.length];
+  const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+  const length = Math.hypot(dx, dy);
+  // A quadratic curve's middle is half way to its control point.
+  const swell = (length && bow[i] * 4 * t * (1 - t)) / (length || 1);
+  return [from[0] + dx * t + swell * dy, from[1] + dy * t - swell * dx];
+}

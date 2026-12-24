@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { FIELDS, type Point } from "./model/bra.ts";
-import type { hipTies } from "./model/clothing.ts";
+import { FIELDS } from "./model/bra.ts";
+import type { Drape } from "./model/drape.ts";
 import { DEFAULT_STYLE, STYLES, type StyleName } from "./model/styles.ts";
 import { subdivider } from "./model/subdivide.ts";
 
@@ -57,6 +57,25 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   float insideBra(vec4 d) {
     return max(d.x, max(min(d.y + band.x, band.y - d.y), min(strap - abs(d.z), d.w)));
   }\n`;
+  // The artwork over a fabric colour, at the pixel's place on the body.
+  const print = `uniform vec3 middle;
+  uniform sampler2D artwork;
+  uniform bool printed;
+  uniform bool repeated;
+  uniform vec2 copy;
+  vec3 printOn(vec3 fabric) {
+    if (printed) {
+      // Repeated, the print wraps round the body; once, it sits on each cup.
+      float axis = middle.z - 0.12;
+      vec2 uv = repeated
+        ? vec2(atan(vPlace.x, vPlace.z - axis) * 0.13, vPlace.y) / copy
+        : vec2(vPlace.x - sign(vPlace.x) * abs(middle.x), vPlace.y - middle.y) / copy + 0.5;
+      vec4 ink = texture2D(artwork, uv);
+      bool on = repeated || (vPlace.z > axis && uv == clamp(uv, 0.0, 1.0));
+      if (on) fabric = mix(fabric, ink.rgb, ink.a);
+    }
+    return fabric;
+  }\n`;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.clothed = clothed;
     shader.uniforms.wearing = wearing;
@@ -74,22 +93,12 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
         vPlace = place;
         // The fabric stands a little off the skin, so it has an edge of its own.
         if (clothed && wearing) transformed += objectNormal * 0.0035 * smoothstep(-0.001, 0.003, insideBra(bra));`);
-    shader.fragmentShader = "uniform bool clothed;\nuniform bool wearing;\nuniform vec3 cloth;\nuniform vec3 braColour;\nuniform vec3 trimColour;\nvarying float vCover;\nvarying vec4 vBra;\nvarying vec3 vPlace;\nuniform vec3 middle;\nuniform sampler2D artwork;\nuniform bool printed;\nuniform bool repeated;\nuniform vec2 copy;\n" + inside +
+    shader.fragmentShader = "uniform bool clothed;\nuniform bool wearing;\nuniform vec3 cloth;\nuniform vec3 braColour;\nuniform vec3 trimColour;\nvarying float vCover;\nvarying vec4 vBra;\nvarying vec3 vPlace;\n" + print + inside +
       shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
         if (clothed && vCover > 0.0) diffuseColor.rgb = cloth;
         if (clothed && wearing) {
           float d = insideBra(vBra);
-          vec3 fabric = braColour;
-          if (printed) {
-            // Repeated, the print wraps round the body; once, it sits on each cup.
-            float axis = middle.z - 0.12;
-            vec2 uv = repeated
-              ? vec2(atan(vPlace.x, vPlace.z - axis) * 0.13, vPlace.y) / copy
-              : vec2(vPlace.x - sign(vPlace.x) * abs(middle.x), vPlace.y - middle.y) / copy + 0.5;
-            vec4 ink = texture2D(artwork, uv);
-            bool on = repeated || (vPlace.z > axis && uv == clamp(uv, 0.0, 1.0));
-            if (on) fabric = mix(fabric, ink.rgb, ink.a);
-          }
+          vec3 fabric = printOn(braColour);
           // Trim runs along the edges; a string is narrow enough to be all trim.
           if (d > 0.0) diffuseColor.rgb = d < 0.0028 ? trimColour : fabric;
         }`);
@@ -99,29 +108,44 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   const cord = new THREE.MeshStandardMaterial({ roughness: 0.85 });
   const bows = new THREE.Group();
   scene.add(bows);
-  /** A bow with two hanging ends where each hip string ties. */
-  function tieBows(ties: ReturnType<typeof hipTies>, strings: Point[][]) {
-    for (const mesh of bows.children as THREE.Mesh[]) mesh.geometry.dispose();
+  // A bikini is fabric of its own, with the same colour and artwork as a bra.
+  const cloth = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
+  cloth.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, art, { middle, braColour });
+    shader.vertexShader = "varying vec3 vPlace;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vPlace = position;");
+    shader.fragmentShader = "uniform vec3 braColour;\nvarying vec3 vPlace;\n" + print +
+      shader.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = printOn(braColour);");
+  };
+  const fabric = new THREE.Mesh(new THREE.BufferGeometry(), cloth);
+  /** Draws a bikini's pieces, cords and bows, or takes them away. */
+  function dress(drape: Drape | null) {
+    for (const mesh of bows.children as THREE.Mesh[]) if (mesh !== fabric) mesh.geometry.dispose();
     bows.clear();
-    // Straight from one point to the next, as a string under tension runs.
-    for (const line of strings) {
+    if (!drape) return;
+    fabric.geometry.dispose();
+    fabric.geometry = new THREE.BufferGeometry();
+    fabric.geometry.setAttribute("position", new THREE.BufferAttribute(drape.positions, 3));
+    fabric.geometry.setIndex(new THREE.BufferAttribute(drape.indices, 1));
+    fabric.geometry.computeVertexNormals();
+    bows.add(fabric);
+    const add = (curve: THREE.Curve<THREE.Vector3>, segments: number, radius = 0.0022) =>
+      bows.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segments, radius, 6), cord));
+    for (const line of drape.cords) {
+      const points = line.map((p) => new THREE.Vector3(...p)).filter((p, i, all) => i === 0 || p.distanceTo(all[i - 1]) > 1e-5);
       const path = new THREE.CurvePath<THREE.Vector3>();
-      for (let i = 1; i < line.length; i++) path.add(new THREE.LineCurve3(new THREE.Vector3(...line[i - 1]), new THREE.Vector3(...line[i])));
-      bows.add(new THREE.Mesh(new THREE.TubeGeometry(path, 200, 0.0024, 6), cord));
+      for (let i = 1; i < points.length; i++) path.add(new THREE.LineCurve3(points[i - 1], points[i]));
+      add(path, Math.max(64, points.length * 2));
     }
-    for (const { at, out } of ties) {
+    for (const { at, out } of drape.bows) {
       const out3 = new THREE.Vector3(...out);
       const along = new THREE.Vector3(out[2], 0, -out[0]); // level, along the skin
       const up = new THREE.Vector3(0, 1, 0);
-      const knot = new THREE.Vector3(...at).addScaledVector(out3, 0.006);
+      const knot = new THREE.Vector3(...at).addScaledVector(out3, 0.004);
       const point = (a: number, h: number, o = 0) => knot.clone().addScaledVector(along, a).addScaledVector(up, h).addScaledVector(out3, o);
-      const cords = [
-        ...[-1, 1].map((s) => new THREE.CatmullRomCurve3(
-          [point(0, 0), point(s * 0.013, 0.012, 0.002), point(s * 0.028, 0.006, 0.003), point(s * 0.022, -0.008, 0.002), point(0, 0)])),
-        ...[-1, 1].map((s) => new THREE.CatmullRomCurve3(
-          [point(0, 0), point(s * 0.008, -0.025, 0.006), point(s * 0.011, -0.055, 0.009), point(s * 0.017, -0.09 - s * 0.008, 0.01)])),
-      ];
-      for (const curve of cords) bows.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.0026, 6), cord));
+      for (const s of [-1, 1]) {
+        add(new THREE.CatmullRomCurve3([point(0, 0), point(s * 0.013, 0.012, 0.002), point(s * 0.028, 0.006, 0.003), point(s * 0.022, -0.008, 0.002), point(0, 0)]), 24);
+        add(new THREE.CatmullRomCurve3([point(0, 0), point(s * 0.008, -0.025, 0.006), point(s * 0.011, -0.055, 0.009), point(s * 0.017, -0.09 - s * 0.008, 0.01)]), 24);
+      }
       const bead = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 8, 6), cord);
       bead.position.copy(knot);
       bows.add(bead);
@@ -152,8 +176,8 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
       render();
     },
     /** Puts a bra on (with what is worn below it), or takes it off with `null`. */
-    setBra(worn: { cover: Float32Array; below: Float32Array; colour: string; trim?: string; style?: StyleName; ties?: ReturnType<typeof hipTies>; strings?: Point[][] } | null) {
-      tieBows(worn?.ties ?? [], worn?.strings ?? []);
+    setBra(worn: { cover: Float32Array; below: Float32Array; colour: string; trim?: string; style?: StyleName; drape?: Drape | null } | null) {
+      dress(worn?.drape ?? null);
       fine.apply(worn?.below ?? cover, 1, clothes.array as Float32Array);
       wearing.value = worn !== null;
       if (worn) {
