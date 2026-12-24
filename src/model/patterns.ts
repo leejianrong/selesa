@@ -1,0 +1,80 @@
+/**
+ * The bikinis as flat pieces, in centimetres with y downwards. A piece is a few
+ * corners joined by straight or gently curved edges, so that no edge can come out
+ * jagged. These are the designs; putting them on a body comes after.
+ */
+export type Point = [number, number];
+
+export interface Piece {
+  corners: Point[];
+  /** How far each edge, from its corner to the next, bows outwards; 0 is straight. */
+  bow: number[];
+}
+
+export interface Bikini {
+  label: string;
+  top: { pieces: Piece[]; strings: Point[][]; ties: Point[] };
+  front: { pieces: Piece[]; strings: Point[][]; ties: Point[] };
+  back: { pieces: Piece[]; strings: Point[][]; ties: Point[] };
+}
+
+/** A piece and its reflection in the middle line. */
+const pair = ({ corners, bow }: Piece): Piece[] => [
+  { corners, bow },
+  // Reflected, the corners run the other way round, so the edges do too.
+  { corners: corners.map(([x, y]): Point => [-x, y]).reverse(), bow: [...bow.slice(0, -1).reverse(), bow[bow.length - 1]] },
+];
+
+const bottom = {
+  front: {
+    pieces: [{ corners: [[-8.5, 0], [8.5, 0], [3, 16], [-3, 16]], bow: [-0.8, -1.4, 0, -1.4] }] as Piece[],
+    strings: [[[-8.5, 0], [-15, -1.5]], [[8.5, 0], [15, -1.5]]] as Point[][],
+    ties: [[-15, -1.5], [15, -1.5]] as Point[],
+  },
+  back: {
+    pieces: [{ corners: [[-12, 0], [12, 0], [3, 16], [-3, 16]], bow: [-0.8, -0.6, 0, -0.6] }] as Piece[],
+    strings: [[[-12, 0], [-17, -1.5]], [[12, 0], [17, -1.5]]] as Point[][],
+    ties: [[-17, -1.5], [17, -1.5]] as Point[],
+  },
+};
+
+export const BIKINIS: Bikini[] = [
+  {
+    label: "Triangle",
+    top: {
+      // Point up, and a level foot that the string under the bust runs along.
+      pieces: pair({ corners: [[-8, 0], [-1.5, 13], [-14.5, 13]], bow: [0, 0.6, 0] }),
+      strings: [
+        [[-20, 13], [20, 13]],
+        [[-8, 0], [-4, -14]],
+        [[8, 0], [4, -14]],
+      ],
+      ties: [[-4, -14], [4, -14], [-20, 13], [20, 13]],
+    },
+    ...bottom,
+  },
+  {
+    label: "Bandeau",
+    top: {
+      pieces: [{ corners: [[-15, 1], [15, 1], [15, 11], [-15, 11]], bow: [0.6, 0, 0.6, 0] }],
+      strings: [[[-15, 6], [-21, 6]], [[15, 6], [21, 6]]],
+      ties: [[-21, 6], [21, 6]],
+    },
+    ...bottom,
+  },
+];
+
+/** A piece's outline as an SVG path: lines, and one curve for each bowed edge. */
+export function outline({ corners, bow }: Piece): string {
+  const at = ([x, y]: Point) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+  const edges = corners.map((from, i) => {
+    const to = corners[(i + 1) % corners.length];
+    if (!bow[i]) return `L ${at(to)}`;
+    const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+    const length = Math.hypot(dx, dy);
+    // The corners go clockwise on screen, so this side of an edge is outwards.
+    const control: Point = [(from[0] + to[0]) / 2 + (2 * bow[i] * dy) / length, (from[1] + to[1]) / 2 - (2 * bow[i] * dx) / length];
+    return `Q ${at(control)} ${at(to)}`;
+  });
+  return `M ${at(corners[0])} ${edges.join(" ")} Z`;
+}
