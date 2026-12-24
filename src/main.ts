@@ -1,9 +1,9 @@
 import { startAccount } from "./account.ts";
-import type { Point } from "./model/bra.ts";
+import type { Drape } from "./model/drape.ts";
 import { showStartError, startApp } from "./app.ts";
 import { element } from "./dom.ts";
 import { defaultShape, type Shape } from "./model/body.ts";
-import { hipTies, clothingCover } from "./model/clothing.ts";
+import { clothingCover } from "./model/clothing.ts";
 import { NEUTRAL_FORM, type Form } from "./model/breast.ts";
 import { PRESETS } from "./model/presets.ts";
 import { projection, ribcageShape } from "./model/measure.ts";
@@ -106,12 +106,12 @@ async function start() {
   const unclothed = document.querySelector<HTMLInputElement>("#unclothed")!;
   const fitting = document.querySelector<HTMLElement>("#fitting")!;
   const shorts = clothingCover(model, { top: false });
-  let worn: { cover: Float32Array; style: StyleName; ties: ReturnType<typeof hipTies>; strings: Point[][] } | null = null; // the bra on screen
+  let worn: { cover: Float32Array; style: StyleName; drape: Drape | null } | null = null; // the bra on screen
   // A bikini brings its own bottom, so nothing is painted under it.
   const nothing = new Float32Array(shorts.length).fill(-0.01);
   const putOn = () => worn && viewer.setBra({ ...worn, below: (STYLES[worn.style] as Cut).bottom ? nothing : shorts, colour: Object.values(BRA_COLOURS)[braColour], trim: trimColour === null ? undefined : Object.values(BRA_COLOURS)[trimColour] });
-  const wearer = createWearer(data.manifest, data.bin, ({ positions, cover, style, strings }) => {
-    worn = { cover, style, strings, ties: (STYLES[style] as Cut).bottom ? hipTies(model, positions) : [] };
+  const wearer = createWearer(data.manifest, data.bin, ({ positions, cover, style, drape }) => {
+    worn = { cover, style, drape };
     viewer.show(positions);
     putOn();
     fitting.hidden = true;

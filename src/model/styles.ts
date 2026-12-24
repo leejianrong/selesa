@@ -44,13 +44,7 @@ export interface Cut {
   gore: number;
   /** How far the cups reach towards the armpit, in a; null goes all round the body. */
   side: number | null;
-  /** Triangle cups: a point above each nipple, a foot this wide either way in a. */
-  triangle?: number;
-  /** One straight top edge across both cups, dropping behind to this far above the band's line. */
-  straight?: number;
-  /** Nothing over the shoulders. */
-  strapless?: boolean;
-  /** Comes with tie-side string briefs, worn instead of the shorts. */
+  /** A bikini: its pieces (patterns.ts) are laid over the body, and replace the shorts. */
   bottom?: boolean;
 }
 
@@ -106,7 +100,7 @@ export const STYLES = {
     band: { below: 0.003, above: 0.0028 },
     strap: { half: 0.0028, out: 0, from: 0.03, to: 0.14, neck: 0.05 },
     neckline: { height: 0.9, clear: 0.068, slope: 0, inner: 0, outer: 0 },
-    gore: -1, side: 0.9, triangle: 0.84, bottom: true,
+    gore: -1, side: 0.9, bottom: true,
   },
   /** A strapless band of fabric that presses a little. */
   bandeau: {
@@ -115,7 +109,7 @@ export const STYLES = {
     band: { below: 0.008, above: 0.006 },
     strap: { half: 0.0028, out: 0, from: 0.06, to: 0.105 },
     neckline: { height: 0.55, clear: 0.052, slope: 0, inner: 0, outer: 0 },
-    gore: -1, side: null, straight: 0.075, strapless: true, bottom: true,
+    gore: -1, side: null, bottom: true,
   },
 } satisfies Record<string, Style>;
 

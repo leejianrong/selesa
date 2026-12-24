@@ -357,15 +357,15 @@ it does not; other bodies are left as they are. No style crosses except on 44J
 Narrow (soft cup and sports), which also does without a bra. Those large sizes take
 up to about a second longer to fit.
 
-C2 built (2026-12-24): a triangle and a bandeau bikini are two more entries in
-`src/model/styles.ts`. Their briefs are part of the same garment, so colour,
-artwork, links and saved bodies work as for a bra, and the painted shorts come
-off. The briefs tie at the hips, and strings and edges can be a second colour
-(`trim` in links). A halter's strings and the bows are not painted on the skin but
-drawn as cords, so that they run straight.
-`make bra-check` over 594 bodies: no nipple bare in either; volume against no bra
-0.85 to 1.04; both cross slightly on 42J and 44J Narrow. `make bra` draws them to `docs/img/bikini-sheet*.png`. The owner's references
-and what they differ in are in [bikini-notes.md](bikini-notes.md).
+C2 built (2026-12-24): a triangle and a bandeau bikini. Each is a few flat
+pieces with straight or gently curved edges (`src/model/patterns.ts`,
+`node scripts/draw_bikinis.ts`), approved by the owner before going on a body.
+`src/model/drape.ts` lays each piece over the body as fabric of its own, rather
+than painting it on the skin, which left jagged edges. Briefs tie at the hips,
+strings and edges can be a second colour (`trim` in links), and artwork, links and
+saved bodies work as for a bra. `make bra` draws them to
+`docs/img/bikini-sheet*.png`. The owner's references are in
+[bikini-notes.md](bikini-notes.md).
 
 ## B: Body realism
 
