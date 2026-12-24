@@ -12,7 +12,7 @@ const smooth = (from: number, to: number, x: number) => {
 };
 
 /** Averages each listed vertex's values with its neighbours', `weight` of the way. */
-function relax(model: BodyModel, data: Float32Array, weights: Map<number, number>, rounds: number): void {
+export function relax(model: BodyModel, data: Float32Array, weights: Map<number, number>, rounds: number): void {
   const vertices = Int32Array.from(weights.keys());
   const weight = Float64Array.from(weights.values());
   const rings = [...weights.keys()].map((v) => Int32Array.from(model.neighbours.get(v)!, (n) => n * 3));

@@ -1,4 +1,9 @@
-/** Renders bodies without and with the bra, clothed, to docs/img/bra-sheet.png. */
+/**
+ * Renders each body without a bra and in every style, clothed, to
+ * docs/img/bra-sheet-front.png, bra-sheet.png (three-quarter) and
+ * bra-sheet-side.png. `node scripts/render_bra.ts out 34B 38G` writes elsewhere
+ * (out-front.png and so on) and only those bodies.
+ */
 import { loadModel } from "../src/model/load-node.ts";
 import { defaultShape } from "../src/model/body.ts";
 import { braCover } from "../src/model/bra.ts";
@@ -7,6 +12,7 @@ import { ribcageShape } from "../src/model/measure.ts";
 import { PRESETS } from "../src/model/presets.ts";
 import { sizeToCm } from "../src/model/sizes.ts";
 import { wear } from "../src/model/softbody.ts";
+import { STYLE_NAMES, STYLES } from "../src/model/styles.ts";
 import { solve } from "../src/model/solver.ts";
 import { openApp } from "./serve.ts";
 
@@ -19,33 +25,49 @@ const bodies = [
   ["34D Shallow", 34, "D", PRESETS.Shallow] as const,
 ];
 
+// Seen from the side the arms hide the breasts, so that view leaves the body to the torso.
+const torso = new Set(model.torsoVertices);
+const armless = (positions: number[]) => positions.map((value, i) => (torso.has(Math.floor(i / 3)) ? value : NaN));
+const [out = "docs/img/bra-sheet", ...only] = process.argv.slice(2);
+const views = [["-front", 0], ["", Math.PI / 4.5], ["-side", Math.PI / 2]] as const;
 const { page, errors, close } = await openApp({ width: 900, height: 900 });
 await page.addStyleTag({ content: "form { opacity: 0 }" });
 await page.waitForTimeout(800); // the app's own first body
-const cells: string[] = [];
+const sheets = views.map(() => [] as string[]);
 for (const [label, band, cup, form] of bodies) {
+  if (only.length && !only.includes(label)) continue;
   const base = defaultShape();
   Object.assign(base.form, form);
   const { shape, positions } = solve(model, sizeToCm(band, cup), undefined, base);
-  const worn = wear(model, positions, model.blend(ribcageShape(shape)));
-  const cover = Array.from(braCover(model, worn.positions, worn.cups));
-  for (const angle of [0, Math.PI / 4.5]) {
-    for (const [body, bra, state] of [[positions, null, "without"], [worn.positions, cover, "with the bra"]] as const) {
-      await page.evaluate(([p, a, bra, below]) => {
+  const flat = model.blend(ribcageShape(shape));
+  const fitted = STYLE_NAMES.map((name) => {
+    const worn = wear(model, positions, flat, STYLES[name]);
+    const cover = Array.from(braCover(model, worn.positions, worn.cups, STYLES[name]));
+    return [STYLES[name].label, Array.from(worn.positions), cover, name] as const;
+  });
+  const states = [["No bra", Array.from(positions), null, null] as const, ...fitted];
+  for (const [i, [, angle]] of views.entries()) {
+    for (const [state, body, bra, style] of states) {
+      await page.evaluate(([p, a, bra, below, style]) => {
         const app = (window as any).selesa;
         app.show(new Float32Array(p));
-        app.setBra(bra && { cover: new Float32Array(bra), below: new Float32Array(below), colour: "#5d4a86" });
-        app.view(a, 0.1, 1.9);
-      }, [Array.from(body), angle, bra, shorts] as const);
+        app.setBra(bra && { cover: new Float32Array(bra), below: new Float32Array(below), colour: "#5d4a86", style });
+        app.view(a, 0.41, 1.95);
+      }, [angle === Math.PI / 2 ? armless(body) : body, angle, bra, shorts, style] as const);
       await page.waitForTimeout(150);
-      const png = (await page.screenshot({ clip: { x: 250, y: 0, width: 400, height: 400 } })).toString("base64");
-      cells.push(`<figure><img src="data:image/png;base64,${png}"><figcaption>${label}, ${state}</figcaption></figure>`);
+      const png = (await page.screenshot({ clip: { x: 250, y: 250, width: 400, height: 400 } })).toString("base64");
+      sheets[i].push(`<figure><img src="data:image/png;base64,${png}"><figcaption>${label}, ${state}</figcaption></figure>`);
     }
   }
 }
-await page.setViewportSize({ width: 1200, height: 100 });
-await page.setContent(`<style>body{margin:0;display:grid;grid-template-columns:repeat(4,300px);font:14px sans-serif}
-  figure{margin:0;position:relative}img{width:100%;display:block}figcaption{position:absolute;left:8px;top:6px}</style>${cells.join("")}`);
-await page.screenshot({ path: "docs/img/bra-sheet.png", fullPage: true });
-if (errors.length) throw new Error(errors.join("\n"));
+const columns = STYLE_NAMES.length + 1;
+await page.setViewportSize({ width: 300 * columns, height: 100 });
+for (const [i, [suffix]] of views.entries()) {
+  await page.setContent(`<style>body{margin:0;display:grid;grid-template-columns:repeat(${columns},300px);font:14px sans-serif}
+    figure{margin:0;position:relative}img{width:100%;display:block}figcaption{position:absolute;left:8px;top:6px}</style>${sheets[i].join("")}`);
+  await page.screenshot({ path: `${out}${suffix}.png`, fullPage: true });
+}
+// Hiding the arms leaves three.js no bounding sphere, which it reports and does not need.
+const failed = errors.filter((e) => !e.includes("Computed radius is NaN"));
+if (failed.length) throw new Error(failed.join("\n"));
 await close();

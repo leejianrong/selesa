@@ -60,3 +60,18 @@ export function breastVolume(model: BodyModel, positions: Float32Array, flat: Fl
   const [left, right] = sideVolumes(model, positions, flat);
   return (left + right) / 2;
 }
+
+/** Where a side's nipple is now: the left one is a landmark, the right its mirror. */
+export function nippleOf(model: BodyModel, positions: Float32Array, side: 1 | -1): [number, number, number] {
+  const { base, torsoVertices, manifest } = model;
+  const n = manifest.landmarks.nipple * 3;
+  let found = manifest.landmarks.nipple;
+  if (side < 0) {
+    let best = Infinity;
+    for (const v of torsoVertices) {
+      const d = Math.hypot(base[v * 3] + base[n], base[v * 3 + 1] - base[n + 1], base[v * 3 + 2] - base[n + 2]);
+      if (d < best) [best, found] = [d, v];
+    }
+  }
+  return [positions[found * 3], positions[found * 3 + 1], positions[found * 3 + 2]];
+}

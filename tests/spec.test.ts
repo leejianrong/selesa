@@ -1,14 +1,19 @@
 import { expect, test } from "vitest";
 import { sizeToCm } from "../src/model/sizes.ts";
-import { decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, SLIDERS } from "../src/model/spec.ts";
+import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, SLIDERS } from "../src/model/spec.ts";
 
 test("a body survives the trip through a link", () => {
-  const spec = { ...defaultSpec(), ...sizeToCm(38, "F", "US"), system: "US" as const, unit: "in" as const, tone: 5, bra: 3 };
+  const spec = { ...defaultSpec(), ...sizeToCm(38, "F", "US"), system: "US" as const, unit: "in" as const, tone: 5, bra: 3, braStyle: "plunge" as const };
   for (const name of SLIDER_NAMES) spec.sliders[name] = SLIDERS[name][1];
   expect(decodeSpec(`#${encodeSpec(spec)}`)).toEqual(spec);
   expect(decodeSpec(encodeSpec(defaultSpec()))).toEqual(defaultSpec());
   expect(decodeSpec("v=1&bra=99")).toMatchObject({ bra: 4 });
   expect(decodeSpec("v=1&bra=none")).toMatchObject({ bra: null });
+  // A link from before there were styles is a soft cup, as is a style we lack.
+  expect(encodeSpec(decodeSpec("v=1&bra=1") as BodySpec)).not.toContain("style");
+  expect(decodeSpec("v=1&bra=1")).toMatchObject({ bra: 1, braStyle: "soft" });
+  expect(decodeSpec("v=1&bra=1&style=corset")).toMatchObject({ braStyle: "soft" });
+  expect(decodeSpec("v=1&bra=1&style=sports")).toMatchObject({ braStyle: "sports" });
 });
 
 test("a link cannot undress the body or go outside what the model allows", () => {

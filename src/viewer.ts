@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { BAND, FIELDS, STRAP } from "./model/bra.ts";
+import { FIELDS } from "./model/bra.ts";
+import { DEFAULT_STYLE, STYLES, type StyleName } from "./model/styles.ts";
 import { subdivider } from "./model/subdivide.ts";
 
 export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, cover: Float32Array, base: Float32Array, nipple: number) {
@@ -44,9 +45,15 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   const material = new THREE.MeshStandardMaterial({ color: 0xc99a80, roughness: 0.85 });
   const clothed = { value: true };
   const braColour = { value: new THREE.Color() };
+  // The style's band (below, above) and the half width of its straps.
+  const soft = STYLES[DEFAULT_STYLE];
+  const band = { value: new THREE.Vector2(soft.band.below, soft.band.above) };
+  const strap = { value: soft.strap.half };
   // The same sum as `insideBra`, per pixel.
-  const inside = `float insideBra(vec4 d) {
-    return max(d.x, max(min(d.y + ${BAND.below}, ${BAND.above} - d.y), min(${STRAP} - abs(d.z), d.w)));
+  const inside = `uniform vec2 band;
+  uniform float strap;
+  float insideBra(vec4 d) {
+    return max(d.x, max(min(d.y + band.x, band.y - d.y), min(strap - abs(d.z), d.w)));
   }\n`;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.clothed = clothed;
@@ -54,6 +61,8 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
     shader.uniforms.cloth = { value: token("garment") };
     shader.uniforms.braColour = braColour;
     shader.uniforms.middle = middle;
+    shader.uniforms.band = band;
+    shader.uniforms.strap = strap;
     Object.assign(shader.uniforms, art);
     shader.vertexShader = "uniform bool clothed;\nuniform bool wearing;\nattribute float cover;\nattribute vec4 bra;\nattribute vec3 place;\nvarying float vCover;\nvarying vec4 vBra;\nvarying vec3 vPlace;\n" + inside +
       shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -109,12 +118,15 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
       render();
     },
     /** Puts a bra on (with what is worn below it), or takes it off with `null`. */
-    setBra(worn: { cover: Float32Array; below: Float32Array; colour: string } | null) {
+    setBra(worn: { cover: Float32Array; below: Float32Array; colour: string; style?: StyleName } | null) {
       fine.apply(worn?.below ?? cover, 1, clothes.array as Float32Array);
       wearing.value = worn !== null;
       if (worn) {
         fine.apply(worn.cover, FIELDS, bra.array as Float32Array);
         braColour.value.set(worn.colour);
+        const cut = STYLES[worn.style ?? DEFAULT_STYLE];
+        band.value.set(cut.band.below, cut.band.above);
+        strap.value = cut.strap.half;
         bra.needsUpdate = true;
       }
       clothes.needsUpdate = true;

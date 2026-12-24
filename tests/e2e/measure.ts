@@ -111,6 +111,17 @@ await page.click("[aria-label='Red']");
 assert.ok(!(await picture()).equals(plum));
 await page.click("#share");
 assert.match(await page.inputValue("#link input"), /bra=3/);
+assert.doesNotMatch(await page.inputValue("#link input"), /style=/);
+// Each style changes the body again, and travels in the link.
+for (const style of ["plunge", "balconette", "sports"]) {
+  const last = await picture();
+  await page.selectOption("[name=braStyle]", style);
+  await page.waitForSelector(`#result[data-worn=${style}]`, { timeout: 60_000 });
+  assert.ok(!(await picture()).equals(last));
+}
+assert.equal((await read()).volume, braless.volume);
+await page.click("#share");
+assert.match(await page.inputValue("#link input"), /style=sports/);
 const braLink = await page.inputValue("#link input");
 // Unclothed is the body alone, and taking the bra off leaves no trace of it.
 page.once("dialog", (dialog) => dialog.accept());
@@ -146,6 +157,12 @@ await visitor.goto(braLink);
 await visitor.waitForSelector("#result[data-worn]", { timeout: 60_000 });
 assert.equal(await visitor.isChecked("[name=bra]"), true);
 assert.equal(await visitor.getAttribute("[aria-label='Red']", "aria-pressed"), "true");
+assert.equal(await visitor.inputValue("[name=braStyle]"), "sports");
+await visitor.waitForSelector("#result[data-worn=sports]", { timeout: 60_000 });
+// A link made before there were styles still gives the soft cup.
+await visitor.goto(braLink.replace("&style=sports", ""));
+await visitor.waitForSelector("#result[data-worn=soft]", { timeout: 60_000 });
+assert.equal(await visitor.inputValue("[name=braStyle]"), "soft");
 await visitor.goto(link.replace("v=1", "v=9"));
 await visitor.waitForFunction(() => document.querySelector("#result")!.textContent!.includes("different version"));
 await other.close();

@@ -5,7 +5,9 @@
  * The values are chosen to look plausible; nothing here was measured.
  */
 import type { BodyModel } from "./body.ts";
-import { sideVolumes } from "./measure.ts";
+import { relax } from "./breast.ts";
+import { nippleOf, sideVolumes } from "./measure.ts";
+import { DEFAULT_STYLE, MOST_PUSH, STYLES, type Style } from "./styles.ts";
 
 export interface Material {
   /** Shear stiffness of the tissue, Pa. */
@@ -23,10 +25,8 @@ export const TISSUE: Material = { shear: 900, bulk: 250000, density: 950, skin: 
 const LAYERS = 3;
 /** Shallower than this and a point belongs to the chest, which does not move. */
 const EDGE = 0.004;
-/** How much of the hang the cup takes back. */
-const LIFT = 0.45;
-/** A cup's depth is at most this many times its half width. */
-const DEEPEST = 1.15;
+/** How far round a nipple an eased cup leaves the skin's own shape alone, metres. */
+const CARRIED = 0.035;
 
 export interface SoftBody {
   count: number;
@@ -108,6 +108,8 @@ export interface Cup {
   /** Above this height the breast is bare of the cup. */
   neckline: number;
   particles: number[];
+  /** 1 or -1 when the cup stops at the midline, on that side of it; 0 otherwise. */
+  wall: number;
 }
 
 interface Rest { inverse: Float64Array; volume: Float64Array; lengths: Float64Array; weight: Float64Array }
@@ -237,6 +239,8 @@ function hold(x: Float64Array, weight: Float64Array, cup: Cup, closed: number): 
   const [a, b, c] = cup.radii;
   for (const p of cup.particles) {
     if (weight[p] === 0) continue;
+    // Cups pushed together must not send one breast into the other.
+    if (cup.wall && x[p * 3] * cup.wall < 0.002) x[p * 3] = cup.wall * 0.002;
     const dx = x[p * 3] - cx, y = x[p * 3 + 1] - cy, dz = x[p * 3 + 2] - cz;
     const along = dx * nx + dz * nz, across = dx * nz - dz * nx;
     if (along <= 0 || x[p * 3 + 1] > cup.neckline) continue;
@@ -262,19 +266,42 @@ export function unload(body: SoftBody, material: Material, rounds = 1, steps = 1
   return rest;
 }
 
-/** The body with the soft cup on: the same mesh with the breasts held, and the cups. */
-export function wear(model: BodyModel, positions: Float32Array, flat: Float32Array): { positions: Float32Array; cups: [Cup, Cup] } {
+/** The body with a bra on: the same mesh with the breasts held, and the cups. */
+export function wear(model: BodyModel, positions: Float32Array, flat: Float32Array, style: Style = STYLES[DEFAULT_STYLE]): { positions: Float32Array; cups: [Cup, Cup] } {
   const body = softBody(model, positions, flat);
   const volumes = sideVolumes(model, positions, flat);
-  const cups = ([1, -1] as const).map((side) => softCup(model, body, side, volumes[side > 0 ? 0 : 1] / 1e6)) as [Cup, Cup];
+  const cups = ([1, -1] as const).map((side) => fitCup(model, body, side, volumes[side > 0 ? 0 : 1] / 1e6, style)) as [Cup, Cup];
   // Nothing to solve on a chest with nothing to hold.
   if (cups.every((cup) => cup.particles.length === 0)) return { positions: positions.slice(), cups };
   const x = settle(body, unload(body, TISSUE), TISSUE, { from: body.shape, cups: cups.filter((cup) => cup.particles.length), steps: 200 });
-  return { positions: withSkin(body, positions, x), cups };
+  const worn = withSkin(body, positions, x);
+  return { positions: style.ease ? eased(model, body, positions, worn, style.ease) : worn, cups };
 }
 
-/** An everyday soft cup for one side (1 is the wearer's left), in the body's own size. */
-export function softCup(model: BodyModel, body: SoftBody, side: 1 | -1, volume: number): Cup {
+/**
+ * Evens out the movement from `before` to `after` over the breast, not the shape
+ * itself. The mesh is fine and uneven around the nipple, and a cup that presses
+ * hard leaves it standing proud.
+ */
+function eased(model: BodyModel, body: SoftBody, before: Float32Array, after: Float32Array, rounds: number): Float32Array {
+  const moved = after.map((value, k) => value - before[k]);
+  const weights = new Map([...body.skin].filter(([, p]) => body.free[p]).map(([v]) => [v, 0.5]));
+  relax(model, moved, weights, rounds);
+  // The mesh is folded and bunched at the nipple, and a cup that lifts it can open
+  // that out into a point. So that patch only rides along with the skin around it.
+  const patch = new Map<number, number>();
+  for (const side of [1, -1] as const) {
+    const [nx, ny, nz] = nippleOf(model, before, side);
+    for (const v of weights.keys()) {
+      if (Math.hypot(before[v * 3] - nx, before[v * 3 + 1] - ny, before[v * 3 + 2] - nz) < CARRIED) patch.set(v, 1);
+    }
+  }
+  relax(model, moved, patch, 300);
+  return before.map((value, k) => value + moved[k]);
+}
+
+/** A style's cup for one side (1 is the wearer's left), in the body's own size. */
+export function fitCup(model: BodyModel, body: SoftBody, side: 1 | -1, volume: number, style: Style): Cup {
   const mine = [...body.skin].filter(([v]) => Math.sign(body.shape[body.skin.get(v)! * 3]) === side);
   const at = (p: number, d: number) => body.shape[p * 3 + d];
   // The footprint on the chest where the breast has some depth.
@@ -289,7 +316,7 @@ export function softCup(model: BodyModel, body: SoftBody, side: 1 | -1, volume: 
   const flatNipple = body.chest.get(model.manifest.landmarks.nipple)!;
   const cx = mid(xs);
   // Part of the way from where the nipple hangs to where it sits on a flat chest.
-  const cy = at(nipple, 1) + LIFT * (at(flatNipple, 1) - at(nipple, 1));
+  const cy = at(nipple, 1) + style.lift * (at(flatNipple, 1) - at(nipple, 1));
   // The chest under the middle of the cup, and the way it faces.
   const near = chest.filter((p) => Math.abs(at(p, 1) - cy) < 0.035);
   const meanX = near.reduce((s, p) => s + at(p, 0), 0) / near.length;
@@ -303,16 +330,17 @@ export function softCup(model: BodyModel, body: SoftBody, side: 1 | -1, volume: 
   const long = Math.hypot(slope, 1);
   // Half an ellipsoid that holds the breast, with a little room for what lies behind
   // it. A large breast gets a wider cup, not an ever deeper one.
-  const room = volume * 1.3;
-  const a = Math.max(half * 1.02, Math.cbrt(room / ((2 / 3) * Math.PI * 0.95 * DEEPEST)));
-  const b = a * 0.95;
+  const room = volume * style.room;
+  const a = Math.max(half * style.wide, Math.cbrt(room / ((2 / 3) * Math.PI * style.tall * style.deepest)));
+  const b = a * style.tall;
   const c = room / ((2 / 3) * Math.PI * a * b);
   return {
-    centre: [cx, cy, meanZ + slope * (cx - meanX)],
+    centre: [cx - side * Math.min(MOST_PUSH, style.push * a), cy + style.raise * b, meanZ + slope * (cx - meanX)],
     out: [-slope / long, 1 / long],
     radii: [a, b, c],
-    neckline: cy + 0.45 * b,
+    neckline: cy + style.raise * b + style.top * b,
     particles: mine.map(([, p]) => p),
+    wall: style.apart ? side : 0,
   };
 }
 
@@ -325,6 +353,7 @@ function flatCup(model: BodyModel, side: 1 | -1): Cup {
     radii: [0.055, 0.05, 0.02],
     neckline: base[n + 1] + 0.02,
     particles: [],
+    wall: 0,
   };
 }
 
