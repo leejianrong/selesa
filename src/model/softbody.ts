@@ -281,7 +281,7 @@ export function wear(model: BodyModel, positions: Float32Array, flat: Float32Arr
   const x = settle(body, unload(body, TISSUE), TISSUE, { from: body.shape, cups: cups.filter((cup) => cup.particles.length), steps: 200 });
   const worn = withSkin(body, positions, x);
   const shaped = style.ease ? eased(model, body, positions, worn, style.ease) : worn;
-  return { positions: style.uncross ? uncrossed(model, body, positions, shaped) : shaped, cups };
+  return { positions: uncrossed(model, body, positions, shaped), cups };
 }
 
 /**
@@ -307,7 +307,7 @@ function eased(model: BodyModel, body: SoftBody, before: Float32Array, after: Fl
 }
 
 /**
- * A large breast lifted by a cup can fold through itself. Where it does, the
+ * A large breast lifted or pressed by a cup can fold through itself. Where it does, the
  * cup's movement is evened out a little at a time until it no longer does, and
  * the breasts are kept to their own sides. A body that does not cross is returned
  * untouched.
