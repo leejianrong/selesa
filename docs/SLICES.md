@@ -346,9 +346,16 @@ data plus its own checks.
 **C1 built (2026-12-24), awaiting the owner's review.** A style is an entry in
 `src/model/styles.ts` and its check in `tests/bra.test.ts`; `make bra` renders them
 side by side and `make bra-check` runs every size. The soft cup is unchanged. Known
-limits: sports flattens large breasts only modestly and gives up to about 15% of
-volume on the biggest sizes; small sizes differ more in cut than in shape; a faint
-soft peak can show at the nipple, as it does without a bra.
+limits: sports flattens large breasts only modestly; small sizes differ more in
+cut than in shape; a faint soft peak can show at the nipple, as it does without a
+bra.
+
+`make bra-check` over 594 bodies (every size, and each preset on five cups of
+every band): no nipple bare in any style. Volume against no bra: soft cup 0.88 to
+1.06, balconette 0.89 to 1.08, plunge 0.82 to 1.08, sports 0.73 to 1.04. The two
+breasts cross each other or themselves, mostly on small bands with large cups, in
+98 bodies in the soft cup, 75 in sports, 47 in plunge and 6 in balconette
+(2 without a bra).
 
 ## B: Body realism
 
