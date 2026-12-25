@@ -8,7 +8,7 @@ import { girthAt } from "../src/model/girth.ts";
 import { loadModel } from "../src/model/load-node.ts";
 import { breastVolume, projection, ribcageShape } from "../src/model/measure.ts";
 import { PRESETS } from "../src/model/presets.ts";
-import { parseSize, sizeLabel, sizeToCm, clampCm, volumeFor, UNDERBUST_CM, BANDS, UK_CUPS } from "../src/model/sizes.ts";
+import { BANDS, buildFor, clampCm, parseSize, sizeLabel, sizeToCm, UK_CUPS, UNDERBUST_CM, volumeFor } from "../src/model/sizes.ts";
 import { EXTENDED, solve } from "../src/model/solver.ts";
 
 test("girth of a cylinder is its circumference", () => {
@@ -144,6 +144,19 @@ test("left and right can differ in size and sag", () => {
   const heights = [uneven[nipple + 1], uneven[mirror * 3 + 1]].sort((a, b) => a - b);
   expect(heights[1] - heights[0]).toBeGreaterThan(0.02);
 });
+
+test("the build follows the size, and every size is still reached", () => {
+  const model = loadModel();
+  expect(buildFor(sizeToCm(34, "C"))).toBeCloseTo(0.5);
+  expect(buildFor(sizeToCm(34, "AA"))).toBeLessThan(buildFor(sizeToCm(34, "B")));
+  expect(buildFor(sizeToCm(34, "DD"))).toBeGreaterThan(0.65);
+  for (const band of BANDS) {
+    for (const cup of ["AA", "C", "DD", "J"]) {
+      const want = sizeToCm(band, cup);
+      expect(solve(model, want, EXTENDED, { ...defaultShape(), weight: buildFor(want) }).reached).toBe(true);
+    }
+  }
+}, 60_000);
 
 test("height, build and age change the body while the size holds", () => {
   const model = loadModel();

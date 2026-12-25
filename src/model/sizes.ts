@@ -52,6 +52,18 @@ export function volumeFor({ underbust, bust }: { underbust: number; bust: number
   return s > 0 ? 230 + 100 * s + 5 * s * s : Math.max(80, 230 + 60 * s);
 }
 
+/**
+ * The build that goes with a size, on the model's scale of 0 to 1 (0.5 average):
+ * slighter under a small cup, fuller from DD up, a tenth for each cup from a C.
+ * It moves with the measurements themselves, so there is no jump between letters,
+ * and it holds only until the person sets the build. The steps are large because
+ * the ribcage search, holding the underbust, takes back about half of them.
+ */
+export function buildFor({ underbust, bust }: { underbust: number; bust: number }): number {
+  const fromC = (bust - underbust - A_CUP_CM) / INCH - 2;
+  return Math.min(1, Math.max(0.2, 0.5 + 0.1 * fromC));
+}
+
 export const CM_PER_INCH = INCH;
 
 /** Keeps a measurement inside what the model covers, and says if it had to. */

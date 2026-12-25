@@ -12,7 +12,7 @@ import { drape } from "../src/model/drape.ts";
 import { clothingCover } from "../src/model/clothing.ts";
 import { ribcageShape } from "../src/model/measure.ts";
 import { PRESETS } from "../src/model/presets.ts";
-import { sizeToCm } from "../src/model/sizes.ts";
+import { buildFor, sizeToCm } from "../src/model/sizes.ts";
 import { wear } from "../src/model/softbody.ts";
 import { type Cut, STYLE_NAMES, STYLES } from "../src/model/styles.ts";
 import { solve } from "../src/model/solver.ts";
@@ -45,6 +45,7 @@ for (const [label, band, cup, form] of bodies) {
   if (only.length && !only.includes(label)) continue;
   const base = defaultShape();
   Object.assign(base.form, form);
+  base.weight = buildFor(sizeToCm(band, cup));
   const { shape, positions } = solve(model, sizeToCm(band, cup), undefined, base);
   const flat = model.blend(ribcageShape(shape));
   const fitted = names.map((name) => {

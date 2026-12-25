@@ -7,9 +7,9 @@ import { clothingCover } from "./model/clothing.ts";
 import { NEUTRAL_FORM, type Form } from "./model/breast.ts";
 import { PRESETS } from "./model/presets.ts";
 import { projection, ribcageShape } from "./model/measure.ts";
-import { BANDS, BUST_CM, clampCm, CM_PER_INCH, sizeLabel, sizeToCm, type System, UK_CUPS, UNDERBUST_CM, US_CUPS } from "./model/sizes.ts";
+import { BANDS, buildFor, BUST_CM, clampCm, CM_PER_INCH, sizeLabel, sizeToCm, type System, UK_CUPS, UNDERBUST_CM, US_CUPS } from "./model/sizes.ts";
 import { EXTENDED, solve } from "./model/solver.ts";
-import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, type Slider } from "./model/spec.ts";
+import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, SLIDERS, type Slider } from "./model/spec.ts";
 import { type Cut, DEFAULT_STYLE, STYLE_NAMES, type StyleName, STYLES } from "./model/styles.ts";
 import { createWearer } from "./wearer.ts";
 
@@ -56,6 +56,8 @@ const bust = field("bust");
 let want = sizeToCm(34, "C");
 let note = "";
 
+let autoBuild = true; // the build follows the size until its slider is moved
+
 const perCm = () => (unit.value === "in" ? 1 / CM_PER_INCH : 1);
 
 function showFields() {
@@ -73,7 +75,7 @@ function listCups() {
 
 function shape(): Shape {
   const base = defaultShape();
-  base.weight = Number(field("build").value);
+  base.weight = autoBuild ? buildFor(want) : Number(field("build").value);
   base.height = Number(field("height").value);
   base.age = Number(field("age").value);
   for (const key of Object.keys(NEUTRAL_FORM) as (keyof Form)[]) base.form[key] = Number(field(key).value);
@@ -94,7 +96,8 @@ function currentSpec(): BodySpec {
     bra: field("bra").checked ? braColour : null,
     trim: trimColour,
     braStyle: field<HTMLSelectElement>("braStyle").value as StyleName,
-    sliders: Object.fromEntries(SLIDER_NAMES.map((name) => [name, Number(field(name).value)])) as Record<Slider, number>,
+    autoBuild,
+    sliders: Object.fromEntries(SLIDER_NAMES.map((name) => [name, name === "build" && autoBuild ? SLIDERS.build[2] : Number(field(name).value)])) as Record<Slider, number>,
   };
 }
 
@@ -126,6 +129,8 @@ async function start() {
 
   const update = () => {
     const began = performance.now();
+    if (autoBuild) field("build").value = String(buildFor(want));
+    document.querySelector<HTMLElement>("#build-auto")!.hidden = !autoBuild;
     const solved = solve(model, want, EXTENDED, shape());
     const { girths, positions } = solved;
     const out = projection(model, positions, model.blend(ribcageShape(solved.shape)));
@@ -228,11 +233,13 @@ async function start() {
   for (const slider of shapeSliders()) {
     slider.addEventListener("input", () => {
       preset.value = ""; // the shape is no longer the named one
+      if (slider.name === "build") autoBuild = false;
       soon();
     });
   }
   document.querySelector("#reset")!.addEventListener("click", () => {
     for (const slider of shapeSliders()) slider.value = slider.defaultValue;
+    autoBuild = true;
     preset.value = "";
     update();
   });
@@ -314,6 +321,7 @@ async function start() {
     unit.value = spec.unit;
     listCups();
     for (const name of SLIDER_NAMES) field(name).value = String(spec.sliders[name]);
+    autoBuild = spec.autoBuild;
     chooseTone(spec.tone);
     wearing(spec.bra !== null);
     chooseColour(spec.bra ?? 0);

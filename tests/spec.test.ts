@@ -3,7 +3,7 @@ import { sizeToCm } from "../src/model/sizes.ts";
 import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, SLIDERS } from "../src/model/spec.ts";
 
 test("a body survives the trip through a link", () => {
-  const spec = { ...defaultSpec(), ...sizeToCm(38, "F", "US"), system: "US" as const, unit: "in" as const, tone: 5, bra: 3, braStyle: "plunge" as const, trim: 1 };
+  const spec = { ...defaultSpec(), ...sizeToCm(38, "F", "US"), system: "US" as const, unit: "in" as const, tone: 5, bra: 3, braStyle: "plunge" as const, trim: 1, autoBuild: false };
   for (const name of SLIDER_NAMES) spec.sliders[name] = SLIDERS[name][1];
   expect(decodeSpec(`#${encodeSpec(spec)}`)).toEqual(spec);
   expect(decodeSpec(encodeSpec(defaultSpec()))).toEqual(defaultSpec());
@@ -27,6 +27,18 @@ test("a link cannot undress the body or go outside what the model allows", () =>
   expect(spec.bust).toBe(defaultSpec().bust);
   expect(spec.tone).toBe(5);
   expect(Object.keys(spec)).toEqual(Object.keys(defaultSpec()));
+});
+
+test("a build that follows the size says so, and older links keep the average", () => {
+  expect(defaultSpec().autoBuild).toBe(true);
+  expect(encodeSpec(defaultSpec())).toContain("build=auto");
+  // Before builds followed the size, a link left the average build out.
+  expect(decodeSpec("v=1&underbust=75&bust=100")).toMatchObject({ autoBuild: false, sliders: { build: 0.5 } });
+  expect(decodeSpec("v=1&build=0.8")).toMatchObject({ autoBuild: false, sliders: { build: 0.8 } });
+  // One set by hand to the average stays there.
+  const set = { ...defaultSpec(), autoBuild: false };
+  expect(encodeSpec(set)).not.toContain("build");
+  expect(decodeSpec(encodeSpec(set))).toEqual(set);
 });
 
 test("a link from another version is not guessed at", () => {

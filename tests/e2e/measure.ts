@@ -61,6 +61,13 @@ await page.click("text=Show");
 assert.match((await read()).text, /Adjusted to the nearest/);
 await page.selectOption("[name=unit]", "cm");
 
+// The build follows the size until its slider is moved.
+await page.selectOption("[name=band]", "34");
+await page.selectOption("[name=cup]", "AA");
+const slight = await page.inputValue("[name=build]");
+await page.selectOption("[name=cup]", "G");
+assert.ok(Number(await page.inputValue("[name=build]")) > Number(slight));
+
 // Height and build change the body while the size holds.
 await page.selectOption("[name=cup]", "DD");
 await page.selectOption("[name=band]", "34");
@@ -87,6 +94,7 @@ await slide("rightCups", "1");
 assert.match((await read()).text, /Volume\s+left \d+ ml, right \d+ ml/);
 await page.click("#reset");
 assert.equal(await page.inputValue("[name=height]"), "0.5");
+assert.equal(await page.isVisible("#build-auto"), true);
 await page.click("[aria-label='Skin tone 5']");
 await page.selectOption("[name=view]", "full");
 await page.selectOption("[name=view]", "torso");
