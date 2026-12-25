@@ -41,6 +41,15 @@ test("a build that follows the size says so, and older links keep the average", 
   expect(decodeSpec(encodeSpec(set))).toEqual(set);
 });
 
+test("the frame is saved in a link, and a link without it is neutral", () => {
+  const spec = defaultSpec();
+  Object.assign(spec.sliders, { ribWidth: 0.4, ribDepth: -0.6, shoulders: 1, slope: -0.3 });
+  expect((decodeSpec(encodeSpec(spec)) as BodySpec).sliders).toEqual(spec.sliders);
+  expect(encodeSpec(defaultSpec())).not.toMatch(/rib|shoulders|slope/);
+  const old = decodeSpec("v=1&underbust=75&bust=93") as BodySpec;
+  expect([old.sliders.ribWidth, old.sliders.ribDepth, old.sliders.shoulders, old.sliders.slope]).toEqual([0, 0, 0, 0]);
+});
+
 test("a link from another version is not guessed at", () => {
   expect(decodeSpec("#v=2&bust=90")).toBe("unknown");
   expect(decodeSpec("#anything")).toBe("none");

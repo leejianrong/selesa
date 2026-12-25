@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { defaultShape } from "../src/model/body.ts";
 import { type Form, NEUTRAL_FORM, SAG_MAX } from "../src/model/breast.ts";
+import { type Frame, NEUTRAL_FRAME } from "../src/model/frame.ts";
 import { breastTriangles, mirrorOf, selfIntersections } from "../src/model/checks.ts";
 import { clothingCover } from "../src/model/clothing.ts";
 import { girthAt } from "../src/model/girth.ts";
@@ -156,6 +157,43 @@ test("the build follows the size, and every size is still reached", () => {
       expect(solve(model, want, EXTENDED, { ...defaultShape(), weight: buildFor(want) }).reached).toBe(true);
     }
   }
+}, 60_000);
+
+test("the ribcage and shoulders change the frame while the size holds", () => {
+  const model = loadModel();
+  const want = sizeToCm(34, "DD");
+  const body = (frame: Partial<Frame> = {}) => {
+    const s = solve(model, want, EXTENDED, { ...defaultShape(), frame: { ...NEUTRAL_FRAME, ...frame } });
+    expect(s.reached).toBe(true);
+    expect(selfIntersections(s.positions, breastTriangles(model))).toBe(0);
+    return s;
+  };
+  const plain = body();
+  // Widest and deepest places of a slice of the torso, at the underbust.
+  const slice = (positions: Float32Array) => {
+    const at = model.manifest.landmarks.underbust * 3 + 1;
+    const near = model.torsoVertices.filter((v) => Math.abs(positions[v * 3 + 1] - positions[at]) < 0.012);
+    const x = near.map((v) => positions[v * 3]);
+    const z = near.map((v) => positions[v * 3 + 2]);
+    return (Math.max(...x) - Math.min(...x)) / (Math.max(...z) - Math.min(...z));
+  };
+  // The head's top and the outermost point above the underbust: the shoulder or arm.
+  const tip = (positions: Float32Array) => {
+    let y = -Infinity;
+    for (let v = 0; v < model.manifest.bodyVertexCount; v++) {
+      const x = Math.abs(positions[v * 3]);
+      if (x > 0.15 && x < 0.19) y = Math.max(y, positions[v * 3 + 1]);
+    }
+    return y;
+  };
+  expect(slice(body({ ribWidth: 1 }).positions)).toBeGreaterThan(slice(plain.positions));
+  expect(slice(body({ ribWidth: -1 }).positions)).toBeLessThan(slice(plain.positions));
+  expect(slice(body({ ribDepth: 1 }).positions)).toBeLessThan(slice(plain.positions));
+  expect(body({ ribWidth: 1 }).shape.weight).toBeCloseTo(plain.shape.weight);
+  expect(tip(body({ slope: 1 }).positions)).toBeLessThan(tip(plain.positions) - 0.005);
+  expect(tip(body({ slope: -1 }).positions)).toBeGreaterThan(tip(plain.positions) + 0.005);
+  const moved = body({ shoulders: 1 }).positions;
+  expect(moved.some((value, i) => Math.abs(value - plain.positions[i]) > 0.01)).toBe(true);
 }, 60_000);
 
 test("height, build and age change the body while the size holds", () => {

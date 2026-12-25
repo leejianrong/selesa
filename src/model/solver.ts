@@ -17,16 +17,21 @@ export const EXTENDED: Limits = { ribs: { min: -2, max: 3 }, cup: CUP };
 const TOLERANCE_CM = 2;
 
 /** One control for ribcage size, one for breast size. */
-export function shapeFor(ribs: number, cup: number, base: Shape = defaultShape()): Shape {
+export function shapeFor(ribs: number, cup: number, base: Shape = defaultShape(), bulk = ribs): Shape {
   // Past the source data's ribcage range, widen and deepen the whole torso as well.
   const beyond = Math.sign(ribs) * Math.max(0, Math.abs(ribs) - 1);
   return {
     ...base,
     // `base.weight` is the build asked for; the ribcage search adds to it.
-    weight: base.weight + 0.5 * ribs,
+    weight: base.weight + 0.5 * bulk,
     cupsize: 0,
     breast: cup,
-    locals: { ...base.locals, "measure-underbust-circ": ribs, "torso-scale-horiz": beyond, "torso-scale-depth": beyond },
+    locals: {
+      ...base.locals,
+      "measure-underbust-circ": ribs,
+      "torso-scale-horiz": beyond + base.frame.ribWidth,
+      "torso-scale-depth": beyond + base.frame.ribDepth,
+    },
   };
 }
 
@@ -58,12 +63,18 @@ function search(target: number, range: Range, close: number, girth: (x: number) 
 export function solve(model: BodyModel, want: Girths, limits: Limits = EXTENDED, base: Shape = defaultShape()): Solution {
   const positions = new Float32Array(model.base.length);
   // The underbust ignores cup size, so the ribcage can be settled first.
-  const ribs = search(want.underbust, limits.ribs, 0.1, (x) =>
-    measureUnderbust(model, model.blend(shapeFor(x, 0, base), positions)));
-  const flat = model.blend(ribcageShape(shapeFor(ribs.x, 0, base)));
+  const ribsFor = (from: Shape, bulk?: number) => search(want.underbust, limits.ribs, 0.1, (x) =>
+    measureUnderbust(model, model.blend(shapeFor(x, 0, from, bulk ?? x), positions)));
+  // A wider or deeper ribcage is a change of shape, not of build: the build is
+  // the one this underbust has with a neutral ribcage, hips and waist with it.
+  const { ribWidth, ribDepth } = base.frame;
+  const bulk = ribWidth || ribDepth ? ribsFor({ ...base, frame: { ...base.frame, ribWidth: 0, ribDepth: 0 } }).x : undefined;
+  const ribs = ribsFor(base, bulk);
+  const fitted = (cup: number) => shapeFor(ribs.x, cup, base, bulk ?? ribs.x);
+  const flat = model.blend(ribcageShape(fitted(0)));
   // The chest is already flat, so each try only has to raise the breasts. The two
   // sides do not affect each other, so each is solved for its own volume.
-  const cup = model.cup(shapeFor(ribs.x, 0, base), flat);
+  const cup = model.cup(fitted(0), flat);
   const fit = (side: 0 | 1, target: number) => {
     const found = search(target, limits.cup, 2, (x) => {
       positions.set(flat);
@@ -75,7 +86,7 @@ export function solve(model: BodyModel, want: Girths, limits: Limits = EXTENDED,
   const left = fit(0, volumeFor(want));
   const differs = base.rightCups !== 0 || base.form.rightSag !== 0;
   const right = differs ? fit(1, volumeFor({ underbust: want.underbust, bust: want.bust + base.rightCups * CM_PER_INCH })) : left;
-  const shape = { ...shapeFor(ribs.x, left.size, base), breastRight: right.size };
+  const shape = { ...fitted(left.size), breastRight: right.size };
   model.blend(shape, positions);
   const girths = { underbust: ribs.got, bust: measureBust(model, positions) };
   const near = ({ got, target }: { got: number; target: number }) => Math.abs(got - target) <= Math.max(25, 0.05 * target);

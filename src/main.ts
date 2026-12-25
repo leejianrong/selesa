@@ -5,6 +5,7 @@ import { element } from "./dom.ts";
 import { defaultShape, type Shape } from "./model/body.ts";
 import { clothingCover } from "./model/clothing.ts";
 import { NEUTRAL_FORM, type Form } from "./model/breast.ts";
+import { type Frame, NEUTRAL_FRAME } from "./model/frame.ts";
 import { PRESETS } from "./model/presets.ts";
 import { projection, ribcageShape } from "./model/measure.ts";
 import { BANDS, buildFor, BUST_CM, clampCm, CM_PER_INCH, sizeLabel, sizeToCm, type System, UK_CUPS, UNDERBUST_CM, US_CUPS } from "./model/sizes.ts";
@@ -80,6 +81,7 @@ function shape(): Shape {
   base.age = Number(field("age").value);
   for (const key of Object.keys(NEUTRAL_FORM) as (keyof Form)[]) base.form[key] = Number(field(key).value);
   base.rightCups = Number(field("rightCups").value);
+  for (const key of Object.keys(NEUTRAL_FRAME) as (keyof Frame)[]) base.frame[key] = Number(field(key).value);
   return base;
 }
 

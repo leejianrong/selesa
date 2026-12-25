@@ -24,6 +24,10 @@ export const SLIDERS = {
   rightSag: [-0.5, 0.5, 0],
   build: [0, 1, 0.5],
   height: [0, 1, 0.5],
+  ribWidth: [-1, 1, 0],
+  ribDepth: [-1, 1, 0],
+  shoulders: [-1, 1, 0],
+  slope: [-1, 1, 0],
   age: [AGE_MIN, AGE_MAX, AGE_MIN],
 } satisfies Record<string, [number, number, number]>;
 export type Slider = keyof typeof SLIDERS;

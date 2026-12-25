@@ -14,9 +14,10 @@ import { ALWAYS_COVERED, type Cut, STYLE_NAMES, type StyleName, STYLES } from ".
 
 const model = loadModel();
 
-function solved(band: number, cup: string, form: object = {}) {
+function solved(band: number, cup: string, form: object = {}, frame: object = {}) {
   const base = defaultShape();
   Object.assign(base.form, form);
+  Object.assign(base.frame, frame);
   base.weight = buildFor(sizeToCm(band, cup)); // as the app opens
   const { shape, positions } = solve(model, sizeToCm(band, cup), undefined, base);
   return { positions, flat: model.blend(ribcageShape(shape)) };
@@ -60,6 +61,27 @@ describe.each(STYLE_NAMES)("the %s bra", (name) => {
     }, 30_000);
   }
 });
+
+test("every style still covers the nipples on the most extreme frames", () => {
+  const frames = [
+    { ribWidth: 1, ribDepth: -1, shoulders: 1, slope: -1 },
+    { ribWidth: -1, ribDepth: 1, shoulders: -1, slope: 1 },
+  ];
+  for (const frame of frames) {
+    const body = solved(34, "DD", {}, frame);
+    for (const name of STYLE_NAMES) {
+      const it = fitted(body, name);
+      for (const side of [1, -1] as const) {
+        const [nx, ny, nz] = nippleOf(model, it.positions, side);
+        for (const v of model.torsoVertices) {
+          if (Math.hypot(it.positions[v * 3] - nx, it.positions[v * 3 + 1] - ny, it.positions[v * 3 + 2] - nz) < ALWAYS_COVERED - 0.005) {
+            expect(covered(it, v, name), `${name} ${JSON.stringify(frame)}`).toBe(true);
+          }
+        }
+      }
+    }
+  }
+}, 120_000);
 
 /** What makes each style the style it says it is. A new style adds its own here. */
 const CHECKS: Record<StyleName, (it: ReturnType<typeof fitted>, soft: ReturnType<typeof fitted>) => void> = {
