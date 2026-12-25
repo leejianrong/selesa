@@ -3,6 +3,7 @@
  * body between a neckline and a hem, each a height at every angle; briefs are the
  * flat pieces themselves, bent over the hips and under.
  */
+import { pelvis } from "./fit-bottom.ts";
 import type { BodyModel } from "./body.ts";
 import type { Point } from "./drape.ts";
 import { BRIEFS, LINGERIE } from "./lingerie.ts";
@@ -21,18 +22,15 @@ export interface Kit {
   crotch: number;
   axis: number;
   cast: (from: Point, dir: Point, pick: "farthest" | "nearest" | number, among?: number[]) => { t: number; normal: Point } | null;
-  /** The triangles cut by a plane, to cast rays lying in it. */
-  section: (normal: Point, point: Point) => number[];
+  /** Where the skin crosses a plane. */
+  crossings: (normal: Point, point: Point) => Point[];
   /** As `cast`, against all of the skin, shoulders and all. */
   castAll: Kit["cast"];
   outside: (angle: number, y: number, lift?: number) => Point;
   angleOf: (x: number, z: number) => number;
-  skinAt: (x: number, turn: number) => Point;
-  depthAt: (y: number) => number;
-  midline: (top: number, forwards: boolean) => { walked: number; turnAt: (length: number) => number };
   mesh: (across: number, down: number, at: (s: number, t: number) => Point, sheer?: boolean, taut?: (p: Point) => boolean) => Point[][];
   bind: (grid: Point[][]) => void;
-  sheet: (piece: Piece, place: (flat: Flat) => Point, taut?: boolean, across?: number, sheer?: boolean) => Point[][];
+  sheet: (piece: Piece, place: (flat: Flat) => Point, taut?: boolean, across?: number, sheer?: boolean, foot?: boolean, head?: boolean) => Point[][];
   round: (from: number, to: number, height: (t: number) => number) => Point[];
   cords: Point[][];
   bows: { at: Point; out: Point }[];
@@ -45,7 +43,7 @@ const smooth = (from: number, to: number, x: number) => {
 };
 
 export function fitLingerie(kit: Kit) {
-  const { style, nipples, cups, under, crotch, axis, outside, angleOf, cast, castAll, mesh, bind, cords } = kit;
+  const { style, nipples, cups, under, crotch, axis, outside, angleOf, castAll, mesh, bind, cords } = kit;
   const nipple = (nipples[0][1] + nipples[1][1]) / 2;
   /** The angle round to a nipple. */
   const out = Math.max(0.3, (angleOf(nipples[0][0], nipples[0][2]) - angleOf(nipples[1][0], nipples[1][2])) / 2);
@@ -58,7 +56,7 @@ export function fitLingerie(kit: Kit) {
    * from the breasts up, and follows the waist below.
    */
   const wrap = (from: number, to: number, top: (a: number) => number, bottom: (a: number) => number,
-    { sheer = false, lift = 0.0045, edges = [true, true] } = {}) => {
+    { sheer = false, lift = 0.0045, edges = [true, true], over = false } = {}) => {
     const across = Math.max(8, Math.ceil(Math.abs(to - from) * 45));
     const deepest = Math.max(...Array.from({ length: 9 }, (_, i) => {
       const a = from + ((to - from) * i) / 8;
@@ -68,7 +66,8 @@ export function fitLingerie(kit: Kit) {
     const grid = mesh(across, down, (s, t) => {
       const a = from + (to - from) * s;
       return outside(a, top(a) + (bottom(a) - top(a)) * t, lift);
-    }, sheer, (p) => p[1] > under - 0.012);
+    // What hangs over briefs bridges hollows all the way down, or they show through.
+    }, sheer, (p) => over || p[1] > under - 0.012);
     if (edges[0]) cords.push(grid[0]);
     if (edges[1]) cords.push(grid[down]);
     return grid;
@@ -123,64 +122,15 @@ export function fitLingerie(kit: Kit) {
     grid[0][Math.round(Math.max(0, Math.min(1, (angle - from) / (to - from))) * (grid[0].length - 1))];
 
   /** Briefs or the foot of a bodysuit: flat pieces, their tops at `waist`, `from` their own top line. */
-  const briefs = (waist: number, pieces: { piece: Piece; front: boolean; sheer?: boolean; wide: number; from: number; deep: number }[]) => {
+  /** `covered` when something hangs over the waist, which then needs no binding of its own. */
+  const briefs = (waist: number, pieces: { piece: Piece; front: boolean; sheer?: boolean; wide: number; from: number; deep: number }[], covered = false) => {
+    const taut = pelvis(kit.crossings, waist, crotch);
     for (const { piece, front, sheer, wide, from, deep } of pieces) {
-      const { walked, turnAt } = kit.midline(waist, front);
-      // Each row runs across the body from the middle line, measured along the
-      // skin, so that a straight or curved edge of the flat stays one.
-      const ROWS = 48;
-      const rows = Array.from({ length: ROWS + 1 }, (_, j) => {
-        const turn = turnAt((j / ROWS) * walked);
-        const middle = kit.skinAt(0, turn);
-        const level = smooth(crotch + 0.02, crotch + 0.085, middle[1]);
-        // At the hips the row is level; lower down it tips to follow the middle line.
-        const tip = [Math.sin(turn) * (1 - level), Math.cos(turn) * (1 - level) + (front ? level : -level)];
-        const size = Math.hypot(tip[0], tip[1]) || 1;
-        const out: Point = [0, tip[0] / size, tip[1] / size];
-        // The row turns about a point inside: at the hips, the middle of the body,
-        // so that front and back meet at the sides.
-        const depth = kit.depthAt(Math.max(middle[1], crotch + 0.06));
-        const radius = 0.06 + (Math.max(0.04, Math.abs(middle[2] - depth)) - 0.06) * level;
-        const centre = [0, 1, 2].map((k) => middle[k] - out[k] * radius) as Point;
-        const faces = kit.section([0, -out[2], out[1]], centre);
-        const points: Point[] = [middle];
-        const along = [0];
-        let t = radius;
-        for (let degrees = 2; degrees <= 90; degrees += 2) {
-          const a = (degrees * PI) / 180;
-          const dir: Point = [Math.sin(a), out[1] * Math.cos(a), out[2] * Math.cos(a)];
-          const hit = cast(centre, dir, t, faces);
-          if (!hit) break;
-          t = hit.t;
-          const p = [0, 1, 2].map((k) => centre[k] + dir[k] * hit.t + hit.normal[k] * (front ? 0.005 : 0.008)) as Point;
-          along.push(along[along.length - 1] + Math.hypot(...[0, 1, 2].map((k) => p[k] - points[points.length - 1][k])));
-          points.push(p);
-        }
-        // At the back it bridges the cleft rather than following the skin into it.
-        if (!front) {
-          const near = points.filter((p) => p[0] < 0.016);
-          const proud = Math.min(...near.map((p) => p[2]));
-          for (const p of near) p[2] = proud;
-        }
-        return { points, along, level };
-      });
-      const across = (j: number, x: number): Point => {
-        const { points, along, level } = rows[j];
-        // At the hips the flat is stretched to reach the side; between the legs it keeps its width.
-        const full = along[along.length - 1];
-        const want = Math.min(full, Math.abs(x) * (0.01 + (full / wide - 0.01) * level));
-        let i = 1;
-        while (i < along.length - 1 && along[i] < want) i++;
-        const f = (want - along[i - 1]) / (along[i] - along[i - 1] || 1);
-        const p = [0, 1, 2].map((k) => points[i - 1][k] + (points[i][k] - points[i - 1][k]) * f) as Point;
-        return [p[0] * Math.sign(x), p[1], p[2]];
-      };
-      kit.sheet(piece, ([x, y]) => {
-        const at = Math.max(0, Math.min(1, (y - from) / deep)) * ROWS;
-        const j = Math.min(ROWS - 1, Math.floor(at));
-        const [a, c] = [across(j, x), across(j + 1, x)];
-        return a.map((v, k) => v + (c[k] - v) * (at - j)) as Point;
-      }, !front, 48, sheer);
+      const half = front ? taut.front : taut.back;
+      // At the hips the flat is stretched to reach the side; between the legs it keeps its width.
+      const hem = piece.corners.every((c) => c[1] < from + deep - 1);
+      kit.sheet(piece, ([x, y]) => half.at((y - from) / deep, Math.sign(x) || 1,
+        (full, level) => Math.abs(x) * (0.01 + (full / wide - 0.01) * level)), false, 48, sheer, hem, !(covered && piece.corners.some((c) => c[1] <= from + 1)));
     }
   };
   const worn = BRIEFS.front.pieces.map((piece) => ({ piece, front: true, sheer: piece.sheer, wide: 14, from: 0, deep: 17 }))
@@ -206,10 +156,10 @@ export function fitLingerie(kit: Kit) {
   } else if (style === "camisole") {
     const neck = (a: number) => high - (Math.cos(a) > 0 ? 0.016 : 0.045) * Math.cos(a) ** 2;
     const hem = crotch + 0.08;
-    const body = wrap(-PI, PI, neck, () => hem + 0.05, { lift: 0.009, edges: [true, false] });
-    wrap(-PI, PI, () => hem + 0.05, () => hem, { sheer: true, lift: 0.009 });
+    const body = wrap(-PI, PI, neck, () => hem + 0.05, { lift: 0.009, edges: [true, false], over: true });
+    wrap(-PI, PI, () => hem + 0.05, () => hem, { sheer: true, lift: 0.009, over: true });
     straps((way) => topAt(body, -PI, PI, way * out), (way) => topAt(body, -PI, PI, way * (PI - out)));
-    briefs(crotch + 0.105, worn);
+    briefs(hem + 0.008, worn, true);
   } else {
     const hips = crotch + 0.09;
     const beside = high - 0.02; // under the arms
@@ -222,17 +172,19 @@ export function fitLingerie(kit: Kit) {
     };
     const split = under - 0.004;
     const bodice = wrap(-PI / 2, PI / 2, neck, () => split, { edges: [true, false] });
-    wrap(-0.6, 0.6, () => split, () => hips, { edges: [false, false] });
-    for (const way of [1, -1]) wrap(way * 0.6, way * PI / 2, () => split, () => hips, { sheer: true });
+    wrap(-0.6, 0.6, () => split, () => hips, { lift: 0.009, edges: [false, false], over: true });
+    for (const way of [1, -1]) wrap(way * 0.6, way * (PI / 2 + 0.04), () => split, () => hips, { sheer: true, lift: 0.009, over: true });
     const scoop = (a: number) => beside - 0.07 * Math.cos(a) ** 2;
-    const back = wrap(PI / 2, (3 * PI) / 2, scoop, () => hips, { sheer: true });
+    // Over the front's edges at the sides: it stands further off the skin.
+    const [left, right] = [PI / 2 - 0.05, (3 * PI) / 2 + 0.05];
+    const back = wrap(left, right, scoop, () => hips, { sheer: true, lift: 0.009, over: true });
     straps((way) => topAt(bodice, -PI / 2, PI / 2, way * out),
-      (way) => topAt(back, PI / 2, (3 * PI) / 2, way > 0 ? PI - 0.55 : PI + 0.55));
+      (way) => topAt(back, left, right, way > 0 ? PI - 0.55 : PI + 0.55));
     const suit = LINGERIE.find((set) => set.label === "Bodysuit")!;
     const foot = (side: "front" | "back") => suit[side].pieces[suit[side].pieces.length - 1];
-    briefs(hips, [
+    briefs(hips + 0.008, [
       { piece: foot("front"), front: true, wide: 14.5, from: 40, deep: 17 },
       { piece: foot("back"), front: false, wide: 14.5, from: 40, deep: 18 },
-    ]);
+    ], true);
   }
 }
