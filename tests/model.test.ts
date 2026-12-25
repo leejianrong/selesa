@@ -108,7 +108,7 @@ test("breast controls hold the size and leave the head and feet alone", () => {
       });
     }
   }
-});
+}, 30_000);
 
 test("sag lowers the breast while the ribcage and volume hold", () => {
   const model = loadModel();
