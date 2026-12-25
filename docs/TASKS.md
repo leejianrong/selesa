@@ -103,6 +103,9 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
         tie-side string bottoms, a second colour, straight halter strings
   - [ ] Not yet: gathered fabric, braided strings, beads and charms
 - [ ] **C3** Lingerie
+  - [x] Drawn flat (`node scripts/draw_lingerie.ts`)
+  - [ ] Owner approves the flat designs
+  - [ ] On the body, with checks as for C2
 - [ ] **B1** Natural proportions: torso and fat follow cup size
 - [ ] **B2** Ribcage and shoulders
 - [ ] **N1** Nipple detail behind the 18+ step
