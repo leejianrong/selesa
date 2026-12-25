@@ -1,0 +1,55 @@
+# What we learnt
+
+From building the bras and bikinis (to 2026-12-25). The judgements on looks are
+from renders, by the owner or by whoever built it; none come from real fittings.
+
+## What works
+
+| Practice | Why |
+|---|---|
+| Draw a garment flat, from simple shapes, and have it approved before it goes on a body | Shape is settled cheaply, and body work then has a target (`patterns.ts`, `node scripts/draw_bikinis.ts`) |
+| Make a garment its own surface, laid over the body | Edges stay as drawn, whatever the body mesh's spacing (`drape.ts`) |
+| Lay a cup on in upright slices, measured along the skin, then even the slices out | Fabric follows the underside of a breast without steps |
+| Pull strings taut: they bridge hollows and leave the skin | A string that follows every dip looks crooked |
+| Describe a style as data, with its own checks | A new bra is an entry in `styles.ts` and a test, not new drawing code |
+| Where a breast would fold through itself, even out the cup's movement | Removes most crossing on large sizes without touching other bodies |
+| Check cover on every size, sag and preset (`make bra-check`) | It found gaps that a handful of sample sizes did not |
+
+## What looks good
+
+- Round, soft, teardrop and pear shapes. The fuller A to DD sizes.
+- Triangle cups with rounded lower edges and straight halter strings.
+- A second colour for strings and edges, and tie bows at the hips and back.
+- The bandeau: one smooth band.
+
+## What did not work
+
+| Tried | What happened |
+|---|---|
+| Painting a bikini onto the skin | Jagged edges: body points are about 2 cm apart |
+| Strings painted or following the skin | Bent and crooked |
+| Laying cups on in level slices | Ledges under the breast, a doubled hem, wavy edges, strings short of the points |
+| Casting every ray against the whole torso | Large bikinis took up to 15 s to appear |
+
+## Still weak
+
+- Bras, the sports top and the shorts are still painted on the skin, so their
+  edges share the limit that spoiled the first bikinis.
+- On smaller sizes the outer edge of a triangle has a slight S-bend.
+- Fabric has no thickness and shows every contour under it. No gathers, braid,
+  beads or charms.
+- A bikini takes about a second longer to appear than a bra (measured in a cloud
+  container, not on a phone).
+- The sports style flattens large breasts only modestly. On small sizes the bra
+  styles differ more in cut than in shape. A faint peak can show at the nipple.
+- 42J and 44J with the Narrow preset still cross slightly in some styles.
+- Large cups are an extrapolation of the source data
+  ([shape checks](shape-checks.md)).
+
+## Judging the look
+
+- Passing tests have missed bad results more than once. Render and look.
+- Look close up, from the front, three-quarter and side. Full-body thumbnails hid
+  ledges and gaps that were obvious close up.
+- Check the smallest and largest sizes and heavy sag, not only the middle.
+- Time a change that casts rays or runs the simulation, on a large size.

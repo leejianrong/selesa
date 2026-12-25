@@ -1,13 +1,13 @@
 # Selesa
 
-See what a bra size looks like on a body. Type a size such as 34DD, or two
-measurements, shape the model with sliders, and copy a link to it.
+See what a bra size looks like on a body, and try bras and bikinis on it. Type a
+size such as 34DD, or two measurements, shape the model, and share it as a link.
 
 **Status: early, and not published yet.** It runs on your own computer. It has not
 been tried on a real phone, and the shapes have not been checked against scans or
 fittings.
 
-![The app showing a 34DD body in a sports top and shorts](docs/img/app.png)
+![The app showing a 34DD body in a white triangle bikini with red strings](docs/img/app.png)
 
 ```mermaid
 flowchart LR
@@ -45,7 +45,11 @@ Run `make` to list the other targets.
   fullness. **Left and right** makes one side differ.
 - **Body** has build, height, age (25 and over) and skin tone. Drag to turn the
   model.
-- **Copy link** saves the body in the address. A link always opens clothed.
+- **Wear a bra or bikini** puts on a soft cup, plunge, balconette or sports bra,
+  or a triangle or bandeau bikini, and reshapes the breasts to suit. Pick a
+  colour; bikinis take a second one for strings and edges.
+- With accounts, a designer can upload artwork and see it on any of these.
+- **Copy link** saves the body and what it wears in the address. A link always opens clothed.
 - `review.html` steps through every size so you can mark each good or wrong.
 
 The model is clothed unless you confirm you are 18 or older. Sizes are an
@@ -62,13 +66,17 @@ illustration, not fitting or medical advice.
 
 ## Docs
 
-[Tasks](docs/TASKS.md), [plan](docs/PLAN.md), [slices](docs/SLICES.md), [decisions](docs/adr/),
-[question register](docs/QUESTIONS.md), [asset licences](ASSETS.md),
-[running on k3s](docs/K3S.md), [static deploy](docs/DEPLOY.md).
+[Tasks](docs/TASKS.md), [plan](docs/PLAN.md), [slices](docs/SLICES.md),
+[what we learnt](docs/LESSONS.md), [decisions](docs/adr/),
+[question register](docs/QUESTIONS.md), [design](DESIGN.md),
+[asset licences](ASSETS.md), [running on k3s](docs/K3S.md),
+[static deploy](docs/DEPLOY.md).
 
 ## Contributing
 
-Working rules are in [AGENTS.md](AGENTS.md).
+Report a problem in the [issue tracker](https://github.com/leejianrong/selesa/issues).
+`make check` runs the types and tests, `make e2e` the browser tests, and working
+rules are in [AGENTS.md](AGENTS.md).
 
 ## Licence
 
