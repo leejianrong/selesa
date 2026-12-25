@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { defaultShape } from "../src/model/body.ts";
 import { braCover, insideBra } from "../src/model/bra.ts";
 import { crotchVertex } from "../src/model/clothing.ts";
-import { drape } from "../src/model/drape.ts";
+import { drape, underFabric } from "../src/model/drape.ts";
 import { breastTriangles, selfIntersections } from "../src/model/checks.ts";
 import { loadModel } from "../src/model/load-node.ts";
 import { nippleOf, projection, ribcageShape, sideVolumes } from "../src/model/measure.ts";
@@ -27,18 +27,13 @@ function fitted(body: ReturnType<typeof solved>, name: StyleName) {
   const cover = braCover(model, worn.positions, worn.cups, STYLES[name]);
   const [x, y] = nippleOf(model, worn.positions, 1);
   const made = (STYLES[name] as Cut).bottom ? drape(model, worn.positions, worn.cups, name) : null;
-  return { positions: worn.positions, cover, x, y, made, out: projection(model, worn.positions, body.flat) };
+  return { positions: worn.positions, cover, x, y, made, out: projection(model, worn.positions, body.flat), hidden: undefined as ((v: number) => boolean) | undefined };
 }
 
 /** Whether the skin at a vertex is hidden: by the painted bra, or under a bikini's fabric. */
 function covered(it: ReturnType<typeof fitted>, v: number, name: StyleName) {
   if (!it.made) return insideBra(it.cover, v, STYLES[name]) > 0.004;
-  const p = [0, 1, 2].map((k) => it.positions[v * 3 + k]);
-  const fabric = it.made.positions;
-  for (let i = 0; i < fabric.length; i += 3) {
-    if (Math.hypot(fabric[i] - p[0], fabric[i + 1] - p[1], fabric[i + 2] - p[2]) < 0.009) return true;
-  }
-  return false;
+  return (it.hidden ??= underFabric(model, it.positions, it.made))(v);
 }
 
 const bodies = [
@@ -83,6 +78,10 @@ const CHECKS: Record<StyleName, (it: ReturnType<typeof fitted>, soft: ReturnType
   // Hardly lifted: lower than the soft cup.
   triangle: (it, soft) => expect(soft.y - it.y).toBeGreaterThan(0.003),
   // Strapless: nothing above the breasts.
+  // The lingerie's own checks are cover: the loop above, and the crotch below.
+  bralette: () => {},
+  camisole: () => {},
+  bodysuit: () => {},
   bandeau: (it) => {
     const shoulder = model.base[model.manifest.landmarks.nipple * 3 + 1] + 0.14;
     for (const line of it.made!.cords) for (const p of line) expect(p[1]).toBeLessThan(shoulder);
@@ -103,7 +102,7 @@ test("a triangle bikini's strings run from the cups to meet behind the neck", ()
   }
 }, 60_000);
 
-describe.each(["triangle", "bandeau"] as const)("the %s bikini's bottom", (name) => {
+describe.each(["triangle", "bandeau", "bralette", "camisole", "bodysuit"] as const)("the %s set's bottom", (name) => {
   test("covers the crotch, front and back", () => {
     const it = fitted(solved(34, "C"), name);
     const crotch = it.positions[crotchVertex(model) * 3 + 1];
@@ -112,6 +111,23 @@ describe.each(["triangle", "bandeau"] as const)("the %s bikini's bottom", (name)
     for (const v of middle) expect(covered(it, v, name)).toBe(true);
   }, 30_000);
 });
+
+// Narrow bodies with little breast: the cup once left skin bare beside the
+// nipple, and its outer edge ran in spikes down the ribs.
+test.each([[44, "A", undefined], [28, "C", "Wide set"]] as const)("triangle cups on %i%s %s cover and stay on the breast", (band, cup, preset) => {
+  const it = fitted(solved(band, cup, preset ? PRESETS[preset] : {}), "triangle");
+  const cupPoints = it.made!.positions.subarray(0, 2 * 41 * 41 * 3);
+  for (const side of [1, -1] as const) {
+    const nipple = nippleOf(model, it.positions, side);
+    for (const v of model.torsoVertices) {
+      if (Math.hypot(...[0, 1, 2].map((k) => it.positions[v * 3 + k] - nipple[k])) < ALWAYS_COVERED - 0.005) expect(covered(it, v, "triangle")).toBe(true);
+    }
+    const first = side === 1 ? 0 : cupPoints.length / 2;
+    for (let i = first; i < first + cupPoints.length / 2; i += 3) {
+      expect(Math.hypot(cupPoints[i] - nipple[0], cupPoints[i + 1] - nipple[1], cupPoints[i + 2] - nipple[2])).toBeLessThan(0.15);
+    }
+  }
+}, 60_000);
 
 // These folded through themselves before the cup's movement was evened out.
 describe("on a large breast", () => {

@@ -21,7 +21,7 @@
       <label>Sizing <select name="system"><option>UK</option><option>US</option></select></label>
     </fieldset>
     <label>View <select name="view"><option value="torso">Torso</option><option value="full">Full body</option></select></label>
-    <label>Wear a bra or bikini <input name="bra" type="checkbox" /></label>
+    <label>Wear a bra, bikini or lingerie <input name="bra" type="checkbox" /></label>
     <label id="bra-style" hidden>Style <select name="braStyle"></select></label>
     <div id="bra-colours" role="group" aria-label="Bra colour" hidden></div>
     <div id="trim-row" hidden><span class="note">Strings and edges</span><div id="trim-colours" role="group" aria-label="Strings and edges colour"></div></div>
@@ -30,6 +30,7 @@
       <legend>Artwork: <span id="artwork-name"></span></legend>
       <label>Size <span id="artwork-size"></span> <input type="range" name="artSize" min="2" max="30" step="1" value="8" /></label>
       <label>Repeat all over <input type="checkbox" name="artRepeat" checked /></label>
+      <p id="artwork-kind" class="note"></p>
       <button type="button" id="remove-artwork">Remove artwork</button>
     </fieldset>
     <details>
