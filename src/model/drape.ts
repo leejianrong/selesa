@@ -45,9 +45,12 @@ function caster(positions: Float32Array, triangles: number[]) {
     return out;
   };
   const byHeight = bucket(1), bySide = bucket(0);
-  /** The farthest or nearest skin along `dir` (a unit vector) from `from`: its distance, and its normal. */
-  return (from: Point, dir: Point, farthest: boolean): { t: number; normal: Point } | null => {
-    const faces = (dir[1] === 0 ? byHeight.get(Math.floor(from[1] / BAND)) : bySide.get(Math.floor(from[0] / BAND))) ?? [];
+  /**
+   * The farthest or nearest skin along `dir` (a unit vector) from `from`, or the
+   * skin nearest a given distance: its distance, and its normal.
+   */
+  return (from: Point, dir: Point, pick: "farthest" | "nearest" | number, among?: number[]): { t: number; normal: Point } | null => {
+    const faces = among ?? (dir[1] === 0 ? byHeight.get(Math.floor(from[1] / BAND)) : bySide.get(Math.floor(from[0] / BAND))) ?? [];
     let found: number | null = null, face = 0;
     for (const f of faces) {
       const [a, b, c] = [triangles[f] * 3, triangles[f + 1] * 3, triangles[f + 2] * 3];
@@ -63,7 +66,9 @@ function caster(positions: Float32Array, triangles: number[]) {
       const v = (dir[0] * qx + dir[1] * qy + dir[2] * qz) / det;
       if (v < -1e-6 || u + v > 1 + 1e-6) continue;
       const t = (e2x * qx + e2y * qy + e2z * qz) / det;
-      if (t > 0 && (found === null || (farthest ? t > found : t < found))) [found, face] = [t, f];
+      if (t <= 0) continue;
+      const better = found === null || (pick === "farthest" ? t > found : pick === "nearest" ? t < found : Math.abs(t - pick) < Math.abs(found - pick));
+      if (better) [found, face] = [t, f];
     }
     if (found === null) return null;
     const [a, b, c] = [0, 1, 2].map((k) => triangles[face + k] * 3);
@@ -87,7 +92,26 @@ function skinAsDrawn(model: BodyModel, positions: Float32Array) {
     }
     drawn.set(model, (cached = { fine, triangles }));
   }
-  return caster(cached.fine.apply(positions, 3), cached.triangles);
+  const skin = cached.fine.apply(positions, 3);
+  const { triangles } = cached;
+  /** For an upright plane's direction across: the triangles that any such plane cuts. */
+  const cutter = (across: Point) => {
+    const spans = new Float64Array((triangles.length / 3) * 2);
+    for (let f = 0; f < triangles.length; f += 3) {
+      const at = [0, 1, 2].map((k) => {
+        const v = triangles[f + k] * 3;
+        return skin[v] * across[0] + skin[v + 2] * across[2];
+      });
+      spans[(f / 3) * 2] = Math.min(...at);
+      spans[(f / 3) * 2 + 1] = Math.max(...at);
+    }
+    return (offset: number) => {
+      const faces: number[] = [];
+      for (let f = 0; f < spans.length; f += 2) if (spans[f] <= offset + 1e-6 && spans[f + 1] >= offset - 1e-6) faces.push((f / 2) * 3);
+      return faces;
+    };
+  };
+  return { cast: caster(skin, triangles), cutter };
 }
 const drawn = new WeakMap<BodyModel, { fine: ReturnType<typeof subdivider>; triangles: number[] }>();
 
@@ -111,7 +135,7 @@ function onPiece(piece: Piece, s: number, t: number): Flat {
 /** `cups` are the wearer's left (positive x) and right. */
 export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup], style: StyleName): Drape {
   const bikini = BIKINIS.find((b) => b.label.toLowerCase() === style)!;
-  const cast = skinAsDrawn(model, positions);
+  const { cast, cutter } = skinAsDrawn(model, positions);
   const at = (v: number): Point => [positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2]];
   const nipples = [nippleOf(model, positions, 1), nippleOf(model, positions, -1)];
   const under = Math.min(...cups.map((cup) => cup.centre[1] - cup.radii[1])) - 0.004;
@@ -119,31 +143,142 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
   const waist = crotch[1] + 0.105;
   /** The middle of the body, front to back, at a height. */
   const depthAt = (y: number) => {
-    const ahead = cast([0, y, 0], [0, 0, 1], false), behind = cast([0, y, 0], [0, 0, -1], false);
+    const ahead = cast([0, y, 0], [0, 0, 1], "nearest"), behind = cast([0, y, 0], [0, 0, -1], "nearest");
     return ahead && behind ? (ahead.t - behind.t) / 2 : 0;
   };
   const axis = depthAt(under - 0.02);
   /** The skin seen from the body's upright axis, at an angle (0 = front) and height, lifted off it. */
   const outside = (angle: number, y: number, lift = LIFT): Point => {
     const dir: Point = [Math.sin(angle), 0, Math.cos(angle)];
-    const hit = cast([0, y, axis], dir, true) ?? { t: 0.1, normal: dir };
+    const hit = cast([0, y, axis], dir, "farthest") ?? { t: 0.1, normal: dir };
     // Off the skin the way the skin faces; level, so that a row stays a row.
     const [nx, , nz] = hit.normal, flat = Math.hypot(nx, nz) || 1;
     return [dir[0] * hit.t + (lift * nx) / flat, y, axis + dir[2] * hit.t + (lift * nz) / flat];
   };
   const angleOf = (x: number, z: number) => Math.atan2(x, z - axis);
   /**
-   * The skin seen from in front and a little to one side: `across` from a point,
-   * so that a shape laid on this way looks from there as it was drawn.
+   * The skin of one breast as upright slices, seen from in front and a little to
+   * one side. Each slice runs from `top` down and under to `foot`, and is
+   * measured along the skin, so that fabric laid on it follows the underside
+   * without a step.
    */
-  const facing = (side: number, through: Point, across: number, y: number): Point | null => {
+  const breast = (side: number, nipple: Point, radius: number, top: number, foot: number) => {
+    const least = 2 * ALWAYS_COVERED; // always this far to each side, standing out or not
     const length = Math.hypot(0.3, 1);
-    const dir: Point = [(side * 0.3) / length, 0, 1 / length];
-    const from: Point = [through[0] + (side * across) / length - dir[0] * 0.5, y, through[2] - (across * 0.3) / length - dir[2] * 0.5];
-    const hit = cast(from, dir, true);
-    if (!hit) return null; // past the body altogether
-    const [nx, , nz] = hit.normal, flat = Math.hypot(nx, nz) || 1;
-    return [from[0] + dir[0] * hit.t + (LIFT * nx) / flat, y, from[2] + dir[2] * hit.t + (LIFT * nz) / flat];
+    const ahead: Point = [(side * 0.3) / length, 0, 1 / length];
+    const aside: Point = [side / length, 0, -0.3 / length];
+    const depth = radius; // how far behind the nipple the slices turn
+    const cut = cutter(aside);
+    const slices = new Map<number, { points: Point[]; walked: number[] } | null>();
+    const STEP = 0.004;
+    /** The slice `n` steps to the side of the nipple, or null past the breast. */
+    const slice = (n: number) => {
+      if (slices.has(n)) return slices.get(n)!;
+      const from: Point = [nipple[0] + aside[0] * n * STEP - ahead[0] * depth, nipple[1], nipple[2] + aside[2] * n * STEP - ahead[2] * depth];
+      const faces = cut(from[0] * aside[0] + from[2] * aside[2]);
+      /** Straight ahead, the outermost skin; turning, the skin that carries on from the last. */
+      const hitAt = (degrees: number, after?: number): { p: Point; t: number } | null => {
+        const turn = (degrees * Math.PI) / 180;
+        const dir: Point = [ahead[0] * Math.cos(turn), Math.sin(turn), ahead[2] * Math.cos(turn)];
+        // Under a folded breast there is skin behind skin, and belly or hip may lie beyond.
+        const hit = cast(from, dir, after ?? "farthest", faces);
+        return hit && { p: [0, 1, 2].map((k) => from[k] + dir[k] * hit.t + LIFT * hit.normal[k]) as Point, t: hit.t };
+      };
+      /** From straight ahead up to the top, or down to where the breast ends. */
+      const walk = (step: number) => {
+        const points: Point[] = [];
+        let { p: last, t } = hitAt(0)!;
+        for (let degrees = step; Math.abs(degrees) <= 140; degrees += step) {
+          const next = hitAt(degrees, t);
+          if (!next) break;
+          const { p } = next;
+          t = next.t;
+          if (step > 0 && p[1] >= top) {
+            const f = (top - last[1]) / (p[1] - last[1] || 1);
+            points.push([0, 1, 2].map((k) => last[k] + (p[k] - last[k]) * f) as Point);
+            break;
+          }
+          if (step < 0) {
+            // The breast ends where its skin turns back up, or drops away down the ribs.
+            const back = Math.hypot(p[0] - last[0], p[2] - last[2]);
+            if (p[1] > last[1] + 0.0005 || (p[1] < foot && last[1] - p[1] > 2 * back)) break;
+          }
+          points.push((last = p));
+        }
+        return points;
+      };
+      const front = hitAt(0)?.p;
+      let found: { points: Point[]; walked: number[] } | null = null;
+      // The front of the slice has to stand out on the breast, not on the ribs beside it.
+      if (front && (Math.abs(n) * STEP <= least || (front[0] - from[0]) * ahead[0] + (front[2] - from[2]) * ahead[2] > 0.35 * depth)) {
+        const points = [...walk(2).reverse(), front, ...walk(-2)];
+        const walked = [0];
+        for (let i = 1; i < points.length; i++) {
+          walked.push(walked[i - 1] + Math.hypot(...[0, 1, 2].map((k) => points[i][k] - points[i - 1][k])));
+        }
+        found = { points, walked };
+      }
+      slices.set(n, found);
+      return found;
+    };
+    /** How far down the slice a length along it, or a fraction of it, lies. */
+    const along = ({ points, walked }: { points: Point[]; walked: number[] }, fraction: number): Point => {
+      const at = Math.max(0, Math.min(1, fraction)) * walked[walked.length - 1];
+      let i = 1;
+      while (i < walked.length - 1 && walked[i] < at) i++;
+      const f = (at - walked[i - 1]) / (walked[i] - walked[i - 1] || 1);
+      return [0, 1, 2].map((k) => points[i - 1][k] + (points[i][k] - points[i - 1][k]) * f) as Point;
+    };
+    const middle = slice(0)!;
+    // How far out the breast goes to each side.
+    const reach = [-1, 1].map((way) => {
+      let n = 0;
+      while (n < 60 && slice(way * (n + 1))) n++;
+      return way * n;
+    });
+    // The skin is uneven at the edges of a breast: even the slices out side to side,
+    // so that a hem laid along them runs in one curve.
+    const PARTS = 48;
+    let even = Array.from({ length: reach[1] - reach[0] + 1 }, (_, i) =>
+      Array.from({ length: PARTS + 1 }, (_, k) => along(slice(reach[0] + i)!, k / PARTS)));
+    for (let pass = 0; pass < 12; pass++) {
+      even = even.map((row, i) => row.map((p, k) => {
+        const [a, b] = [even[Math.max(0, i - 1)][k], even[Math.min(even.length - 1, i + 1)][k]];
+        const [c, d] = [row[Math.max(0, k - 1)], row[Math.min(PARTS, k + 1)]];
+        const ends = k === 0 || k === PARTS;
+        return p.map((v, x) => (ends ? (a[x] + 2 * v + b[x]) / 4 : (a[x] + b[x] + c[x] + d[x] + 4 * v) / 8)) as Point;
+      }));
+    }
+    // Evening out can sink a point into the skin: bring those back out.
+    even = even.map((row, i) => {
+      const n = (reach[0] + i) * STEP;
+      const from: Point = [nipple[0] + aside[0] * n - ahead[0] * depth, nipple[1], nipple[2] + aside[2] * n - ahead[2] * depth];
+      const faces = cut(from[0] * aside[0] + from[2] * aside[2]);
+      return row.map((p) => {
+        // Within the slice's own plane.
+        const off = (p[0] - from[0]) * aside[0] + (p[2] - from[2]) * aside[2];
+        const to = [0, 1, 2].map((k) => p[k] - from[k] - off * aside[k]) as Point;
+        const far = Math.hypot(...to) || 1;
+        const hit = cast(from, to.map((v) => v / far) as Point, far, faces);
+        const push = hit ? hit.t + LIFT / 2 - far : 0;
+        return push > 0 ? (p.map((v, k) => v + (to[k] / far) * push) as Point) : p;
+      });
+    });
+    return {
+      /** How far the breast goes to the inner and outer side of the nipple. */
+      wide: reach.map((n) => Math.abs(n) * STEP),
+      /** The length from the top to the foot, and to the nipple, over the middle. */
+      height: middle.walked[middle.walked.length - 1],
+      rise: middle.walked[middle.points.findIndex((p) => p[1] <= nipple[1])] ?? middle.walked[middle.walked.length - 1] / 2,
+      at: (across: number, down: number): Point => {
+        const n = Math.max(0, Math.min(even.length - 1, across / STEP - reach[0]));
+        const part = Math.max(0, Math.min(1, down)) * PARTS;
+        const [i, k] = [Math.min(even.length - 2, Math.floor(n)), Math.min(PARTS - 1, Math.floor(part))];
+        const [f, g] = [n - i, part - k];
+        return [0, 1, 2].map((x) => (1 - g) * ((1 - f) * even[i][k][x] + f * even[i + 1][k][x])
+          + g * ((1 - f) * even[i][k + 1][x] + f * even[i + 1][k + 1][x])) as Point;
+      },
+    };
   };
 
   const vertices: number[] = [];
@@ -212,42 +347,49 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
     const tall = Math.max(...ys) - Math.min(...ys);
     // Each breast's own lower edge: the lowest level at which the skin below the
     // nipple has come well forward of the ribs. The string under the bust runs there.
-    const feet = cups.map((_, i) => {
-      const nipple = nipples[i];
-      const front = (y: number) => facing(i === 0 ? 1 : -1, nipple, 0, y)?.[2] ?? -1;
+    const feet = nipples.map((nipple) => {
+      const front = (y: number) => {
+        const hit = cast([nipple[0], y, axis], [0, 0, 1], "farthest");
+        return hit ? axis + hit.t : -1;
+      };
       const ribs = front(under);
       let y = under;
       while (y < nipple[1] - ALWAYS_COVERED && front(y) < ribs + 0.3 * (nipple[2] - ribs)) y += 0.003;
       return y;
     });
     const foot = Math.min(...feet);
+    const ends: { inner: Point; outer: Point }[] = [];
     cups.forEach((cup, i) => {
       const side = i === 0 ? 1 : -1;
       const nipple = nipples[i];
       const apex = Math.max(cup.centre[1] + 0.9 * cup.radii[1], nipple[1] + 0.068);
-      const rise = apex - nipple[1], height = apex - foot;
+      const skin = breast(side, nipple, cup.radii[0], apex, foot);
       // Sized to the breast, and never so narrow that the covered circle would show outside.
       let half = 0.84 * cup.radii[0];
-      while (half < 3 * cup.radii[0] && (rise * half) / height / Math.hypot(1, half / height) < ALWAYS_COVERED + 0.002) half += 0.002;
-      sheet(piece, ([x, y]) => {
-        const at = apex - ((y - ys[0]) / tall) * height;
-        const across = ((x - centre) / wide) * half;
-        // Where the flat reaches past the breast, the fabric ends where the skin turns back.
-        const middle = facing(side, nipple, 0, at)!;
-        for (let k = 40; k > 0; k--) {
-          const p = facing(side, nipple, (across * k) / 40, at);
-          if (p && p[2] > middle[2] - 0.7 * cup.radii[0]) return p;
-        }
-        return middle;
+      const hides = (h: number) => (skin.rise * h) / skin.height / Math.hypot(1, h / skin.height) >= ALWAYS_COVERED + 0.002;
+      let covering = ALWAYS_COVERED;
+      while (covering < 3 * cup.radii[0] && !hides(covering)) covering += 0.002;
+      half = Math.max(half, covering);
+      // Drawn in to the breast on a side where it is narrower than the cup, so the edge keeps its line.
+      const grid = sheet(piece, ([x, y]) => {
+        const w = (x - centre) / wide;
+        const to = w < 0 ? 0 : 1; // across grows outwards, on both breasts
+        return skin.at(w * Math.max(covering, Math.min(half, skin.wide[to])), (y - ys[0]) / tall);
       });
+      const [inner, outer] = [grid[STEPS][0], grid[STEPS][STEPS]].sort((p, q) => Math.abs(p[0]) - Math.abs(q[0]));
+      ends.push({ inner, outer });
       // Up to behind the neck.
-      const halter = halterString(model, positions, side as 1 | -1, [nipple[0], apex, nipple[2]]);
-      cords.push(halter);
+      cords.push(halterString(model, positions, side as 1 | -1, grid[0][0]));
     });
-    const band = round(-Math.PI, Math.PI, () => foot);
+    // The string under the bust: between the cups, and from their outer corners round the back.
+    const [left, right] = ends;
+    cords.push([right.inner, left.inner]); // straight across the gap
+    const [a0, b0] = [angleOf(left.outer[0], left.outer[2]), angleOf(right.outer[0], right.outer[2]) + 2 * Math.PI];
+    const band = [left.outer, ...round(a0, b0, (t) => left.outer[1] + (right.outer[1] - left.outer[1]) * t).slice(1, -1), right.outer];
     cords.push(band);
-    bows.push({ at: band[0], out: [0, 0, -1] });
-    bows.push({ at: cords[cords.length - 2].at(-1)!, out: [0, 0, -1] });
+    bows.push({ at: band[Math.round(band.length / 2)], out: [0, 0, -1] });
+    // The halter strings meet behind the neck, where they are tied.
+    bows.push({ at: cords[cords.length - 3].at(-1)!, out: [0, 0, -1] });
   } else {
     const piece = bikini.top.pieces[0];
     const top = Math.max(...cups.map((cup, i) => Math.max(cup.centre[1] + 0.55 * cup.radii[1], nipples[i][1] + 0.052)));
@@ -263,7 +405,7 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
   const origin: Point = [0, crotch[1] + 0.055, depthAt(crotch[1] + 0.055)];
   const skinAt = (x: number, turn: number): Point => {
     const dir: Point = [0, Math.sin(turn), Math.cos(turn)];
-    const hit = cast([x, origin[1], origin[2]], dir, false);
+    const hit = cast([x, origin[1], origin[2]], dir, "nearest");
     let reach = (hit?.t ?? 0.08) + LIFT;
     // Between the legs a ray can pass the body by and go on down to a thigh.
     if (dir[1] < 0) reach = Math.min(reach, (origin[1] - crotch[1] + 0.004) / -dir[1]);
