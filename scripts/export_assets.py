@@ -23,6 +23,7 @@ FIRMNESS = ("minfirmness", "averagefirmness", "maxfirmness")
 RACES = ("african", "asian", "caucasian")
 LOCALS = [f"torso/measure-underbust-circ-{d}" for d in ("incr", "decr")]
 LOCALS += [f"torso/torso-scale-{m}-{d}" for m in ("horiz", "depth") for d in ("incr", "decr")]
+LOCALS += [f"torso/measure-shoulder-dist-{d}" for d in ("incr", "decr")]
 LOCALS += [f"breast/nipple-{m}-decr" for m in ("point", "size")]
 # This source target is broken: it moves the whole body, by up to 12 cm, not just the
 # breasts. Its young counterpart stands in for it.

@@ -69,3 +69,11 @@ Done 2026-12-25 (B1): build follows the cup until the person sets it (`buildFor`
 in `sizes.ts`). The ribcage search, holding the underbust, takes back about half
 of the added fat, so the effect is moderate at the waist and clearer at the hips
 and thighs.
+
+## Frame (B2)
+
+- A wider or deeper ribcage keeps the build the underbust has with a neutral one.
+  Without that the ribcage search paid for it by slimming the hips.
+- The source data has shoulder width but no slope. `src/model/frame.ts` lowers the
+  shoulders with one smooth function of position. Ramping the drop over only the
+  shoulder left a knob at its tip; spreading it into the upper arm did not.

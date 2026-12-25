@@ -1,4 +1,5 @@
 /** Blends the exported MakeHuman offsets into one vertex buffer (port of Anny's weighting). */
+import { type Frame, NEUTRAL_FRAME, slopeShoulders } from "./frame.ts";
 import { type Form, cupShape, flattenChest, raiseBreasts, NEUTRAL_FORM } from "./breast.ts";
 
 export interface Target { name: string; factors: string[] | null; offset: number; count: number }
@@ -25,6 +26,7 @@ export interface Shape {
   rightCups: number; // cup steps the right breast is larger than the left
   firmness: number; // the source data's; the breast form has its own in `form`
   form: Form;
+  frame: Frame; // ribcage and shoulders (frame.ts)
   locals: Record<string, number>; // signed; positive uses `-incr`, negative `-decr`
 }
 
@@ -35,7 +37,7 @@ export const AGE_MAX = 90;
 export const NEUTRAL_NIPPLES = { "nipple-point": -1, "nipple-size": -1 };
 
 export function defaultShape(): Shape {
-  return { age: AGE_MIN, muscle: 0.5, weight: 0.5, height: 0.5, proportions: 0.5, cupsize: 0.5, breast: null, breastRight: null, rightCups: 0, firmness: 0.5, form: { ...NEUTRAL_FORM }, locals: { ...NEUTRAL_NIPPLES } };
+  return { age: AGE_MIN, muscle: 0.5, weight: 0.5, height: 0.5, proportions: 0.5, cupsize: 0.5, breast: null, breastRight: null, rightCups: 0, firmness: 0.5, form: { ...NEUTRAL_FORM }, frame: { ...NEUTRAL_FRAME }, locals: { ...NEUTRAL_NIPPLES } };
 }
 
 /** Piecewise-linear weights over evenly spaced anchors 0..1. */
@@ -132,8 +134,9 @@ export class BodyModel {
   blend(shape: Shape, out = new Float32Array(this.base.length)): Float32Array {
     out.set(this.base);
     const factors = factorWeights(shape);
+    const locals = { ...shape.locals, "measure-shoulder-dist": shape.frame.shoulders };
     this.manifest.targets.forEach((target, n) => {
-      const weight = targetWeight(target, factors, shape.locals) * this.manifest.deltaScale;
+      const weight = targetWeight(target, factors, locals) * this.manifest.deltaScale;
       if (weight === 0) return;
       const { index, delta } = this.data[n];
       for (let i = 0; i < index.length; i++) {
@@ -148,6 +151,7 @@ export class BodyModel {
       const right = shape.breastRight ?? shape.breast;
       if (shape.breast !== 0 || right !== 0) raiseBreasts(this, out, this.cup(shape, out), shape.breast, shape.form, right);
     }
+    if (shape.frame.slope !== 0) slopeShoulders(this, out, shape.frame.slope);
     return out;
   }
 }

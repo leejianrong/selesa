@@ -43,9 +43,9 @@ Run `make` to list the other targets.
   inches under **Measurements**.
 - **Breast shape** has sag, firmness, spacing, position, projection and upper
   fullness. **Left and right** makes one side differ.
-- **Body** has build, height, age (25 and over) and skin tone. Build follows the
-  size (slighter under small cups, fuller from DD up) until you move it. Drag to
-  turn the model.
+- **Body** has build, height, ribcage width and depth, shoulder width and slope,
+  age (25 and over) and skin tone. Build follows the size (slighter under small
+  cups, fuller from DD up) until you move it. Drag to turn the model.
 - **Wear a bra, bikini or lingerie** puts on a soft cup, plunge, balconette or
   sports bra, a triangle or bandeau bikini, or a bralette, camisole or bodysuit
   set, and reshapes the breasts to suit. Pick a colour; bikinis and lingerie take
