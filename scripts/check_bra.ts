@@ -10,7 +10,7 @@ import { breastTriangles, selfIntersections } from "../src/model/checks.ts";
 import { loadModel } from "../src/model/load-node.ts";
 import { nippleOf, ribcageShape, sideVolumes } from "../src/model/measure.ts";
 import { PRESETS } from "../src/model/presets.ts";
-import { BANDS, sizeToCm, UK_CUPS } from "../src/model/sizes.ts";
+import { BANDS, buildFor, sizeToCm, UK_CUPS } from "../src/model/sizes.ts";
 import { drape, underFabric } from "../src/model/drape.ts";
 import { wear } from "../src/model/softbody.ts";
 import { solve } from "../src/model/solver.ts";
@@ -29,6 +29,7 @@ const tallies = styles.map((name) => ({ name, bare: [] as string[], crossing: []
 for (const [band, cup, preset, form] of bodies) {
   const base = defaultShape();
   Object.assign(base.form, form);
+  base.weight = buildFor(sizeToCm(band, cup));
   const { shape, positions } = solve(model, sizeToCm(band, cup), undefined, base);
   const flat = model.blend(ribcageShape(shape));
   const before = sideVolumes(model, positions, flat)[0];

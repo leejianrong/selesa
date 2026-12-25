@@ -59,7 +59,8 @@
     </details>
     <details>
       <summary>Body</summary>
-      <label>Build <input type="range" name="build" min="0" max="1" step="0.05" value="0.5" /></label>
+      <label>Build <input type="range" name="build" min="0" max="1" step="0.05" value="0.5" aria-describedby="build-auto" /></label>
+      <p class="note" id="build-auto">Follows the size until you move it.</p>
       <label>Height <input type="range" name="height" min="0" max="1" step="0.05" value="0.5" /></label>
       <label>Age <input type="range" name="age" min="25" max="90" step="1" value="25" /></label>
       <div id="tones" role="group" aria-label="Skin tone"></div>

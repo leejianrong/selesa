@@ -7,7 +7,7 @@ import { breastTriangles, selfIntersections } from "../src/model/checks.ts";
 import { loadModel } from "../src/model/load-node.ts";
 import { nippleOf, projection, ribcageShape, sideVolumes } from "../src/model/measure.ts";
 import { PRESETS } from "../src/model/presets.ts";
-import { sizeToCm } from "../src/model/sizes.ts";
+import { buildFor, sizeToCm } from "../src/model/sizes.ts";
 import { wear } from "../src/model/softbody.ts";
 import { solve } from "../src/model/solver.ts";
 import { ALWAYS_COVERED, type Cut, STYLE_NAMES, type StyleName, STYLES } from "../src/model/styles.ts";
@@ -17,6 +17,7 @@ const model = loadModel();
 function solved(band: number, cup: string, form: object = {}) {
   const base = defaultShape();
   Object.assign(base.form, form);
+  base.weight = buildFor(sizeToCm(band, cup)); // as the app opens
   const { shape, positions } = solve(model, sizeToCm(band, cup), undefined, base);
   return { positions, flat: model.blend(ribcageShape(shape)) };
 }

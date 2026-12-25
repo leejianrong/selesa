@@ -64,3 +64,8 @@ and up) with bigger torsos and often more fat. The app does not tie these today:
 band, cup and build are set separately. When shapes or limits are next changed,
 this is a reason to let constraints give a little (for example, build following
 size) so that bodies look natural.
+
+Done 2026-12-25 (B1): build follows the cup until the person sets it (`buildFor`
+in `sizes.ts`). The ribcage search, holding the underbust, takes back about half
+of the added fat, so the effect is moderate at the waist and clearer at the hips
+and thighs.

@@ -38,6 +38,7 @@ export interface BodySpec {
   bra: number | null; // index of a bra colour; null when none is worn
   braStyle: StyleName; // says nothing while no bra is worn
   trim: number | null; // index of a second colour for strings and edges; null matches
+  autoBuild: boolean; // the build follows the size; `sliders.build` then says nothing
   sliders: Record<Slider, number>;
 }
 export const TONE_COUNT = 6;
@@ -46,7 +47,7 @@ export const BRA_COLOUR_COUNT = 5;
 
 export function defaultSpec(): BodySpec {
   const sliders = Object.fromEntries(SLIDER_NAMES.map((name) => [name, SLIDERS[name][2]])) as Record<Slider, number>;
-  return { ...sizeToCm(34, "C"), system: "UK", unit: "cm", tone: DEFAULT_TONE, bra: null, braStyle: DEFAULT_STYLE, trim: null, sliders };
+  return { ...sizeToCm(34, "C"), system: "UK", unit: "cm", tone: DEFAULT_TONE, bra: null, braStyle: DEFAULT_STYLE, trim: null, autoBuild: true, sliders };
 }
 
 /** The fragment for a link, without the `#`. Defaults are left out. */
@@ -58,7 +59,11 @@ export function encodeSpec(spec: BodySpec): string {
   if (spec.bra !== null) out.set("bra", String(spec.bra));
   if (spec.bra !== null && spec.braStyle !== DEFAULT_STYLE) out.set("style", spec.braStyle);
   if (spec.bra !== null && spec.trim !== null) out.set("trim", String(spec.trim));
-  for (const name of SLIDER_NAMES) if (spec.sliders[name] !== SLIDERS[name][2]) out.set(name, String(spec.sliders[name]));
+  if (spec.autoBuild) out.set("build", "auto");
+  for (const name of SLIDER_NAMES) {
+    if (name === "build" && spec.autoBuild) continue;
+    if (spec.sliders[name] !== SLIDERS[name][2]) out.set(name, String(spec.sliders[name]));
+  }
   return out.toString();
 }
 
@@ -90,6 +95,8 @@ export function decodeSpec(fragment: string): BodySpec | "none" | "unknown" {
     const trim = number("trim", [-1, BRA_COLOUR_COUNT - 1, -1]);
     spec.trim = trim >= 0 ? Math.round(trim) : null;
   }
+  // A link from before builds followed the size leaves it out, and means average.
+  spec.autoBuild = values.get("build") === "auto";
   for (const name of SLIDER_NAMES) spec.sliders[name] = number(name, SLIDERS[name]);
   return spec;
 }
