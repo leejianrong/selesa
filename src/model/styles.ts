@@ -44,12 +44,14 @@ export interface Cut {
   gore: number;
   /** How far the cups reach towards the armpit, in a; null goes all round the body. */
   side: number | null;
-  /** A bikini: its pieces (patterns.ts) are laid over the body, and replace the shorts. */
+  /** A bikini or lingerie: fabric of its own laid over the body (drape.ts), replacing the shorts. */
   bottom?: boolean;
 }
 
 export interface Style extends Support, Cut {
   label: string;
+  /** Which of a designer's artwork goes on it (server/app.ts, DESIGN_KINDS). */
+  kind: "bra" | "bikini" | "lingerie";
 }
 
 /** Metres. A large cup pushed by its own width would drive the breasts into each other. */
@@ -60,6 +62,7 @@ export const ALWAYS_COVERED = 0.035;
 export const STYLES = {
   soft: {
     label: "Soft cup",
+    kind: "bra",
     lift: 0.45, raise: 0, room: 1.3, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0, apart: false, ease: 0, top: 0.45,
     band: { below: 0.024, above: 0.006 },
     strap: { half: 0.0085, out: 0.3, from: 0.06, to: 0.105 },
@@ -69,6 +72,7 @@ export const STYLES = {
   /** Cups pushed together, and a deep V between them. */
   plunge: {
     label: "Plunge",
+    kind: "bra",
     lift: 0.65, raise: 0.06, room: 1.2, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0.22, apart: true, ease: 35, top: 0.35,
     band: { below: 0.018, above: 0.004 },
     strap: { half: 0.0065, out: 0.5, from: 0.065, to: 0.105 },
@@ -78,6 +82,7 @@ export const STYLES = {
   /** A shelf from below: the highest lift, a low level edge and wide-set straps. */
   balconette: {
     label: "Balconette",
+    kind: "bra",
     lift: 0.72, raise: 0.12, room: 1.14, deepest: 1.1, wide: 1.06, tall: 0.82, push: 0, apart: false, ease: 25, top: 0.2,
     band: { below: 0.022, above: 0.006 },
     strap: { half: 0.0065, out: 0.85, from: 0.07, to: 0.105 },
@@ -87,6 +92,7 @@ export const STYLES = {
   /** Holds the breast close to the chest under a high-necked crop top. */
   sports: {
     label: "Sports",
+    kind: "bra",
     lift: 0.5, raise: 0, room: 1.05, deepest: 0.86, wide: 1.13, tall: 1, push: 0, apart: true, ease: 45, top: 1,
     band: { below: 0.04, above: 0.008 },
     strap: { half: 0.019, out: 0.25, from: 0.065, to: 0.105 },
@@ -96,15 +102,45 @@ export const STYLES = {
   /** Two small sliding triangles on strings, tied up at the neck: little lift. */
   triangle: {
     label: "Triangle bikini",
+    kind: "bikini",
     lift: 0.28, raise: 0, room: 1.3, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0, apart: false, ease: 0, top: 0.4,
     band: { below: 0.003, above: 0.0028 },
     strap: { half: 0.0028, out: 0, from: 0.03, to: 0.14, neck: 0.05 },
     neckline: { height: 0.9, clear: 0.068, slope: 0, inner: 0, outer: 0 },
     gore: -1, side: 0.9, bottom: true,
   },
+  /** Lingerie (lingerie.ts): soft things that hold a little, laid over the body like the bikinis. */
+  bralette: {
+    label: "Bralette set",
+    kind: "lingerie",
+    lift: 0.34, raise: 0, room: 1.25, deepest: 1.1, wide: 1.05, tall: 0.92, push: 0, apart: true, ease: 30, top: 0.5,
+    band: { below: 0.008, above: 0.006 },
+    strap: { half: 0.0028, out: 0, from: 0.06, to: 0.105 },
+    neckline: { height: 0.55, clear: 0.052, slope: 0, inner: 0, outer: 0 },
+    gore: -1, side: null, bottom: true,
+  },
+  camisole: {
+    label: "Camisole set",
+    kind: "lingerie",
+    lift: 0.2, raise: 0, room: 1.3, deepest: 1.1, wide: 1.1, tall: 0.95, push: 0, apart: true, ease: 35, top: 0.7,
+    band: { below: 0.008, above: 0.006 },
+    strap: { half: 0.0028, out: 0, from: 0.06, to: 0.105 },
+    neckline: { height: 0.55, clear: 0.052, slope: 0, inner: 0, outer: 0 },
+    gore: -1, side: null, bottom: true,
+  },
+  bodysuit: {
+    label: "Bodysuit",
+    kind: "lingerie",
+    lift: 0.3, raise: 0, room: 1.22, deepest: 1.05, wide: 1.08, tall: 0.95, push: 0, apart: true, ease: 35, top: 0.6,
+    band: { below: 0.008, above: 0.006 },
+    strap: { half: 0.0028, out: 0, from: 0.06, to: 0.105 },
+    neckline: { height: 0.55, clear: 0.052, slope: 0, inner: 0, outer: 0 },
+    gore: -1, side: null, bottom: true,
+  },
   /** A strapless band of fabric that presses a little. */
   bandeau: {
     label: "Bandeau bikini",
+    kind: "bikini",
     lift: 0.32, raise: 0, room: 1.18, deepest: 1, wide: 1.1, tall: 0.9, push: 0, apart: true, ease: 30, top: 0.6,
     band: { below: 0.008, above: 0.006 },
     strap: { half: 0.0028, out: 0, from: 0.06, to: 0.105 },

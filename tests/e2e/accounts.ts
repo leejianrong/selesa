@@ -67,8 +67,13 @@ await page.click("#design-list >> text=Try on");
 await page.waitForSelector("#result[data-printed][data-worn]", { timeout: 60_000 });
 assert.equal(await page.isChecked("[name=bra]"), true);
 const view = () => page.locator("#view").screenshot();
-// It is printed on every style: how it is laid out shows on each.
-for (const style of ["triangle", "bandeau", "plunge", "balconette", "sports", "soft"]) {
+// A design goes on its own kind of garment only. This one is a bra.
+// (Asked of the option itself: Playwright's isDisabled answers for the whole list.)
+const offered = (style: string) => page.$eval(`[name=braStyle] option[value="${style}"]`, (o) => !(o as HTMLOptionElement).disabled);
+assert.equal(await offered("triangle"), false);
+assert.equal(await offered("bralette"), false);
+// It is printed on every bra: how it is laid out shows on each.
+for (const style of ["plunge", "balconette", "sports", "soft"]) {
   await page.selectOption("[name=braStyle]", style);
   await page.waitForSelector(`#result[data-worn=${style}]`, { timeout: 60_000 });
   await page.check("[name=artRepeat]");
@@ -76,13 +81,33 @@ for (const style of ["triangle", "bandeau", "plunge", "balconette", "sports", "s
   await page.uncheck("[name=artRepeat]");
   assert.ok(!(await view()).equals(all), style);
 }
+// Without the artwork every style is offered again, and each other kind takes its own.
+await page.click("#remove-artwork");
+assert.equal(await offered("triangle"), true);
+for (const [kind, style] of [["Bikini", "triangle"], ["Lingerie", "bralette"]]) {
+  await page.click("#open-account");
+  await page.fill("#upload-design [name=name]", kind);
+  await page.selectOption("#upload-design [name=kind]", { label: kind });
+  await page.setInputFiles("#upload-design [name=file]", image);
+  await page.click("#upload-design button");
+  await page.locator("#design-list li", { hasText: kind }).getByRole("button", { name: "Try on" }).click();
+  await page.waitForSelector(`#result[data-printed][data-worn=${style}]`, { timeout: 60_000 });
+  await page.check("[name=artRepeat]");
+  const all = await view();
+  await page.uncheck("[name=artRepeat]");
+  assert.ok(!(await view()).equals(all), style);
+  await page.click("#remove-artwork");
+}
+await page.click("#open-account");
+await page.locator("#design-list li", { hasText: "Balcony" }).getByRole("button", { name: "Try on" }).click();
+await page.waitForSelector("#result[data-printed][data-worn=soft]", { timeout: 60_000 });
 const saved = page.waitForResponse((r) => r.request().method() === "PATCH" && r.ok());
 await page.fill("[name=artSize]", "14");
 await saved;
 await page.reload();
 await page.waitForSelector("#result[data-bust]");
 await page.click("text=My account");
-await page.click("#design-list >> text=Try on");
+await page.locator("#design-list li", { hasText: "Balcony" }).getByRole("button", { name: "Try on" }).click();
 assert.equal(await page.inputValue("[name=artSize]"), "14");
 assert.equal(await page.isChecked("[name=artRepeat]"), false);
 // Signing out takes the artwork off the screen.

@@ -367,6 +367,12 @@ saved bodies work as for a bra. `make bra` draws them to
 `docs/img/bikini-sheet*.png`. The owner's references are in
 [bikini-notes.md](bikini-notes.md).
 
+C3 built (2026-12-25): bralette, camisole and bodysuit, each with briefs, from
+the approved flats (`src/model/lingerie.ts`), laid on the body by
+`src/model/fit-lingerie.ts`. Lace is drawn as an opaque paler net, so it never
+shows skin. A design marked bra, bikini or lingerie goes on that kind only;
+"other" goes on any. `make bra` draws the sets to `docs/img/lingerie-worn*.png`.
+
 ## B: Body realism
 
 | Slice | Delivers | Done when |

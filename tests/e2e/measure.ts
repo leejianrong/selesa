@@ -113,7 +113,7 @@ await page.click("#share");
 assert.match(await page.inputValue("#link input"), /bra=3/);
 assert.doesNotMatch(await page.inputValue("#link input"), /style=/);
 // Each style changes the body again, and travels in the link.
-for (const style of ["triangle", "bandeau", "plunge", "balconette", "sports"]) {
+for (const style of ["triangle", "bandeau", "bralette", "camisole", "bodysuit", "plunge", "balconette", "sports"]) {
   const last = await picture();
   await page.selectOption("[name=braStyle]", style);
   await page.waitForSelector(`#result[data-worn=${style}]`, { timeout: 60_000 });

@@ -112,9 +112,18 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   const cloth = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
   cloth.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, art, { middle, braColour });
-    shader.vertexShader = "varying vec3 vPlace;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vPlace = position;");
-    shader.fragmentShader = "uniform vec3 braColour;\nvarying vec3 vPlace;\n" + print +
-      shader.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = printOn(braColour);");
+    shader.vertexShader = "attribute float lace;\nvarying float vLace;\nvarying vec3 vPlace;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vPlace = position;\n vLace = lace;");
+    // Lace is as solid as the rest: a paler net with rings, never a window.
+    shader.fragmentShader = "uniform vec3 braColour;\nvarying float vLace;\nvarying vec3 vPlace;\n" + print +
+      shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+        diffuseColor.rgb = printOn(braColour);
+        if (vLace > 0.5) {
+          vec2 uv = vec2(atan(vPlace.x, vPlace.z - (middle.z - 0.12)) * 0.15, vPlace.y) / 0.009;
+          vec2 net = abs(fract(vec2(uv.x + uv.y, uv.x - uv.y)) - 0.5);
+          float ring = abs(length(fract(uv) - 0.5) - 0.24);
+          float thread = max(step(0.4, max(net.x, net.y)), 1.0 - step(0.07, ring));
+          diffuseColor.rgb = mix(mix(braColour, vec3(0.62), 0.45), braColour * 0.85, thread);
+        }`);
   };
   const fabric = new THREE.Mesh(new THREE.BufferGeometry(), cloth);
   /** Draws a bikini's pieces, cords and bows, or takes them away. */
@@ -125,6 +134,7 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
     fabric.geometry.dispose();
     fabric.geometry = new THREE.BufferGeometry();
     fabric.geometry.setAttribute("position", new THREE.BufferAttribute(drape.positions, 3));
+    fabric.geometry.setAttribute("lace", new THREE.BufferAttribute(drape.lace, 1));
     fabric.geometry.setIndex(new THREE.BufferAttribute(drape.indices, 1));
     fabric.geometry.computeVertexNormals();
     bows.add(fabric);

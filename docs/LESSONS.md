@@ -1,6 +1,6 @@
 # What we learnt
 
-From building the bras and bikinis (to 2026-12-25). The judgements on looks are
+From building the bras, bikinis and lingerie (to 2026-12-25). The judgements on looks are
 from renders, by the owner or by whoever built it; none come from real fittings.
 
 ## What works
@@ -13,6 +13,9 @@ from renders, by the owner or by whoever built it; none come from real fittings.
 | Pull strings taut: they bridge hollows and leave the skin | A string that follows every dip looks crooked |
 | Describe a style as data, with its own checks | A new bra is an entry in `styles.ts` and a test, not new drawing code |
 | Where a breast would fold through itself, even out the cup's movement | Removes most crossing on large sizes without touching other bodies |
+| Place each row of a brief by distance measured along the skin from the middle line | A straight or curved edge on the flat stays one on the body |
+| Join a strap to a point of the garment's own mesh | No gap between the strap and the cup |
+| Run the browser tests after making a mesh finer | A list that was fine in Node overflowed the worker's stack |
 | Check cover on every size, sag and preset (`make bra-check`) | It found gaps that a handful of sample sizes did not |
 
 ## What looks good
@@ -30,6 +33,8 @@ from renders, by the owner or by whoever built it; none come from real fittings.
 | Strings painted or following the skin | Bent and crooked |
 | Laying cups on in level slices | Ledges under the breast, a doubled hem, wavy edges, strings short of the points |
 | Casting every ray against the whole torso | Large bikinis took up to 15 s to appear |
+| Placing briefs one way between the legs and another at the hips, blended | Notched leg lines and a ragged back |
+| Casting straps against the torso alone, or picking the outermost hit | Straps stopped short at the shoulder, or ran under the skin |
 
 ## Still weak
 
@@ -43,6 +48,8 @@ from renders, by the owner or by whoever built it; none come from real fittings.
 - The sports style flattens large breasts only modestly. On small sizes the bra
   styles differ more in cut than in shape. A faint peak can show at the nipple.
 - 42J and 44J with the Narrow preset still cross slightly in some styles.
+- Lace is a flat printed net: no open holes, scallops or raised pattern.
+- Lingerie takes two to five seconds to appear (cloud container, not a phone).
 - Large cups are an extrapolation of the source data
   ([shape checks](shape-checks.md)).
 

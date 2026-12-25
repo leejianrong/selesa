@@ -9,7 +9,7 @@ export interface Tool {
   current: () => string;
   open: (link: string) => void;
   /** Puts an image on the bra, wearing it if need be; `null` takes the image off. */
-  print: (url: string | null) => Promise<unknown>;
+  print: (url: string | null, kind?: string) => Promise<unknown>;
   layout: (cm: number, repeat: boolean) => void;
 }
 
@@ -124,7 +124,8 @@ export async function startAccount(tool: Tool) {
         $("#artwork-name").textContent = design.name;
         artwork.hidden = false;
         dialog.close();
-        await tool.print(`/api/designs/${design.id}/file`);
+        $("#artwork-kind").textContent = design.kind === "other" ? "" : `A ${design.kind} design goes on ${design.kind} styles only.`;
+        await tool.print(`/api/designs/${design.id}/file`, design.kind);
       }),
       button("Delete", async () => {
         if (confirm(`Delete "${design.name}"?`)) {

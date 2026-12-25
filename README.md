@@ -45,10 +45,12 @@ Run `make` to list the other targets.
   fullness. **Left and right** makes one side differ.
 - **Body** has build, height, age (25 and over) and skin tone. Drag to turn the
   model.
-- **Wear a bra or bikini** puts on a soft cup, plunge, balconette or sports bra,
-  or a triangle or bandeau bikini, and reshapes the breasts to suit. Pick a
-  colour; bikinis take a second one for strings and edges.
-- With accounts, a designer can upload artwork and see it on any of these.
+- **Wear a bra, bikini or lingerie** puts on a soft cup, plunge, balconette or
+  sports bra, a triangle or bandeau bikini, or a bralette, camisole or bodysuit
+  set, and reshapes the breasts to suit. Pick a colour; bikinis and lingerie take
+  a second one for strings and edges.
+- With accounts, a designer can upload artwork and see it on the kind of garment
+  it was made for.
 - **Copy link** saves the body and what it wears in the address. A link always opens clothed.
 - `review.html` steps through every size so you can mark each good or wrong.
 

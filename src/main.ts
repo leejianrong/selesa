@@ -290,6 +290,12 @@ async function start() {
   style.addEventListener("change", update);
   const styleRow = document.querySelector<HTMLElement>("#bra-style")!;
   const trimRow = document.querySelector<HTMLElement>("#trim-row")!;
+  // A design goes only on its own kind of garment; "other" goes on any.
+  let printedKind: string | null = null;
+  const fits = (name: StyleName) => printedKind === null || printedKind === "other" || STYLES[name].kind === printedKind;
+  function offerStyles() {
+    for (const option of style.options) option.disabled = !fits(option.value as StyleName);
+  }
   function wearing(on: boolean) {
     bra.checked = on;
     colours.hidden = !on;
@@ -319,6 +325,8 @@ async function start() {
     const spec = decodeSpec(location.hash);
     note = spec === "unknown" ? "This link is from a different version, so the default body is shown." : "";
     if (spec !== "none") apply(spec === "unknown" ? defaultSpec() : spec);
+    // A link may ask for a garment the artwork on screen does not go on: it comes off.
+    if (bra.checked && !fits(style.value as StyleName)) document.querySelector<HTMLElement>("#remove-artwork")!.click();
     showFields();
     update();
   }
@@ -342,10 +350,16 @@ async function start() {
   openLink();
   void startAccount({
     current: () => encodeSpec(currentSpec()),
-    async print(url) {
-      if (url && !bra.checked) {
-        wearing(true);
-        update();
+    async print(url, kind) {
+      printedKind = url ? kind ?? "other" : null;
+      offerStyles();
+      if (url) {
+        const other = !fits(style.value as StyleName);
+        if (other) style.value = STYLE_NAMES.find(fits)!;
+        if (other || !bra.checked) {
+          wearing(true);
+          update();
+        }
       }
       await viewer.setArtwork(url);
       if (url) result.dataset.printed = "yes";

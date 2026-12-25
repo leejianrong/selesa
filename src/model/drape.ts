@@ -5,6 +5,7 @@
  * tight between the pieces.
  */
 import type { BodyModel } from "./body.ts";
+import { fitLingerie } from "./fit-lingerie.ts";
 import { subdivider } from "./subdivide.ts";
 import { crotchVertex } from "./clothing.ts";
 import { nippleOf } from "./measure.ts";
@@ -19,6 +20,8 @@ export interface Drape {
   indices: Uint32Array;
   /** Lines drawn as cords: the bound edges of each piece, and the strings. */
   cords: Point[][];
+  /** 1 where a vertex is lace: opaque fabric with a pattern. */
+  lace: Float32Array;
   /** Where a bow sits, and the way it faces. */
   bows: { at: Point; out: Point }[];
 }
@@ -111,7 +114,18 @@ function skinAsDrawn(model: BodyModel, positions: Float32Array) {
       return faces;
     };
   };
-  return { cast: caster(skin, triangles), cutter };
+  // The torso stops short of the tops of the shoulders, so straps need the whole skin.
+  /** The triangles cut by a plane, given its normal and a point on it. */
+  const section = (normal: Point, point: Point) => {
+    const offset = (v: number) => [0, 1, 2].reduce((sum, k) => sum + (skin[v * 3 + k] - point[k]) * normal[k], 0);
+    const faces: number[] = [];
+    for (let f = 0; f < triangles.length; f += 3) {
+      const [a, b, c] = [offset(triangles[f]), offset(triangles[f + 1]), offset(triangles[f + 2])];
+      if (Math.min(a, b, c) <= 1e-6 && Math.max(a, b, c) >= -1e-6) faces.push(f);
+    }
+    return faces;
+  };
+  return { section, cast: caster(skin, triangles), castAll: caster(skin, Array.from(cached.fine.triangles)), cutter };
 }
 const drawn = new WeakMap<BodyModel, { fine: ReturnType<typeof subdivider>; triangles: number[] }>();
 
@@ -134,8 +148,8 @@ function onPiece(piece: Piece, s: number, t: number): Flat {
 
 /** `cups` are the wearer's left (positive x) and right. */
 export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup], style: StyleName): Drape {
-  const bikini = BIKINIS.find((b) => b.label.toLowerCase() === style)!;
-  const { cast, cutter } = skinAsDrawn(model, positions);
+  const bikini = BIKINIS.find((b) => b.label.toLowerCase() === style)!; // none for lingerie
+  const { cast, castAll, cutter, section } = skinAsDrawn(model, positions);
   const at = (v: number): Point => [positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2]];
   const nipples = [nippleOf(model, positions, 1), nippleOf(model, positions, -1)];
   const under = Math.min(...cups.map((cup) => cup.centre[1] - cup.radii[1])) - 0.004;
@@ -285,23 +299,22 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
   const indices: number[] = [];
   const cords: Point[][] = [];
   const bows: Drape["bows"] = [];
-  /** Adds a piece, `place` saying where each point of the flat goes, and binds its edges. */
-  const sheet = (piece: Piece, place: (flat: Flat) => Point, taut = false, across = STEPS) => {
+  const lace: number[] = [];
+  /**
+   * Adds a sheet of fabric, `at` saying where each (s, t) goes, s across and t
+   * down, each 0 to 1. `taut` says which points are pulled straight over hollows.
+   */
+  const mesh = (across: number, down: number, at: (s: number, t: number) => Point, sheer = false, taut?: (p: Point) => boolean) => {
     const first = vertices.length / 3;
     const grid: Point[][] = [];
-    for (let j = 0; j <= STEPS; j++) {
-      grid.push([]);
-      for (let i = 0; i <= across; i++) {
-        const p = place(onPiece(piece, i / across, j / STEPS));
-        grid[j].push(p);
-      }
-    }
+    for (let j = 0; j <= down; j++) grid.push(Array.from({ length: across + 1 }, (_, i) => at(i / across, j / down)));
     // Fabric under tension bridges hollows: a point inside the line of its
     // neighbours, across or down, is drawn out to it.
     for (let pass = 0; taut && pass < 80; pass++) {
-      for (let j = 0; j <= STEPS; j++) {
+      for (let j = 0; j <= down; j++) {
         for (let i = 0; i <= across; i++) {
           const p = grid[j][i];
+          if (!taut(p)) continue;
           for (const [a, b] of [[grid[j][i - 1], grid[j][i + 1]], [grid[j - 1]?.[i], grid[j + 1]?.[i]]]) {
             if (!a || !b) continue;
             const x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2;
@@ -310,14 +323,25 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
         }
       }
     }
-    vertices.push(...grid.flat(2));
-    for (let j = 0; j < STEPS; j++) {
+    for (const row of grid) for (const point of row) vertices.push(...point); // a fine sheet is too long to spread at once
+    for (let n = 0; n < (across + 1) * (down + 1); n++) lace.push(sheer ? 1 : 0);
+    for (let j = 0; j < down; j++) {
       for (let i = 0; i < across; i++) {
         const a = first + j * (across + 1) + i, b = a + 1, c = a + across + 1, d = c + 1;
         indices.push(a, c, b, b, c, d);
       }
     }
-    cords.push([...grid[0], ...grid.map((row) => row[across]), ...[...grid[STEPS]].reverse(), ...grid.map((row) => row[0]).reverse()]);
+    return grid;
+  };
+  /** Binds the edges of a sheet, all round. */
+  const bind = (grid: Point[][]) => {
+    const [across, down] = [grid[0].length - 1, grid.length - 1];
+    cords.push([...grid[0], ...grid.map((row) => row[across]), ...[...grid[down]].reverse(), ...grid.map((row) => row[0]).reverse()]);
+  };
+  /** Adds a piece, `place` saying where each point of the flat goes, and binds its edges. */
+  const sheet = (piece: Piece, place: (flat: Flat) => Point, taut = false, across = STEPS, sheer = false) => {
+    const grid = mesh(across, STEPS, (s, t) => place(onPiece(piece, s, t)), sheer, taut ? () => true : undefined);
+    bind(grid);
     return grid;
   };
 
@@ -339,7 +363,44 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
     bows.push({ at: p, out: [Math.sin(angle), 0, Math.cos(angle)] });
   };
 
-  // The top.
+  // The bottom. Each half hangs from the waist and passes down under the body: the
+  // flat's height is measured along the skin of the middle line.
+  const origin: Point = [0, crotch[1] + 0.055, depthAt(crotch[1] + 0.055)];
+  const skinAt = (x: number, turn: number): Point => {
+    const dir: Point = [0, Math.sin(turn), Math.cos(turn)];
+    const hit = cast([x, origin[1], origin[2]], dir, "nearest");
+    let reach = (hit?.t ?? 0.08) + LIFT;
+    // Between the legs a ray can pass the body by and go on down to a thigh.
+    if (dir[1] < 0) reach = Math.min(reach, (origin[1] - crotch[1] + 0.004) / -dir[1]);
+    return [x, origin[1] + dir[1] * reach, origin[2] + dir[2] * reach];
+  };
+  /** The middle line from a height down to underneath, front or back: its length, and the turn at a length along it. */
+  const midline = (top: number, forwards: boolean) => {
+    const profile: [number, number][] = [];
+    let walked = 0, last: Point | null = null;
+    for (let i = -20; i <= 90; i += 2) {
+      const degrees = forwards ? -i : 180 + i;
+      const turn = (degrees * Math.PI) / 180;
+      const p = skinAt(0, turn);
+      if (p[1] > top) continue;
+      if (last) walked += Math.hypot(p[1] - last[1], p[2] - last[2]);
+      profile.push([walked, turn]);
+      last = p;
+    }
+    const turnAt = (length: number) => {
+      const i = Math.max(1, profile.findIndex(([l]) => l >= length));
+      const [[l0, a0], [l1, a1]] = [profile[i - 1], profile[i] ?? profile[i - 1]];
+      return l1 === l0 ? a0 : a0 + ((a1 - a0) * (length - l0)) / (l1 - l0);
+    };
+    return { walked, turnAt };
+  };
+
+  if (!bikini) {
+    fitLingerie({ style, model, positions, cups, nipples, under, crotch: crotch[1], axis, cast, castAll, section, outside, angleOf, skinAt, depthAt, midline, mesh, bind, sheet, round, cords, bows });
+    return { positions: Float32Array.from(vertices), indices: Uint32Array.from(indices), lace: Float32Array.from(lace), cords, bows };
+  }
+
+  // The bikini's top.
   if (style === "triangle") {
     const piece = bikini.top.pieces[0];
     const xs = piece.corners.map((c) => c[0]), ys = piece.corners.map((c) => c[1]);
@@ -400,37 +461,10 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
     bowAt(back[Math.floor(back.length / 2)]);
   }
 
-  // The bottom. Each half hangs from the waist and passes down under the body: the
-  // flat's height is measured along the skin of the middle line.
-  const origin: Point = [0, crotch[1] + 0.055, depthAt(crotch[1] + 0.055)];
-  const skinAt = (x: number, turn: number): Point => {
-    const dir: Point = [0, Math.sin(turn), Math.cos(turn)];
-    const hit = cast([x, origin[1], origin[2]], dir, "nearest");
-    let reach = (hit?.t ?? 0.08) + LIFT;
-    // Between the legs a ray can pass the body by and go on down to a thigh.
-    if (dir[1] < 0) reach = Math.min(reach, (origin[1] - crotch[1] + 0.004) / -dir[1]);
-    return [x, origin[1] + dir[1] * reach, origin[2] + dir[2] * reach];
-  };
   const hips = Math.hypot(...[0, 2].map((k) => outside(Math.PI / 2, waist, 0)[k] - (k === 2 ? axis : 0))) / 0.165;
   const corners: Record<string, [Point, Point]> = {};
   for (const [name, part, forwards] of [["front", bikini.front, true], ["back", bikini.back, false]] as const) {
-    // The profile from the waist to underneath, as turns and the length walked to each.
-    const profile: [number, number][] = [];
-    let walked = 0, last: Point | null = null;
-    for (let i = -20; i <= 90; i += 2) {
-      const degrees = forwards ? -i : 180 + i;
-      const turn = (degrees * Math.PI) / 180;
-      const p = skinAt(0, turn);
-      if (p[1] > waist) continue;
-      if (last) walked += Math.hypot(p[1] - last[1], p[2] - last[2]);
-      profile.push([walked, turn]);
-      last = p;
-    }
-    const turnAt = (length: number) => {
-      const i = Math.max(1, profile.findIndex(([l]) => l >= length));
-      const [[l0, a0], [l1, a1]] = [profile[i - 1], profile[i] ?? profile[i - 1]];
-      return l1 === l0 ? a0 : a0 + ((a1 - a0) * (length - l0)) / (l1 - l0);
-    };
+    const { walked, turnAt } = midline(waist, forwards);
     const deep = Math.max(...part.pieces[0].corners.map((c) => c[1]));
     const grid = sheet(part.pieces[0], ([x, y]) => skinAt((x / 100) * (y < deep / 2 ? 1 + (hips - 1) * (1 - (2 * y) / deep) : 1),
       turnAt(Math.max(0, Math.min(1, y / deep)) * walked)));
@@ -446,7 +480,7 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
     cords.push(string);
     bowAt(string[Math.round(string.length * 0.4)]);
   }
-  return { positions: Float32Array.from(vertices), indices: Uint32Array.from(indices), cords, bows };
+  return { positions: Float32Array.from(vertices), indices: Uint32Array.from(indices), lace: Float32Array.from(lace), cords, bows };
 }
 
 /**
@@ -494,4 +528,33 @@ function halterString(model: BodyModel, positions: Float32Array, side: 1 | -1, a
   });
   behind[behind.length - 1][0] = 0; // the two meet
   return [...taut.map(([y, z]): Point => [across(y), y, z + lifted]), ...behind];
+}
+
+/**
+ * Whether the skin at a vertex has fabric in front of it: a line out from the
+ * skin, the way it faces, meets the drape within a few centimetres.
+ */
+export function underFabric(model: BodyModel, positions: Float32Array, { positions: fabric, indices }: Drape) {
+  const cast = caster(fabric, Array.from(indices));
+  const every = Array.from({ length: indices.length / 3 }, (_, i) => i * 3);
+  return (v: number): boolean => {
+    const normal = [0, 0, 0];
+    for (let f = 0; f < model.torso.length; f += 3) {
+      const corners = [model.torso[f], model.torso[f + 1], model.torso[f + 2]];
+      if (!corners.includes(v)) continue;
+      const [a, b, c] = corners.map((i) => positions.subarray(i * 3, i * 3 + 3));
+      const [u, w] = [b, c].map((to) => [0, 1, 2].map((k) => to[k] - a[k]));
+      for (let k = 0; k < 3; k++) normal[k] += u[(k + 1) % 3] * w[(k + 2) % 3] - u[(k + 2) % 3] * w[(k + 1) % 3];
+    }
+    const size = Math.hypot(...normal) || 1;
+    const dir = normal.map((n) => n / size) as Point;
+    const from = dir.map((d, k) => positions[v * 3 + k] - d * 0.001) as Point;
+    // In the cleft the skin faces sideways and the fabric spans it, so along the
+    // middle line it may be straight in front or behind instead.
+    const ways = Math.abs(positions[v * 3]) < 0.008 ? [dir, [0, 0, Math.sign(dir[2])] as Point] : [dir];
+    return ways.some((way) => {
+      const hit = cast(from, way, "nearest", every);
+      return hit !== null && hit.t < 0.05;
+    });
+  };
 }
