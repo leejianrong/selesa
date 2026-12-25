@@ -176,11 +176,11 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
    * measured along the skin, so that fabric laid on it follows the underside
    * without a step.
    */
-  const breast = (side: number, nipple: Point, radius: number, top: number, foot: number) => {
+  const breast = (side: number, nipple: Point, radius: number, top: number, foot: number, outward = 0.3) => {
     const least = 2 * ALWAYS_COVERED; // always this far to each side, standing out or not
-    const length = Math.hypot(0.3, 1);
-    const ahead: Point = [(side * 0.3) / length, 0, 1 / length];
-    const aside: Point = [side / length, 0, -0.3 / length];
+    const length = Math.hypot(outward, 1);
+    const ahead: Point = [(side * outward) / length, 0, 1 / length];
+    const aside: Point = [side / length, 0, -outward / length];
     const depth = radius; // how far behind the nipple the slices turn
     const cut = cutter(aside);
     const slices = new Map<number, { points: Point[]; walked: number[] } | null>();
@@ -215,7 +215,9 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
           if (step < 0) {
             // The breast ends where its skin turns back up, or drops away down the ribs.
             const back = Math.hypot(p[0] - last[0], p[2] - last[2]);
-            if (p[1] > last[1] + 0.0005 || (p[1] < foot && last[1] - p[1] > 2 * back)) break;
+            // Never far below the breast's lower edge: at the side of the body the
+            // ribs slope away and would carry a slice on down to the hip.
+            if (p[1] > last[1] + 0.0005 || (p[1] < foot && last[1] - p[1] > 2 * back) || p[1] < foot - 0.02) break;
           }
           points.push((last = p));
         }
@@ -274,8 +276,9 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
         const to = [0, 1, 2].map((k) => p[k] - from[k] - off * aside[k]) as Point;
         const far = Math.hypot(...to) || 1;
         const hit = cast(from, to.map((v) => v / far) as Point, far, faces);
-        const push = hit ? hit.t + LIFT / 2 - far : 0;
-        return push > 0 ? (p.map((v, k) => v + (to[k] / far) * push) as Point) : p;
+        const push = hit ? hit.t + LIFT - far : 0;
+        // A ray that finds only skin far off has passed the breast by: leave the point be.
+        return push > 0 && push < 0.012 ? (p.map((v, k) => v + (to[k] / far) * push) as Point) : p;
       });
     });
     return {
@@ -332,6 +335,18 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
       }
     }
     return grid;
+  };
+  /** A sheet as `sheet` would lay it, to try before putting it on. */
+  const trial = (at: (s: number, t: number) => Point) => {
+    const points: number[] = [], faces: number[] = [];
+    for (let j = 0; j <= STEPS; j++) for (let i = 0; i <= STEPS; i++) points.push(...at(i / STEPS, j / STEPS));
+    for (let j = 0; j < STEPS; j++) {
+      for (let i = 0; i < STEPS; i++) {
+        const a = j * (STEPS + 1) + i, c = a + STEPS + 1;
+        faces.push(a, c, a + 1, a + 1, c, c + 1);
+      }
+    }
+    return { positions: Float32Array.from(points), indices: Uint32Array.from(faces) } as Drape;
   };
   /** Binds the edges of a sheet, all round. */
   const bind = (grid: Point[][]) => {
@@ -424,19 +439,29 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
       const side = i === 0 ? 1 : -1;
       const nipple = nipples[i];
       const apex = Math.max(cup.centre[1] + 0.9 * cup.radii[1], nipple[1] + 0.068);
-      const skin = breast(side, nipple, cup.radii[0], apex, foot);
+      let skin = breast(side, nipple, cup.radii[0], apex, foot);
       // Sized to the breast, and never so narrow that the covered circle would show outside.
       let half = 0.84 * cup.radii[0];
       const hides = (h: number) => (skin.rise * h) / skin.height / Math.hypot(1, h / skin.height) >= ALWAYS_COVERED + 0.002;
       let covering = ALWAYS_COVERED;
       while (covering < 3 * cup.radii[0] && !hides(covering)) covering += 0.002;
       half = Math.max(half, covering);
-      // Drawn in to the breast on a side where it is narrower than the cup, so the edge keeps its line.
-      const grid = sheet(piece, ([x, y]) => {
+      const place = (on: typeof skin) => ([x, y]: Flat) => {
         const w = (x - centre) / wide;
         const to = w < 0 ? 0 : 1; // across grows outwards, on both breasts
-        return skin.at(w * Math.max(covering, Math.min(half, skin.wide[to])), (y - ys[0]) / tall);
-      });
+        return on.at(w * Math.max(covering, Math.min(half, on.wide[to])), (y - ys[0]) / tall);
+      };
+      // Near the side of a narrow body the cup may run out before the covered
+      // circle does: only then, face it further out.
+      const close = model.torsoVertices.filter((v) =>
+        Math.hypot(...[0, 1, 2].map((k) => positions[v * 3 + k] - nipple[k])) < ALWAYS_COVERED);
+      for (const outward of [0.4, 0.5, 0.65]) {
+        const under = underFabric(model, positions, trial((s, t) => place(skin)(onPiece(piece, s, t))));
+        if (close.every(under)) break;
+        skin = breast(side, nipple, cup.radii[0], apex, foot, outward);
+      }
+      // Drawn in to the breast on a side where it is narrower than the cup, so the edge keeps its line.
+      const grid = sheet(piece, place(skin));
       const [inner, outer] = [grid[STEPS][0], grid[STEPS][STEPS]].sort((p, q) => Math.abs(p[0]) - Math.abs(q[0]));
       ends.push({ inner, outer });
       // Up to behind the neck.

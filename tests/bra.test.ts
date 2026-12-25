@@ -112,6 +112,23 @@ describe.each(["triangle", "bandeau", "bralette", "camisole", "bodysuit"] as con
   }, 30_000);
 });
 
+// Narrow bodies with little breast: the cup once left skin bare beside the
+// nipple, and its outer edge ran in spikes down the ribs.
+test.each([[44, "A", undefined], [28, "C", "Wide set"]] as const)("triangle cups on %i%s %s cover and stay on the breast", (band, cup, preset) => {
+  const it = fitted(solved(band, cup, preset ? PRESETS[preset] : {}), "triangle");
+  const cupPoints = it.made!.positions.subarray(0, 2 * 41 * 41 * 3);
+  for (const side of [1, -1] as const) {
+    const nipple = nippleOf(model, it.positions, side);
+    for (const v of model.torsoVertices) {
+      if (Math.hypot(...[0, 1, 2].map((k) => it.positions[v * 3 + k] - nipple[k])) < ALWAYS_COVERED - 0.005) expect(covered(it, v, "triangle")).toBe(true);
+    }
+    const first = side === 1 ? 0 : cupPoints.length / 2;
+    for (let i = first; i < first + cupPoints.length / 2; i += 3) {
+      expect(Math.hypot(cupPoints[i] - nipple[0], cupPoints[i + 1] - nipple[1], cupPoints[i + 2] - nipple[2])).toBeLessThan(0.15);
+    }
+  }
+}, 60_000);
+
 // These folded through themselves before the cup's movement was evened out.
 describe("on a large breast", () => {
   const triangles = breastTriangles(model);
