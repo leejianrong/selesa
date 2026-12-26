@@ -410,6 +410,12 @@ vertex by vertex; fabric follows the skin under it, evened out on the chest and
 between the legs, with the skin it hides painted its colour in case any comes
 through.
 
+**B3, as built.** A "Rounded shoulders" slider, separate from the pose and on by
+any amount over 0: the low back flattens, the ribs tip forward, the shoulders
+roll in and the head comes forward. It is display only: sizes are measured
+upright. The breasts tip with the chest as one piece; they are not re-hung for
+the new angle. Saved in links and saved bodies.
+
 ## R: Runway
 
 | Slice | Delivers | Done when |

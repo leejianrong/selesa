@@ -103,12 +103,13 @@ function currentSpec(): BodySpec {
     braStyle: field<HTMLSelectElement>("braStyle").value as StyleName,
     autoBuild,
     pose: field<HTMLSelectElement>("pose").value as PoseName,
+    posture: Number(field("posture").value),
     sliders: Object.fromEntries(SLIDER_NAMES.map((name) => [name, name === "build" && autoBuild ? SLIDERS.build[2] : Number(field(name).value)])) as Record<Slider, number>,
   };
 }
 
-/** The sliders that make the body; the artwork's size is not one. */
-const shapeSliders = () => form.querySelectorAll<HTMLInputElement>("input[type=range]:not([name=artSize], .detail)");
+/** The sliders that make the body; the artwork's size and the posture are not. */
+const shapeSliders = () => form.querySelectorAll<HTMLInputElement>("input[type=range]:not([name=artSize], .detail, .stance)");
 
 async function start() {
   const { model, viewer, data } = await startApp();
@@ -121,6 +122,7 @@ async function start() {
   const detailOptions = document.querySelector<HTMLElement>("#detail-options")!;
   let solvedShape: Shape | undefined;
   const poseSelect = field<HTMLSelectElement>("pose");
+  const posture = field<HTMLInputElement>("posture");
   for (const name of POSE_NAMES) poseSelect.add(new Option(POSES[name], name));
   // The body as solved (and worn), before any pose, and its skeleton.
   let standing: Float32Array | undefined;
@@ -147,11 +149,12 @@ async function start() {
   const putOn = () => worn && viewer.setBra({ ...worn, drape: worn.drape && posed ? poseDrape(model, standing!, posed, worn.drape) : worn.drape, below: below(), colour: Object.values(BRA_COLOURS)[braColour], trim: trimColour === null ? undefined : Object.values(BRA_COLOURS)[trimColour] });
   /** Shows the body in the chosen pose, with what it is wearing. */
   const draw = () => {
-    posed = pose(model, standing!, joints, poseSelect.value as PoseName);
+    posed = pose(model, standing!, joints, poseSelect.value as PoseName, Number(posture.value));
     viewer.show(posed ? skinned(model, standing!, posed) : standing!);
     showDetail();
     putOn();
     result.dataset.pose = poseSelect.value;
+    result.dataset.posture = posture.value;
   };
   const wearer = createWearer(data.manifest, data.bin, ({ positions, cover, style, drape }) => {
     worn = { cover, style, drape };
@@ -287,6 +290,7 @@ async function start() {
     for (const slider of shapeSliders()) slider.value = slider.defaultValue;
     autoBuild = true;
     poseSelect.value = DEFAULT_POSE;
+    posture.value = posture.defaultValue;
     preset.value = "";
     detail.checked = false;
     for (const slider of detailSliders) slider.value = slider.defaultValue;
@@ -346,6 +350,7 @@ async function start() {
   style.addEventListener("change", update);
   // The body is as it was; only the way it stands changes.
   poseSelect.addEventListener("change", () => standing && draw());
+  posture.addEventListener("input", () => standing && draw());
   const styleRow = document.querySelector<HTMLElement>("#bra-style")!;
   const trimRow = document.querySelector<HTMLElement>("#trim-row")!;
   // A design goes only on its own kind of garment; "other" goes on any.
@@ -375,6 +380,7 @@ async function start() {
     for (const name of SLIDER_NAMES) field(name).value = String(spec.sliders[name]);
     autoBuild = spec.autoBuild;
     poseSelect.value = spec.pose;
+    posture.value = String(spec.posture);
     chooseTone(spec.tone);
     wearing(spec.bra !== null);
     chooseColour(spec.bra ?? 0);

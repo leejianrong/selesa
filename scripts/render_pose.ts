@@ -26,17 +26,22 @@ const frames = {
   full: { height: 0, distance: 3.9, clip: { x: 275, y: 40, width: 350, height: 820 } },
   near: { height: 0.25, distance: 2.6, clip: { x: 250, y: 150, width: 400, height: 560 } },
 };
-const sheetRows: [string, "full" | "near", string[]][] = [
+/** What the columns show: a pose, and how rounded the shoulders are. */
+const posing = POSE_NAMES.map((name) => ({ name, posture: 0, label: POSES[name] }));
+const slouching = ([["standing", 0], ["standing", 0.5], ["standing", 1], ["relaxed", 1], ["hips", 1]] as const)
+  .map(([name, posture]) => ({ name, posture, label: `${POSES[name]}, ${["upright", "half rounded", "rounded"][posture * 2]}` }));
+const sheetRows: [string, "full" | "near", string[], typeof posing?][] = [
   ["docs/img/pose-sheet", "full", ["34C:none", "34DD:soft", "30A:triangle", "38G:camisole"]],
   ["docs/img/pose-sheet-near", "near", ["34B:plunge", "34DD:bandeau", "38G:soft", "48J:bodysuit", "34F:bralette"]],
+  ["docs/img/pose-sheet-posture", "full", ["34C:none", "34DD:soft", "30A:triangle", "38G:camisole", "34F:bralette"], slouching],
 ];
 const [out, framed, ...rows] = process.argv.slice(2);
-const sheets = out ? [[out, framed as "full" | "near", rows] as const] : sheetRows;
+const sheets: typeof sheetRows = out ? [[out, framed as "full" | "near", rows]] : sheetRows;
 
 const { page, errors, close } = await openApp({ width: 900, height: 900 });
 await page.addStyleTag({ content: "form { opacity: 0 }" });
 await page.waitForTimeout(800); // the app's own first body
-for (const [path, framing, wanted] of sheets) {
+for (const [path, framing, wanted, columns = posing] of sheets) {
   const { height, distance, clip } = frames[framing];
   const cells = views.map(() => [] as string[]);
   for (const row of wanted) {
@@ -53,8 +58,8 @@ for (const [path, framing, wanted] of sheets) {
     const cover = worn && Array.from(braCover(model, at, worn.cups, STYLES[style!]));
     const bottom = style !== null && (STYLES[style] as Cut).bottom === true;
     const fabric = bottom ? drape(model, at, worn!.cups, style!) : null;
-    for (const name of POSE_NAMES) {
-      const posed = pose(model, at, joints, name);
+    for (const { name, posture, label } of columns) {
+      const posed = pose(model, at, joints, name, posture);
       const body = Array.from(posed ? skinned(model, at, posed) : at);
       const made = fabric && (posed ? poseDrape(model, at, posed, fabric) : fabric);
       // Typed arrays do not cross into the page as they are.
@@ -72,15 +77,15 @@ for (const [path, framing, wanted] of sheets) {
         }, [shown, angle, cover, below, style, height, distance, plain] as const);
         await page.waitForTimeout(120);
         const png = (await page.screenshot({ clip })).toString("base64");
-        cells[i].push(`<figure><img src="data:image/png;base64,${png}"><figcaption>${band}${cup} ${style ?? "top and shorts"}<br>${POSES[name]}</figcaption></figure>`);
+        cells[i].push(`<figure><img src="data:image/png;base64,${png}"><figcaption>${band}${cup} ${style ?? "top and shorts"}<br>${label}</figcaption></figure>`);
       }
     }
   }
   const sheet = await page.context().browser()!.newPage();
   const wide = Math.round(clip.width * 0.8);
-  await sheet.setViewportSize({ width: wide * POSE_NAMES.length, height: 100 });
+  await sheet.setViewportSize({ width: wide * columns.length, height: 100 });
   for (const [i, [suffix]] of views.entries()) {
-    await sheet.setContent(`<style>body{margin:0;display:grid;grid-template-columns:repeat(${POSE_NAMES.length},${wide}px);font:14px sans-serif}
+    await sheet.setContent(`<style>body{margin:0;display:grid;grid-template-columns:repeat(${columns.length},${wide}px);font:14px sans-serif}
       figure{margin:0;position:relative}img{width:100%;display:block}figcaption{position:absolute;left:8px;top:6px}</style>${cells[i].join("")}`);
     await sheet.screenshot({ path: `${path}${suffix}.png`, fullPage: true });
   }

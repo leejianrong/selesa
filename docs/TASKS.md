@@ -116,7 +116,8 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
 - [x] **M1** Skeleton and poses; owner to look (`make poses`)
   - [ ] No pose with an arm raised: the breast would have to lift with it
   - [ ] Hands are placed by one shape and do not wrap each hip
-- [ ] **B3** Posture (needs M1)
+- [x] **B3** Posture; owner to look (`make poses`)
+  - [ ] The breasts keep their upright hang when the chest tips
 - [ ] **M2** Bounce spike
 - [ ] **M3** Walk
 - [ ] **R1** Realistic skin, hair, lighting, many tones

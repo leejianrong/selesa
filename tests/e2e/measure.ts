@@ -151,6 +151,15 @@ assert.equal((await read()).volume, braless.volume);
 await page.click("#share");
 assert.match(await page.inputValue("#link input"), /pose=turned/);
 const posedLink = await page.inputValue("#link input");
+// Rounded shoulders move the body too, travel in the link and leave the figures be.
+const turned = await body();
+await page.fill("[name=posture]", "1");
+await page.waitForSelector("#result[data-posture='1']", { timeout: 60_000 });
+assert.ok(!(await body()).equals(turned));
+assert.equal((await read()).volume, braless.volume);
+await page.click("#share");
+assert.match(await page.inputValue("#link input"), /posture=1/);
+await page.fill("[name=posture]", "0");
 await page.selectOption("[name=pose]", "standing");
 await page.waitForSelector("#result[data-pose=standing]", { timeout: 60_000 });
 assert.ok((await body()).equals(stood));

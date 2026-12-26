@@ -4,14 +4,15 @@ import { crotchVertex } from "../src/model/clothing.ts";
 import { drape, underFabric } from "../src/model/drape.ts";
 import { loadModel } from "../src/model/load-node.ts";
 import { nippleOf, ribcageShape } from "../src/model/measure.ts";
-import { gusset, pose, poseDrape, POSE_NAMES, skinned, skinOf, underlay } from "../src/model/pose.ts";
+import { gusset, pose, poseDrape, type PoseName, POSE_NAMES, skinned, skinOf, underlay } from "../src/model/pose.ts";
 import { buildFor, sizeToCm } from "../src/model/sizes.ts";
 import { wear } from "../src/model/softbody.ts";
 import { solve } from "../src/model/solver.ts";
 import { ALWAYS_COVERED, type Cut, STYLE_NAMES, STYLES } from "../src/model/styles.ts";
 
 const model = loadModel();
-const moving = POSE_NAMES.filter((name) => name !== "standing");
+// Every pose but the rest one, and with rounded shoulders too.
+const moving: [PoseName, number][] = POSE_NAMES.flatMap((name): [PoseName, number][] => (name === "standing" ? [[name, 1]] : [[name, 0], [name, 1]]));
 
 function solved(band: number, cup: string) {
   const base = defaultShape();
@@ -27,6 +28,17 @@ test("standing is the body as solved", () => {
   expect(pose(model, body.positions, body.joints, "standing")).toBeNull();
   // Asking for the joints does not change the body.
   expect(model.blend(body.shape, undefined, body.joints)).toEqual(model.blend(body.shape));
+});
+
+test("rounding the shoulders brings them and the head forward, feet where they were", () => {
+  const body = solved(34, "C");
+  const posed = skinned(model, body.positions, pose(model, body.positions, body.joints, "standing", 1)!);
+  const moved = (v: number) => [0, 1, 2].map((k) => posed[v * 3 + k] - body.positions[v * 3 + k]);
+  const top = model.torsoVertices.reduce((a, b) => (body.positions[b * 3 + 1] > body.positions[a * 3 + 1] ? b : a));
+  expect(moved(top)[2]).toBeGreaterThan(0.03);
+  for (let v = 0; v < model.manifest.bodyVertexCount; v++) {
+    if (body.positions[v * 3 + 1] < body.positions[crotchVertex(model) * 3 + 1] - 0.2) expect(Math.hypot(...moved(v))).toBeLessThan(1e-4);
+  }
 });
 
 test("every vertex is wholly held by its bones", () => {
@@ -55,14 +67,14 @@ describe.each(STYLE_NAMES.filter((name) => (STYLES[name] as Cut).bottom))("the %
     // Standing, the gusset is painted: nothing between the legs is bare.
     const standing = underFabric(model, worn.positions, made), strip = gusset(model, worn.positions);
     expect(between.filter((v) => !standing(v) && strip[v] <= 0), "crotch, standing").toEqual([]);
-    for (const name of moving) {
-      const posed = pose(model, worn.positions, body.joints, name)!;
+    for (const [name, posture] of moving) {
+      const posed = pose(model, worn.positions, body.joints, name, posture)!;
       const positions = skinned(model, worn.positions, posed);
       const hidden = underFabric(model, positions, poseDrape(model, worn.positions, posed, made));
       const painted = underlay(model, worn.positions, made);
-      expect(near.filter((v) => !hidden(v)), `nipples, ${name}`).toEqual([]);
+      expect(near.filter((v) => !hidden(v)), `nipples, ${name} ${posture}`).toEqual([]);
       // Skin that comes through between the legs is painted as fabric.
-      expect(between.filter((v) => !hidden(v) && painted[v] <= 0), `crotch, ${name}`).toEqual([]);
+      expect(between.filter((v) => !hidden(v) && painted[v] <= 0), `crotch, ${name} ${posture}`).toEqual([]);
     }
-  }, 60_000);
+  }, 120_000);
 });

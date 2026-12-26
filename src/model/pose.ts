@@ -85,7 +85,7 @@ export function skinOf(model: BodyModel): Skin {
       if (home >= 0) weight[home] += moved;
       else for (let k = at; k < at + influences; k++) weight[k] /= 1 - moved;
     };
-    give(chest, (bone) => (ARM.test(bone) ? held[v] : TRUNK.test(bone) ? ribs : 0));
+    give(chest, (bone) => (ARM.test(bone) || bone.startsWith("clavicle_") ? held[v] : TRUNK.test(bone) ? ribs : 0));
     for (let k = at; k < at + influences; k++) if (ARM.test(bones[index[k]])) arm[v] += weight[k];
   }
   skins.set(model, (found = { index, weight, arm }));
@@ -357,10 +357,11 @@ function outermost(model: BodyModel, positions: Float32Array, way: Vector3, heig
 
 /**
  * The pose on a body, given its rest positions and joints (BodyModel.blend).
- * `standing` is the rest pose itself, and returns null.
+ * `posture` goes from upright (0, the body as made) to rounded shoulders (1).
+ * Standing upright is the rest pose itself, and returns null.
  */
-export function pose(model: BodyModel, positions: Float32Array, joints: Float32Array, name: PoseName): Posed | null {
-  if (name === "standing") return null;
+export function pose(model: BodyModel, positions: Float32Array, joints: Float32Array, name: PoseName, posture = 0): Posed | null {
+  if (name === "standing" && !posture) return null;
   const skeleton = new Skeleton(model, joints);
   const sides = [["l", 1], ["r", -1]] as const; // the wearer's left is +x
 
@@ -382,6 +383,15 @@ export function pose(model: BodyModel, positions: Float32Array, joints: Float32A
     skeleton.turn("neck_01", "y", -9);
     skeleton.turn("head", "y", -9);
   }
+  if (posture) {
+    // A slouch: the low back flattens, the ribs tip forward, the shoulders roll
+    // in, and the head comes forward while the eyes stay about level.
+    skeleton.turn("spine_01", "x", -3 * posture);
+    skeleton.turn("spine_02", "x", 10 * posture);
+    skeleton.turn("neck_01", "x", 10 * posture);
+    skeleton.turn("head", "x", -13 * posture);
+    for (const [side, way] of sides) skeleton.turn(`clavicle_${side}`, "y", -14 * way * posture);
+  }
   // Feet stay on the floor where they were, but for the free foot of the sway.
   if (name === "sway") {
     for (const [side, way] of sides) {
@@ -401,7 +411,9 @@ export function pose(model: BodyModel, positions: Float32Array, joints: Float32A
   const rest = silhouette(model, positions);
   const chest = skeleton.world().turn[skeleton.bone("spine_03")];
 
-  for (const [side, way] of sides) {
+  // Standing, the arms keep hanging as they did, from shoulders that have moved.
+  if (name === "standing") for (const [side] of sides) skeleton.level(`upperarm_${side}`);
+  for (const [side, way] of name === "standing" ? [] : sides) {
     const hip = skeleton.world().place[skeleton.bone(`thigh_${side}`)];
     const shoulder = skeleton.world().place[skeleton.bone(`upperarm_${side}`)];
     const points = lowerArm(model, positions, joints, side);
