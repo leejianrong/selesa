@@ -121,7 +121,9 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
 - [x] **M2** Bounce: live misses 30 fps ([bounce-spike.md](bounce-spike.md)), so
       a jump is worked out once and played back ("Jump on the spot")
       - [ ] Owner to judge the motion; laptop and phone figures missing
-- [ ] **M3** Walk
+- [x] **M3** Walk: our own cycle on the spot (`src/model/gait.ts`), garments and
+      bounce with it ("Movement" in the app)
+      - [ ] Owner to judge the walk
 - [ ] **R1** Realistic skin, hair, lighting, many tones
 - [ ] **R2** Rendering spike: browser or video
 - [ ] **R3** Runway show

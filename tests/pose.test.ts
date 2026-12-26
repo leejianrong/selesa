@@ -78,3 +78,15 @@ describe.each(STYLE_NAMES.filter((name) => (STYLES[name] as Cut).bottom))("the %
     }
   }, 120_000);
 });
+
+test("walking keeps a foot on the floor, and loops", async () => {
+  const { foot, DOWN } = await import("../src/model/gait.ts");
+  for (let u = 0; u < 1; u += 0.01) {
+    const feet = [foot(u), foot(u + 0.5)];
+    expect(Math.min(...feet.map((f) => f.y))).toBeLessThan(0.02);
+  }
+  for (const edge of [0, DOWN]) {
+    const [a, b] = [foot(edge - 1e-6), foot(edge + 1e-6)];
+    expect(Math.hypot(a.z - b.z, a.y - b.y)).toBeLessThan(1e-3);
+  }
+});

@@ -231,6 +231,22 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
     bows.visible = true;
   }
 
+  type Make = () => { positions: Float32Array; drape: Drape | null };
+  const normalOf = () => geometry.getAttribute("normal") as THREE.BufferAttribute;
+  function build(index: number, make: Make) {
+    if (frames[index]) return;
+    const before = [(position.array as Float32Array).slice(), (normalOf().array as Float32Array).slice()];
+    const { positions, drape } = make();
+    shape(positions);
+    const fabric = new THREE.Group();
+    dress(drape, fabric);
+    fabric.visible = false;
+    scene.add(fabric);
+    frames[index] = { position: (position.array as Float32Array).slice(), normal: (normalOf().array as Float32Array).slice(), fabric };
+    (position.array as Float32Array).set(before[0]);
+    (normalOf().array as Float32Array).set(before[1]);
+  }
+
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 20);
   camera.position.set(0, 0.1, 3.6);
   const orbit = new OrbitControls(camera, canvas);
@@ -309,22 +325,15 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
       layOut();
       render();
     },
-    /** One frame of a loop; `make` is only asked for a frame not seen before. */
-    play(index: number, make: () => { positions: Float32Array; drape: Drape | null }) {
-      const normal = () => geometry.getAttribute("normal") as THREE.BufferAttribute;
-      let frame = frames[index];
-      if (!frame) {
-        const { positions, drape } = make();
-        shape(positions);
-        const fabric = new THREE.Group();
-        dress(drape, fabric);
-        scene.add(fabric);
-        frame = frames[index] = { position: (position.array as Float32Array).slice(), normal: (normal().array as Float32Array).slice(), fabric };
-      } else {
-        (position.array as Float32Array).set(frame.position);
-        (normal().array as Float32Array).set(frame.normal);
-        position.needsUpdate = normal().needsUpdate = true;
-      }
+    /** Builds a frame of a loop ahead of time, leaving what is on screen. */
+    prepare: build,
+    /** One frame of a loop; `make` is only asked for a frame not built yet. */
+    play(index: number, make: Make) {
+      build(index, make);
+      const frame = frames[index]!;
+      (position.array as Float32Array).set(frame.position);
+      (normalOf().array as Float32Array).set(frame.normal);
+      position.needsUpdate = normalOf().needsUpdate = true;
       for (const other of frames) if (other) other.fabric.visible = other === frame;
       bows.visible = false;
       placeNipples();

@@ -8,6 +8,7 @@ import { Matrix4, Quaternion, Vector3 } from "three";
 import type { BodyModel } from "./body.ts";
 import { crotchVertex } from "./clothing.ts";
 import { type Drape, type Point, underFabric } from "./drape.ts";
+import { bob, foot } from "./gait.ts";
 
 export const POSES = {
   standing: "Standing",
@@ -358,10 +359,12 @@ function outermost(model: BodyModel, positions: Float32Array, way: Vector3, heig
 /**
  * The pose on a body, given its rest positions and joints (BodyModel.blend).
  * `posture` goes from upright (0, the body as made) to rounded shoulders (1).
+ * With `step`, a phase of the walk (gait.ts), the pose named is set aside.
  * Standing upright is the rest pose itself, and returns null.
  */
-export function pose(model: BodyModel, positions: Float32Array, joints: Float32Array, name: PoseName, posture = 0): Posed | null {
-  if (name === "standing" && !posture) return null;
+export function pose(model: BodyModel, positions: Float32Array, joints: Float32Array, name: PoseName, posture = 0, step?: number): Posed | null {
+  if (step !== undefined) name = "standing";
+  else if (name === "standing" && !posture) return null;
   const skeleton = new Skeleton(model, joints);
   const sides = [["l", 1], ["r", -1]] as const; // the wearer's left is +x
 
@@ -382,6 +385,16 @@ export function pose(model: BodyModel, positions: Float32Array, joints: Float32A
     skeleton.turn("spine_02", "y", 7);
     skeleton.turn("neck_01", "y", -9);
     skeleton.turn("head", "y", -9);
+  }
+  // How far forward the left leg is, -1 to 1.
+  const swing = step === undefined ? 0 : Math.cos(2 * Math.PI * step);
+  if (step !== undefined) {
+    // The hips drop to let the legs part, rise over the standing one and lean
+    // over it, and turn with the leading leg; the ribs turn a little back.
+    skeleton.move("pelvis", 0.012 * Math.sin(2 * Math.PI * step), -0.012 + bob(step), 0);
+    skeleton.turn("pelvis", "y", -5 * swing);
+    skeleton.turn("spine_01", "y", 8 * swing);
+    skeleton.turn("head", "y", -3 * swing);
   }
   if (posture) {
     // A slouch: the low back flattens, the ribs tip forward, the shoulders roll
@@ -406,14 +419,27 @@ export function pose(model: BodyModel, positions: Float32Array, joints: Float32A
     }
   }
 
+  if (step !== undefined) {
+    for (const [side, way] of sides) {
+      const at = foot(side === "l" ? step : step + 0.5);
+      const ankle = skeleton.at(`foot_${side}`);
+      // The feet fall nearer one line than they stand.
+      ankle.x *= 0.6;
+      ankle.add(V(0, at.y, at.z));
+      skeleton.reach(`thigh_${side}`, `calf_${side}`, `foot_${side}`, ankle, V(way * 0.04, 0, 1), V(0, 0, 1));
+      skeleton.level(`foot_${side}`);
+      skeleton.turn(`foot_${side}`, "x", at.tip);
+    }
+  }
+
   const trunk = skinned(model, positions, { matrices: matrices(skeleton, joints), chest: new Quaternion() });
   const body = silhouette(model, trunk);
   const rest = silhouette(model, positions);
   const chest = skeleton.world().turn[skeleton.bone("spine_03")];
 
   // Standing, the arms keep hanging as they did, from shoulders that have moved.
-  if (name === "standing") for (const [side] of sides) skeleton.level(`upperarm_${side}`);
-  for (const [side, way] of name === "standing" ? [] : sides) {
+  if (name === "standing" && step === undefined) for (const [side] of sides) skeleton.level(`upperarm_${side}`);
+  for (const [side, way] of name === "standing" && step === undefined ? [] : sides) {
     const hip = skeleton.world().place[skeleton.bone(`thigh_${side}`)];
     const shoulder = skeleton.world().place[skeleton.bone(`upperarm_${side}`)];
     const points = lowerArm(model, positions, joints, side);
@@ -436,6 +462,17 @@ export function pose(model: BodyModel, positions: Float32Array, joints: Float32A
         const at = skinned(model, positions, { matrices: matrices(skeleton, joints), chest });
         if (body.pressed(way, at, points) <= 0.012 || out > 0.06) break;
       }
+      continue;
+    }
+    if (step !== undefined) {
+      // Swinging against the leg on the same side, at one distance out all the
+      // way round, or the arm would waver.
+      const forward = -way * swing;
+      const height = hip.y - 0.02 + 0.025 * Math.max(0, forward);
+      const out = Math.max(rest.half(way, hip.y, hip.z - 0.06, hip.z + 0.06) + 0.065, Math.abs(shoulder.x) + 0.055);
+      const target = V(way * out, height, hip.z + 0.03 + 0.15 * forward);
+      skeleton.reach(`upperarm_${side}`, `lowerarm_${side}`, `hand_${side}`, target, V(way * 0.35, 0, -1), V(0, 0, -1));
+      skeleton.hand(side, V(way * 0.06, -1, 0.1 + 0.35 * forward), V(-way, 0, 0.05));
       continue;
     }
     // Beside the widest the body gets where the hand hangs.
@@ -495,6 +532,9 @@ export function underlay(model: BodyModel, positions: Float32Array, drape: Drape
   return found;
 }
 
+// Which skin each point of a garment sits on: the same in every pose.
+const bindings = new WeakMap<Drape, Map<string, { bones: Uint8Array; shares: Float32Array }>>();
+
 /**
  * Carries a garment's own fabric (drape.ts) with the skin under it: each of its
  * points moves as the nearest skin does.
@@ -511,9 +551,14 @@ export function poseDrape(model: BodyModel, positions: Float32Array, posed: Pose
     cells.get(at)!.push(v);
   }
   /** The bones of a point: those of the skin round it, the nearest counting most. */
-  const follow = (points: ArrayLike<number>): Float32Array => {
-    const count = points.length / 3;
+  const bound = bindings.get(drape) ?? new Map<string, { bones: Uint8Array; shares: Float32Array }>();
+  bindings.set(drape, bound);
+  const follow = (name: string, points: ArrayLike<number>): Float32Array => {
     const own = influences * 4;
+    const out = new Float32Array(points.length);
+    const known = bound.get(name);
+    if (known) return carry(points, known.bones, known.shares, own, posed.matrices, out);
+    const count = points.length / 3;
     const bones = new Uint8Array(count * own);
     const shares = new Float32Array(count * own);
     for (let i = 0; i < count; i++) {
@@ -546,9 +591,10 @@ export function poseDrape(model: BodyModel, positions: Float32Array, posed: Pose
         }
       });
     }
-    return carry(points, bones, shares, own, posed.matrices, new Float32Array(points.length));
+    bound.set(name, { bones, shares });
+    return carry(points, bones, shares, own, posed.matrices, out);
   };
-  const fabric = follow(drape.positions);
+  const fabric = follow("fabric", drape.positions);
   // Fabric on the chest goes with the chest, and on the hips with the pelvis.
   const under = positions[model.manifest.landmarks.underbust * 3 + 1];
   const crotch = positions[crotchVertex(model) * 3 + 1];
@@ -559,24 +605,26 @@ export function poseDrape(model: BodyModel, positions: Float32Array, posed: Pose
   all.set(drape.positions);
   all.set(strung, drape.positions.length);
   taken.set(fabric);
-  taken.set(follow(strung), drape.positions.length);
-  const upper = evening(model, posed, all, taken, "spine_03", (_, y) => (y - under + 0.13) / 0.07);
+  taken.set(follow("strings", strung), drape.positions.length);
+  const grid = grids.get(drape) ?? gridOf(all);
+  grids.set(drape, grid);
+  const upper = evening(model, posed, grid, all, taken, "spine_03", (_, y) => (y - under + 0.13) / 0.07);
   // Between the legs only: at the hips the fabric has to follow the thigh.
-  const lower = evening(model, posed, all, taken, "pelvis", (x, y) =>
+  const lower = evening(model, posed, grid, all, taken, "pelvis", (x, y) =>
     Math.min(1, Math.max(0, (0.07 - Math.abs(x)) / 0.04)) * Math.min(1, Math.max(0, (crotch + 0.08 - y) / 0.04)));
   const even = (rest: Float32Array, moved: Float32Array) => {
     upper(rest, moved);
     lower(rest, moved);
   };
   even(drape.positions, fabric);
-  const line = (points: Point[]): Point[] => {
+  const line = (name: string, points: Point[]): Point[] => {
     const rest = Float32Array.from(points.flat());
-    const moved = follow(rest);
+    const moved = follow(name, rest);
     even(rest, moved);
     return points.map((_, i) => [moved[i * 3], moved[i * 3 + 1], moved[i * 3 + 2]]);
   };
-  const bows = drape.bows.map(({ at, out }) => {
-    const [to, beyond] = line([at, [at[0] + out[0] * 0.02, at[1] + out[1] * 0.02, at[2] + out[2] * 0.02]]);
+  const bows = drape.bows.map(({ at, out }, n) => {
+    const [to, beyond] = line(`bow ${n}`, [at, [at[0] + out[0] * 0.02, at[1] + out[1] * 0.02, at[2] + out[2] * 0.02]]);
     const way = beyond.map((v, k) => v - to[k]);
     const size = Math.hypot(...way) || 1;
     return { at: to, out: way.map((v) => v / size) as Point };
@@ -586,7 +634,7 @@ export function poseDrape(model: BodyModel, positions: Float32Array, posed: Pose
     place: drape.positions,
     indices: drape.indices,
     lace: drape.lace,
-    cords: drape.cords.map(line),
+    cords: drape.cords.map((points, n) => line(`cord ${n}`, points)),
     bows,
   };
 }
@@ -594,6 +642,47 @@ export function poseDrape(model: BodyModel, positions: Float32Array, posed: Pose
 /** The grid the evening out is done on, and how many rounds of it. */
 const GRID = 0.012;
 const EVENING = 60;
+
+// Grid points are numbered; 1024 to a side is some 12 metres.
+const node = (x: number, y: number, z: number) => ((x + 512) * 1024 + y + 512) * 1024 + z + 512;
+
+/** The eight grid points round a rest point, with the share of each. */
+function round(p: Float32Array, i: number, visit: (n: number, share: number, c: number) => void) {
+  const g = [0, 1, 2].map((k) => p[i + k] / GRID);
+  const low = g.map(Math.floor);
+  for (let c = 0; c < 8; c++) {
+    const step = [c & 1, (c >> 1) & 1, c >> 2];
+    const share = step.reduce((s, d, k) => s * (d ? g[k] - low[k] : 1 - g[k] + low[k]), 1);
+    visit(node(low[0] + step[0], low[1] + step[1], low[2] + step[2]), share, c);
+  }
+}
+
+/** Where a garment's points lie on the evening grid: the same in every pose. */
+function gridOf(points: Float32Array) {
+  const ids = new Map<number, number>();
+  const nodes = new Int32Array((points.length / 3) * 8), shares = new Float64Array(nodes.length);
+  const weights: number[] = [];
+  for (let i = 0; i < points.length; i += 3) {
+    round(points, i, (n, share, c) => {
+      let id = ids.get(n);
+      if (id === undefined) {
+        ids.set(n, (id = weights.length));
+        weights.push(0);
+      }
+      weights[id] += share;
+      nodes[(i / 3) * 8 + c] = id;
+      shares[(i / 3) * 8 + c] = share;
+    });
+  }
+  // Each grid point's six neighbours, or -1 where there is none.
+  const beside = new Int32Array(weights.length * 6);
+  for (const [n, id] of ids) {
+    [1, -1, 1024, -1024, 1024 * 1024, -1024 * 1024].forEach((d, b) => (beside[id * 6 + b] = ids.get(n + d) ?? -1));
+  }
+  return { ids, nodes, shares, weights, beside };
+}
+type Grid = ReturnType<typeof gridOf>;
+const grids = new WeakMap<Drape, Grid>();
 
 /**
  * Fabric hanging clear of the body takes its movement from skin that may lie on
@@ -603,7 +692,7 @@ const EVENING = 60;
  * exactly where it was put. Returns the correction, for any points of the
  * garment, as much of it as `much` says (0 to 1) for where they were at rest.
  */
-function evening(model: BodyModel, posed: Posed, points: Float32Array, moved: Float32Array, bone: string, much: (x: number, y: number) => number) {
+function evening(model: BodyModel, posed: Posed, grid: Grid, points: Float32Array, moved: Float32Array, bone: string, much: (x: number, y: number) => number) {
   const chest = model.manifest.rig.bones.indexOf(bone) * 12;
   const m = posed.matrices;
   /** Where a point would go if it went with the bone. */
@@ -611,44 +700,29 @@ function evening(model: BodyModel, posed: Posed, points: Float32Array, moved: Fl
     const o = chest + row * 4;
     return m[o] * p[i] + m[o + 1] * p[i + 1] + m[o + 2] * p[i + 2] + m[o + 3];
   };
-  // Grid points are numbered; 1024 to a side is some 12 metres.
-  const node = (x: number, y: number, z: number) => ((x + 512) * 1024 + y + 512) * 1024 + z + 512;
-  /** The eight grid points round a rest point, with the share of each. */
-  const round = (p: Float32Array, i: number, visit: (n: number, share: number) => void) => {
-    const g = [0, 1, 2].map((k) => p[i + k] / GRID);
-    const low = g.map(Math.floor);
-    for (let c = 0; c < 8; c++) {
-      const step = [c & 1, (c >> 1) & 1, c >> 2];
-      const share = step.reduce((s, d, k) => s * (d ? g[k] - low[k] : 1 - g[k] + low[k]), 1);
-      visit(node(low[0] + step[0], low[1] + step[1], low[2] + step[2]), share);
-    }
-  };
-  const ids = new Map<number, number>();
-  const sums: number[] = [], weights: number[] = [];
+  const { nodes, shares, weights, beside } = grid;
+  const count = weights.length;
+  let field = new Float64Array(count * 3);
+  let next = new Float64Array(count * 3);
   for (let i = 0; i < points.length; i += 3) {
-    const rest = [0, 1, 2].map((k) => moved[i + k] - rigid(points, i, k));
-    round(points, i, (n, share) => {
-      let id = ids.get(n);
-      if (id === undefined) {
-        ids.set(n, (id = weights.length));
-        weights.push(0);
-        sums.push(0, 0, 0);
-      }
-      weights[id] += share;
-      for (let k = 0; k < 3; k++) sums[id * 3 + k] += share * rest[k];
-    });
+    for (let k = 0; k < 3; k++) {
+      const rest = moved[i + k] - rigid(points, i, k);
+      for (let c = (i / 3) * 8; c < (i / 3) * 8 + 8; c++) field[nodes[c] * 3 + k] += shares[c] * rest;
+    }
   }
-  let field = Float64Array.from(sums, (v, k) => v / (weights[(k / 3) | 0] || 1));
-  let next = new Float64Array(field.length);
-  const beside = [...ids].map(([n]) => [1, -1, 1024, -1024, 1024 * 1024, -1024 * 1024].map((d) => ids.get(n + d)).filter((id) => id !== undefined));
+  for (let v = 0; v < field.length; v++) field[v] /= weights[(v / 3) | 0] || 1;
   for (let pass = 0; pass < EVENING; pass++) {
-    beside.forEach((near, id) => {
+    for (let id = 0; id < count; id++) {
       for (let k = 0; k < 3; k++) {
-        let sum = 0;
-        for (const other of near) sum += field[other * 3 + k];
-        next[id * 3 + k] = near.length ? (field[id * 3 + k] + sum / near.length) / 2 : field[id * 3 + k];
+        let sum = 0, near = 0;
+        for (let b = id * 6; b < id * 6 + 6; b++) {
+          if (beside[b] < 0) continue;
+          sum += field[beside[b] * 3 + k];
+          near++;
+        }
+        next[id * 3 + k] = near ? (field[id * 3 + k] + sum / near) / 2 : field[id * 3 + k];
       }
-    });
+    }
     [field, next] = [next, field];
   }
   return (rest: Float32Array, at: Float32Array) => {
@@ -658,7 +732,7 @@ function evening(model: BodyModel, posed: Posed, points: Float32Array, moved: Fl
       const found = [0, 0, 0];
       let whole = 0;
       round(rest, i, (n, share) => {
-        const id = ids.get(n);
+        const id = grid.ids.get(n);
         if (id === undefined) return;
         whole += share;
         for (let k = 0; k < 3; k++) found[k] += share * field[id * 3 + k];

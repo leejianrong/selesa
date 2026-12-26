@@ -1,7 +1,7 @@
-/** Asks the worker for jumps. A newer request ends the work on an older one. */
+/** Asks the worker for motion (bounce.ts). A newer request ends the work on an older one. */
 import type { Reply, Request } from "./bounce.worker.ts";
 import type { Manifest, Shape } from "./model/body.ts";
-import type { Motion } from "./model/bounce.ts";
+import type { Motion, Move } from "./model/bounce.ts";
 import type { Cup } from "./model/softbody.ts";
 
 export function createJumper(manifest: Manifest, bin: ArrayBuffer, done: (motion: Motion) => void, failed: () => void) {
@@ -19,7 +19,7 @@ export function createJumper(manifest: Manifest, bin: ArrayBuffer, done: (motion
     }
   };
   return {
-    ask(shape: Shape, cups: Cup[] | null) {
+    ask(shape: Shape, cups: Cup[] | null, move: Move) {
       cancel();
       if (!worker) {
         worker = new Worker(new URL("./bounce.worker.ts", import.meta.url), { type: "module" });
@@ -34,7 +34,7 @@ export function createJumper(manifest: Manifest, bin: ArrayBuffer, done: (motion
         send({ manifest, bin });
       }
       busy = true;
-      send({ id: latest, shape, cups });
+      send({ id: latest, shape, cups, move });
     },
     cancel,
   };
