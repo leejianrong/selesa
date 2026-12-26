@@ -47,6 +47,7 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   const material = new THREE.MeshStandardMaterial({ color: 0xc99a80, roughness: 0.85 });
   const clothed = { value: true };
   const braColour = { value: new THREE.Color() };
+  const garment = { value: token("garment") };
   const trimColour = { value: new THREE.Color() };
   // The style's band (below, above) and the half width of its straps.
   const soft = STYLES[DEFAULT_STYLE];
@@ -85,7 +86,7 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
     shader.uniforms.areolaTint = areolaTint;
     shader.uniforms.clothed = clothed;
     shader.uniforms.wearing = wearing;
-    shader.uniforms.cloth = { value: token("garment") };
+    shader.uniforms.cloth = garment;
     shader.uniforms.braColour = braColour;
     shader.uniforms.trimColour = trimColour;
     shader.uniforms.middle = middle;
@@ -161,7 +162,7 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   const cloth = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
   cloth.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, art, { middle, braColour });
-    shader.vertexShader = "attribute float lace;\nvarying float vLace;\nvarying vec3 vPlace;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vPlace = position;\n vLace = lace;");
+    shader.vertexShader = "attribute float lace;\nattribute vec3 place;\nvarying float vLace;\nvarying vec3 vPlace;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vPlace = place;\n vLace = lace;");
     // Lace is as solid as the rest: a paler net with rings, never a window.
     shader.fragmentShader = "uniform vec3 braColour;\nvarying float vLace;\nvarying vec3 vPlace;\n" + print +
       shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
@@ -183,6 +184,7 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
     fabric.geometry.dispose();
     fabric.geometry = new THREE.BufferGeometry();
     fabric.geometry.setAttribute("position", new THREE.BufferAttribute(drape.positions, 3));
+    fabric.geometry.setAttribute("place", new THREE.BufferAttribute(drape.place ?? drape.positions, 3));
     fabric.geometry.setAttribute("lace", new THREE.BufferAttribute(drape.lace, 1));
     fabric.geometry.setIndex(new THREE.BufferAttribute(drape.indices, 1));
     fabric.geometry.computeVertexNormals();
@@ -244,6 +246,8 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
     },
     /** Puts a bra on (with what is worn below it), or takes it off with `null`. */
     setBra(worn: { cover: Float32Array; below: Float32Array; colour: string; trim?: string; style?: StyleName; drape?: Drape | null } | null) {
+      // What is painted under a bikini's or lingerie's own fabric takes its colour.
+      garment.value.copy(worn?.drape ? new THREE.Color(worn.colour) : token("garment"));
       dress(worn?.drape ?? null);
       fine.apply(worn?.below ?? cover, 1, clothes.array as Float32Array);
       wearing.value = worn !== null;

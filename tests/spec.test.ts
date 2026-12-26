@@ -50,6 +50,15 @@ test("the frame is saved in a link, and a link without it is neutral", () => {
   expect([old.sliders.ribWidth, old.sliders.ribDepth, old.sliders.shoulders, old.sliders.slope]).toEqual([0, 0, 0, 0]);
 });
 
+test("the pose is saved in a link, and a link without one stands", () => {
+  const spec = { ...defaultSpec(), pose: "sway" as const };
+  expect(encodeSpec(spec)).toContain("pose=sway");
+  expect(decodeSpec(encodeSpec(spec))).toEqual(spec);
+  expect(encodeSpec(defaultSpec())).not.toContain("pose");
+  expect(decodeSpec("v=1&underbust=75&bust=93")).toMatchObject({ pose: "standing" });
+  expect(decodeSpec("v=1&pose=handstand")).toMatchObject({ pose: "standing" });
+});
+
 test("a link from another version is not guessed at", () => {
   expect(decodeSpec("#v=2&bust=90")).toBe("unknown");
   expect(decodeSpec("#anything")).toBe("none");

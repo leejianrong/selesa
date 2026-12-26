@@ -1,3 +1,4 @@
+import { Vector3 } from "three";
 import { startAccount } from "./account.ts";
 import type { Drape } from "./model/drape.ts";
 import { showStartError, startApp } from "./app.ts";
@@ -7,6 +8,7 @@ import { clothingCover } from "./model/clothing.ts";
 import { type Detail, NEUTRAL_DETAIL, nipplesOf } from "./model/nipple.ts";
 import { NEUTRAL_FORM, type Form } from "./model/breast.ts";
 import { type Frame, NEUTRAL_FRAME } from "./model/frame.ts";
+import { DEFAULT_POSE, gusset, POSE_NAMES, type PoseName, pose, poseDrape, type Posed, POSES, skinned, underlay } from "./model/pose.ts";
 import { PRESETS } from "./model/presets.ts";
 import { projection, ribcageShape } from "./model/measure.ts";
 import { BANDS, buildFor, BUST_CM, clampCm, CM_PER_INCH, sizeLabel, sizeToCm, type System, UK_CUPS, UNDERBUST_CM, US_CUPS } from "./model/sizes.ts";
@@ -100,6 +102,7 @@ function currentSpec(): BodySpec {
     trim: trimColour,
     braStyle: field<HTMLSelectElement>("braStyle").value as StyleName,
     autoBuild,
+    pose: field<HTMLSelectElement>("pose").value as PoseName,
     sliders: Object.fromEntries(SLIDER_NAMES.map((name) => [name, name === "build" && autoBuild ? SLIDERS.build[2] : Number(field(name).value)])) as Record<Slider, number>,
   };
 }
@@ -117,23 +120,43 @@ async function start() {
   detail.checked = false;
   const detailOptions = document.querySelector<HTMLElement>("#detail-options")!;
   let solvedShape: Shape | undefined;
+  const poseSelect = field<HTMLSelectElement>("pose");
+  for (const name of POSE_NAMES) poseSelect.add(new Option(POSES[name], name));
+  // The body as solved (and worn), before any pose, and its skeleton.
+  let standing: Float32Array | undefined;
+  const joints = new Float32Array(data.manifest.rig.bones.length * 3);
+  let posed: Posed | null = null;
   const showDetail = () => {
     detailOptions.hidden = !detail.checked;
     const chosen = Object.fromEntries(Object.keys(NEUTRAL_DETAIL).map((key) => [key, Number(field(key).value)])) as unknown as Detail;
-    viewer.setNipples(detail.checked && solvedShape ? nipplesOf(model, solvedShape, chosen) : null);
+    const nipples = detail.checked && solvedShape ? nipplesOf(model, solvedShape, chosen) : null;
+    // Which way they hang turns with the chest.
+    if (nipples && posed) for (const nipple of nipples) nipple.tilt = new Vector3(...nipple.tilt).applyQuaternion(posed.chest).toArray();
+    viewer.setNipples(nipples);
   };
   // These change only the detail, so the body is not solved again.
   const detailSliders = form.querySelectorAll<HTMLInputElement>("input.detail");
   for (const slider of detailSliders) slider.addEventListener("input", showDetail);
   const shorts = clothingCover(model, { top: false });
   let worn: { cover: Float32Array; style: StyleName; drape: Drape | null } | null = null; // the bra on screen
-  // A bikini brings its own bottom, so nothing is painted under it.
-  const nothing = new Float32Array(shorts.length).fill(-0.01);
-  const putOn = () => worn && viewer.setBra({ ...worn, below: (STYLES[worn.style] as Cut).bottom ? nothing : shorts, colour: Object.values(BRA_COLOURS)[braColour], trim: trimColour === null ? undefined : Object.values(BRA_COLOURS)[trimColour] });
+  // A bikini brings its own bottom: only what must look like it is painted under.
+  const below = () => {
+    if (!(STYLES[worn!.style] as Cut).bottom) return shorts;
+    return posed ? underlay(model, standing!, worn!.drape!) : gusset(model, standing!);
+  };
+  const putOn = () => worn && viewer.setBra({ ...worn, drape: worn.drape && posed ? poseDrape(model, standing!, posed, worn.drape) : worn.drape, below: below(), colour: Object.values(BRA_COLOURS)[braColour], trim: trimColour === null ? undefined : Object.values(BRA_COLOURS)[trimColour] });
+  /** Shows the body in the chosen pose, with what it is wearing. */
+  const draw = () => {
+    posed = pose(model, standing!, joints, poseSelect.value as PoseName);
+    viewer.show(posed ? skinned(model, standing!, posed) : standing!);
+    showDetail();
+    putOn();
+    result.dataset.pose = poseSelect.value;
+  };
   const wearer = createWearer(data.manifest, data.bin, ({ positions, cover, style, drape }) => {
     worn = { cover, style, drape };
-    viewer.show(positions);
-    putOn();
+    standing = positions;
+    draw();
     fitting.hidden = true;
     result.dataset.worn = style;
   }, () => {
@@ -155,10 +178,11 @@ async function start() {
     detailRow.hidden = !unclothed.checked;
     if (!unclothed.checked) detail.checked = false;
     solvedShape = solved.shape;
-    showDetail();
+    model.blend(solved.shape, undefined, joints);
     // A bra is clothing: the unclothed view is of the body alone.
     if (field("bra").checked && !unclothed.checked) {
       // The body on screen stays until the fitted one arrives.
+      showDetail();
       fitting.textContent = "Fitting the bra…";
       fitting.hidden = false;
       wearer.ask(solved.shape, field<HTMLSelectElement>("braStyle").value as StyleName);
@@ -167,7 +191,8 @@ async function start() {
       fitting.hidden = true;
       worn = null;
       viewer.setBra(null);
-      viewer.show(positions);
+      standing = positions;
+      draw();
     }
     let low = Infinity, high = -Infinity;
     for (let v = 0; v < model.manifest.bodyVertexCount; v++) {
@@ -261,6 +286,7 @@ async function start() {
   document.querySelector("#reset")!.addEventListener("click", () => {
     for (const slider of shapeSliders()) slider.value = slider.defaultValue;
     autoBuild = true;
+    poseSelect.value = DEFAULT_POSE;
     preset.value = "";
     detail.checked = false;
     for (const slider of detailSliders) slider.value = slider.defaultValue;
@@ -318,6 +344,8 @@ async function start() {
   const style = field<HTMLSelectElement>("braStyle");
   for (const name of STYLE_NAMES) style.add(new Option(STYLES[name].label, name));
   style.addEventListener("change", update);
+  // The body is as it was; only the way it stands changes.
+  poseSelect.addEventListener("change", () => standing && draw());
   const styleRow = document.querySelector<HTMLElement>("#bra-style")!;
   const trimRow = document.querySelector<HTMLElement>("#trim-row")!;
   // A design goes only on its own kind of garment; "other" goes on any.
@@ -346,6 +374,7 @@ async function start() {
     listCups();
     for (const name of SLIDER_NAMES) field(name).value = String(spec.sliders[name]);
     autoBuild = spec.autoBuild;
+    poseSelect.value = spec.pose;
     chooseTone(spec.tone);
     wearing(spec.bra !== null);
     chooseColour(spec.bra ?? 0);

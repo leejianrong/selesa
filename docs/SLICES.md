@@ -401,6 +401,15 @@ unclothed body, so checks here are numeric and the visual review is the owner's.
 
 The walk needs motion data with a licence that allows it, or one made by us.
 
+**M1, as built.** The rig is appended to `body.bin`, so the old bytes and the
+rest pose are untouched. Poses are our own (`src/model/pose.ts`): Standing (the
+rest pose), Arms down, Hands on hips, Weight on one leg and Turned. Sizes are
+measured on the rest pose. The ribcage and breasts move as one piece and the
+waist bends, so what is worn on the chest keeps its fit. Painted garments follow
+vertex by vertex; fabric follows the skin under it, evened out on the chest and
+between the legs, with the skin it hides painted its colour in case any comes
+through.
+
 ## R: Runway
 
 | Slice | Delivers | Done when |

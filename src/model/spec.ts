@@ -5,6 +5,7 @@
  */
 import { AGE_MAX, AGE_MIN } from "./body.ts";
 import { SAG_MAX } from "./breast.ts";
+import { DEFAULT_POSE, POSE_NAMES, type PoseName } from "./pose.ts";
 import { DEFAULT_STYLE, STYLE_NAMES, type StyleName } from "./styles.ts";
 import { BUST_CM, clampCm, sizeToCm, type System, UNDERBUST_CM } from "./sizes.ts";
 
@@ -43,6 +44,7 @@ export interface BodySpec {
   braStyle: StyleName; // says nothing while no bra is worn
   trim: number | null; // index of a second colour for strings and edges; null matches
   autoBuild: boolean; // the build follows the size; `sliders.build` then says nothing
+  pose: PoseName; // how the body stands; sizes are those of the rest pose
   sliders: Record<Slider, number>;
 }
 export const TONE_COUNT = 6;
@@ -51,7 +53,7 @@ export const BRA_COLOUR_COUNT = 5;
 
 export function defaultSpec(): BodySpec {
   const sliders = Object.fromEntries(SLIDER_NAMES.map((name) => [name, SLIDERS[name][2]])) as Record<Slider, number>;
-  return { ...sizeToCm(34, "C"), system: "UK", unit: "cm", tone: DEFAULT_TONE, bra: null, braStyle: DEFAULT_STYLE, trim: null, autoBuild: true, sliders };
+  return { ...sizeToCm(34, "C"), system: "UK", unit: "cm", tone: DEFAULT_TONE, bra: null, braStyle: DEFAULT_STYLE, trim: null, autoBuild: true, pose: DEFAULT_POSE, sliders };
 }
 
 /** The fragment for a link, without the `#`. Defaults are left out. */
@@ -64,6 +66,7 @@ export function encodeSpec(spec: BodySpec): string {
   if (spec.bra !== null && spec.braStyle !== DEFAULT_STYLE) out.set("style", spec.braStyle);
   if (spec.bra !== null && spec.trim !== null) out.set("trim", String(spec.trim));
   if (spec.autoBuild) out.set("build", "auto");
+  if (spec.pose !== DEFAULT_POSE) out.set("pose", spec.pose);
   for (const name of SLIDER_NAMES) {
     if (name === "build" && spec.autoBuild) continue;
     if (spec.sliders[name] !== SLIDERS[name][2]) out.set(name, String(spec.sliders[name]));
@@ -101,6 +104,8 @@ export function decodeSpec(fragment: string): BodySpec | "none" | "unknown" {
   }
   // A link from before builds followed the size leaves it out, and means average.
   spec.autoBuild = values.get("build") === "auto";
+  // A link without one, or naming one we lack, stands as bodies always have.
+  spec.pose = POSE_NAMES.find((name) => name === values.get("pose")) ?? DEFAULT_POSE;
   for (const name of SLIDER_NAMES) spec.sliders[name] = number(name, SLIDERS[name]);
   return spec;
 }

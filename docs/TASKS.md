@@ -113,7 +113,9 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
 - [x] **N1** Nipple detail behind the 18+ step; owner to look (nobody else renders
       the unclothed body)
 - [x] **N2** Areola size and tone, nipple size and projection; owner to look
-- [ ] **M1** Skeleton and poses
+- [x] **M1** Skeleton and poses; owner to look (`make poses`)
+  - [ ] No pose with an arm raised: the breast would have to lift with it
+  - [ ] Hands are placed by one shape and do not wrap each hip
 - [ ] **B3** Posture (needs M1)
 - [ ] **M2** Bounce spike
 - [ ] **M3** Walk
