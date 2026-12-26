@@ -81,6 +81,7 @@ None. Round 1 closed on 2026-12-22.
 | M4 | Runway in the browser or as video? | OPEN | Decide after R2 |
 | M5 | May build follow size by default? | ASSUMED | Yes, until the person sets build |
 | M6 | What makes the breasts move? | ASSUMED | A jump, then walking |
+| M7 | Motion computed live, or once and played back? | OPEN | Live misses 30 fps ([bounce spike](bounce-spike.md)) |
 
 ## Facts checked (2026-12-22)
 

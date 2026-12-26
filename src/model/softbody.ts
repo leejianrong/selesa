@@ -153,18 +153,21 @@ function measureRest(body: SoftBody, at: Float64Array, material: Material): Rest
 
 export interface Settle { steps?: number; gravity?: number; cups?: Cup[]; from?: Float64Array }
 
-/** Lets the body whose unloaded shape is `rest` come to rest. */
-export function settle(body: SoftBody, rest: Float64Array, material: Material, options: Settle = {}): Float64Array {
-  const { steps = 500, gravity = 9.81, cups = [], from = rest } = options;
+/**
+ * The body whose unloaded shape is `rest`, ready to move: `step` takes it on by
+ * `dt` seconds under a gravity (m/s^2, downwards), the cups `closed` so far (0 to
+ * 1), keeping a share of its speed.
+ */
+export function stepper(body: SoftBody, rest: Float64Array, material: Material, from: Float64Array = rest, cups: Cup[] = []) {
   const { inverse, volume, lengths, weight } = measureRest(body, rest, material);
   const x = from.slice();
   const before = x.slice();
   const velocity = new Float64Array(x.length);
-  const dt = 1 / 600;
   const g = new Float64Array(12);
   const F = new Float64Array(9);
   const cof = new Float64Array(9);
   const gamma = 1 + material.shear / material.bulk;
+  let dt = 0; // of the step being taken
   const ids = [0, 0, 0, 0];
 
   /** Moves the four corners along the gradient of a constraint given as dC/dF. */
@@ -196,7 +199,8 @@ export function settle(body: SoftBody, rest: Float64Array, material: Material, o
     }
   };
 
-  for (let step = 0; step < steps; step++) {
+  const step = (seconds: number, gravity: number, closed: number, keep: number) => {
+    dt = seconds;
     before.set(x);
     for (let p = 0; p < body.count; p++) {
       if (weight[p] === 0) continue;
@@ -231,9 +235,17 @@ export function settle(body: SoftBody, rest: Float64Array, material: Material, o
       x[i * 3] += weight[i] * s * dx; x[i * 3 + 1] += weight[i] * s * dy; x[i * 3 + 2] += weight[i] * s * dz;
       x[j * 3] -= weight[j] * s * dx; x[j * 3 + 1] -= weight[j] * s * dy; x[j * 3 + 2] -= weight[j] * s * dz;
     }
-    for (const cup of cups) hold(x, weight, cup, Math.min(1, (step + 1) / (steps * 0.4)));
-    for (let k = 0; k < x.length; k++) velocity[k] = ((x[k] - before[k]) / dt) * 0.97;
-  }
+    for (const cup of cups) hold(x, weight, cup, closed);
+    for (let k = 0; k < x.length; k++) velocity[k] = ((x[k] - before[k]) / dt) * keep;
+  };
+  return { x, step };
+}
+
+/** Lets the body whose unloaded shape is `rest` come to rest. */
+export function settle(body: SoftBody, rest: Float64Array, material: Material, options: Settle = {}): Float64Array {
+  const { steps = 500, gravity = 9.81, cups = [], from = rest } = options;
+  const { x, step } = stepper(body, rest, material, from, cups);
+  for (let n = 0; n < steps; n++) step(1 / 600, gravity, Math.min(1, (n + 1) / (steps * 0.4)), 0.97);
   return x;
 }
 
