@@ -399,6 +399,9 @@ unclothed body, so checks here are numeric and the visual review is the owner's.
 | M2 Bounce spike | Can the soft-body solve keep up frame by frame? A jump on the spot, bare of garments and in the bra | A measured frame rate on a laptop and a phone. **Stop and ask** if it cannot reach 30 fps; the fallback is motion computed once, then played back |
 | M3 Walk | A walk cycle with garments, and bounce from M2 | No skin through garments across the cycle |
 
+**M2, as built.** Live misses 30 fps ([bounce-spike.md](bounce-spike.md)), so the
+owner chose playback: "Jump on the spot" works out one loop and plays it.
+
 The walk needs motion data with a licence that allows it, or one made by us.
 
 **M1, as built.** The rig is appended to `body.bin`, so the old bytes and the
