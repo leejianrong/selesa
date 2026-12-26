@@ -165,6 +165,16 @@ await page.waitForSelector("#result[data-pose=standing]", { timeout: 60_000 });
 assert.ok((await body()).equals(stood));
 await page.click("#share");
 assert.doesNotMatch(await page.inputValue("#link input"), /pose=/);
+// A jump is worked out, then plays; turned off, the body stands as before.
+await page.check("[name=jump]");
+await page.waitForSelector("#result[data-motion=playing]", { timeout: 120_000 });
+const midair = await body();
+await page.waitForTimeout(250);
+assert.ok(!(await body()).equals(midair));
+assert.equal((await read()).volume, braless.volume);
+await page.uncheck("[name=jump]");
+assert.equal(await page.getAttribute("#result", "data-motion"), null);
+assert.ok((await body()).equals(stood));
 // Unclothed is the body alone, and taking the bra off leaves no trace of it.
 page.once("dialog", (dialog) => dialog.accept());
 await page.click("#unclothed");

@@ -175,22 +175,23 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
           diffuseColor.rgb = mix(mix(braColour, vec3(0.62), 0.45), braColour * 0.85, thread);
         }`);
   };
-  const fabric = new THREE.Mesh(new THREE.BufferGeometry(), cloth);
-  /** Draws a bikini's pieces, cords and bows, or takes them away. */
-  function dress(drape: Drape | null) {
-    for (const mesh of bows.children as THREE.Mesh[]) if (mesh !== fabric) mesh.geometry.dispose();
-    bows.clear();
+  const empty = (group: THREE.Group) => {
+    for (const mesh of group.children as THREE.Mesh[]) mesh.geometry.dispose();
+    group.clear();
+  };
+  /** Draws a bikini's pieces, cords and bows into a group, in place of what was there. */
+  function dress(drape: Drape | null, into: THREE.Group) {
+    empty(into);
     if (!drape) return;
-    fabric.geometry.dispose();
-    fabric.geometry = new THREE.BufferGeometry();
+    const fabric = new THREE.Mesh(new THREE.BufferGeometry(), cloth);
     fabric.geometry.setAttribute("position", new THREE.BufferAttribute(drape.positions, 3));
     fabric.geometry.setAttribute("place", new THREE.BufferAttribute(drape.place ?? drape.positions, 3));
     fabric.geometry.setAttribute("lace", new THREE.BufferAttribute(drape.lace, 1));
     fabric.geometry.setIndex(new THREE.BufferAttribute(drape.indices, 1));
     fabric.geometry.computeVertexNormals();
-    bows.add(fabric);
+    into.add(fabric);
     const add = (curve: THREE.Curve<THREE.Vector3>, segments: number, radius = 0.0022) =>
-      bows.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segments, radius, 6), cord));
+      into.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segments, radius, 6), cord));
     for (const line of drape.cords) {
       const points = line.map((p) => new THREE.Vector3(...p)).filter((p, i, all) => i === 0 || p.distanceTo(all[i - 1]) > 1e-5);
       const path = new THREE.CurvePath<THREE.Vector3>();
@@ -209,8 +210,25 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
       }
       const bead = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 8, 6), cord);
       bead.position.copy(knot);
-      bows.add(bead);
+      into.add(bead);
     }
+  }
+
+  const shape = (positions: Float32Array) => {
+    fine.apply(positions, 3, position.array as Float32Array);
+    position.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+  };
+  // A loop's frames, each built the first time round and then only swapped in.
+  let frames: ({ position: Float32Array; normal: Float32Array; fabric: THREE.Group } | undefined)[] = [];
+  function forget() {
+    for (const frame of frames) if (frame) {
+      empty(frame.fabric);
+      scene.remove(frame.fabric);
+    }
+    frames = [];
+    bows.visible = true;
   }
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 20);
@@ -248,7 +266,8 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
     setBra(worn: { cover: Float32Array; below: Float32Array; colour: string; trim?: string; style?: StyleName; drape?: Drape | null } | null) {
       // What is painted under a bikini's or lingerie's own fabric takes its colour.
       garment.value.copy(worn?.drape ? new THREE.Color(worn.colour) : token("garment"));
-      dress(worn?.drape ?? null);
+      forget();
+      dress(worn?.drape ?? null, bows);
       fine.apply(worn?.below ?? cover, 1, clothes.array as Float32Array);
       wearing.value = worn !== null;
       if (worn) {
@@ -290,11 +309,30 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
       layOut();
       render();
     },
+    /** One frame of a loop; `make` is only asked for a frame not seen before. */
+    play(index: number, make: () => { positions: Float32Array; drape: Drape | null }) {
+      const normal = () => geometry.getAttribute("normal") as THREE.BufferAttribute;
+      let frame = frames[index];
+      if (!frame) {
+        const { positions, drape } = make();
+        shape(positions);
+        const fabric = new THREE.Group();
+        dress(drape, fabric);
+        scene.add(fabric);
+        frame = frames[index] = { position: (position.array as Float32Array).slice(), normal: (normal().array as Float32Array).slice(), fabric };
+      } else {
+        (position.array as Float32Array).set(frame.position);
+        (normal().array as Float32Array).set(frame.normal);
+        position.needsUpdate = normal().needsUpdate = true;
+      }
+      for (const other of frames) if (other) other.fabric.visible = other === frame;
+      bows.visible = false;
+      placeNipples();
+      render();
+    },
     show(positions: Float32Array) {
-      fine.apply(positions, 3, position.array as Float32Array);
-      position.needsUpdate = true;
-      geometry.computeVertexNormals();
-      geometry.computeBoundingSphere();
+      forget();
+      shape(positions);
       placeNipples();
       render();
     },

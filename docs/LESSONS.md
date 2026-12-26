@@ -89,3 +89,9 @@ from renders, by the owner or by whoever built it; none come from real fittings.
   ledges and gaps that were obvious close up.
 - Check the smallest and largest sizes and heavy sag, not only the middle.
 - Time a change that casts rays or runs the simulation, on a large size.
+
+## Moving tissue
+
+- The resting stiffness is too soft for a jump: it draws large breasts into long
+  drooping shapes. Motion has its own stiffness (`bounce.ts`).
+- What is rebuilt per frame is slow; a loop only needs building once.

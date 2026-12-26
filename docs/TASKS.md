@@ -118,8 +118,9 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
   - [ ] Hands are placed by one shape and do not wrap each hip
 - [x] **B3** Posture; owner to look (`make poses`)
   - [ ] The breasts keep their upright hang when the chest tips
-- [ ] **M2** Bounce spike: measured, below 30 fps; waits on the owner
-      ([bounce-spike.md](bounce-spike.md))
+- [x] **M2** Bounce: live misses 30 fps ([bounce-spike.md](bounce-spike.md)), so
+      a jump is worked out once and played back ("Jump on the spot")
+      - [ ] Owner to judge the motion; laptop and phone figures missing
 - [ ] **M3** Walk
 - [ ] **R1** Realistic skin, hair, lighting, many tones
 - [ ] **R2** Rendering spike: browser or video

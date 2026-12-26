@@ -1,4 +1,4 @@
-import { Vector3 } from "three";
+import { Quaternion, Vector3 } from "three";
 import { startAccount } from "./account.ts";
 import type { Drape } from "./model/drape.ts";
 import { showStartError, startApp } from "./app.ts";
@@ -15,6 +15,9 @@ import { BANDS, buildFor, BUST_CM, clampCm, CM_PER_INCH, sizeLabel, sizeToCm, ty
 import { EXTENDED, solve } from "./model/solver.ts";
 import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, SLIDERS, type Slider } from "./model/spec.ts";
 import { type Cut, DEFAULT_STYLE, STYLE_NAMES, type StyleName, STYLES } from "./model/styles.ts";
+import { createJumper } from "./jumper.ts";
+import { FPS, FRAMES, type Motion, moved, rider } from "./model/bounce.ts";
+import type { Cup } from "./model/softbody.ts";
 import { createWearer } from "./wearer.ts";
 
 const TONES = ["#f1d3bd", "#e3b89b", "#c99a80", "#a8765a", "#7d5139", "#553526"];
@@ -140,13 +143,62 @@ async function start() {
   const detailSliders = form.querySelectorAll<HTMLInputElement>("input.detail");
   for (const slider of detailSliders) slider.addEventListener("input", showDetail);
   const shorts = clothingCover(model, { top: false });
-  let worn: { cover: Float32Array; style: StyleName; drape: Drape | null } | null = null; // the bra on screen
+  let worn: { cover: Float32Array; style: StyleName; drape: Drape | null; cups: Cup[] } | null = null; // the bra on screen
+  let shownDrape: Drape | null = null; // its fabric as posed
   // A bikini brings its own bottom: only what must look like it is painted under.
   const below = () => {
     if (!(STYLES[worn!.style] as Cut).bottom) return shorts;
     return posed ? underlay(model, standing!, worn!.drape!) : gusset(model, standing!);
   };
-  const putOn = () => worn && viewer.setBra({ ...worn, drape: worn.drape && posed ? poseDrape(model, standing!, posed, worn.drape) : worn.drape, below: below(), colour: Object.values(BRA_COLOURS)[braColour], trim: trimColour === null ? undefined : Object.values(BRA_COLOURS)[trimColour] });
+  const putOn = () => {
+    if (!worn) return;
+    shownDrape = worn.drape && posed ? poseDrape(model, standing!, posed, worn.drape) : worn.drape;
+    viewer.setBra({ ...worn, drape: shownDrape, below: below(), colour: Object.values(BRA_COLOURS)[braColour], trim: trimColour === null ? undefined : Object.values(BRA_COLOURS)[trimColour] });
+  };
+  // A jump is worked out once for a body and what it wears, then played round and round.
+  const jumping = field("jump");
+  const working = document.querySelector<HTMLElement>("#working")!;
+  let motion: Motion | null = null;
+  let ride: ReturnType<typeof rider> | null = null;
+  let playing = 0;
+  let last = -1;
+  const still = new Quaternion();
+  const play = () => {
+    playing = requestAnimationFrame(play);
+    const frame = Math.floor((performance.now() / 1000) * FPS) % FRAMES;
+    if (frame === last) return;
+    last = frame;
+    viewer.play(frame, () => {
+      const body = moved(standing!, motion!, frame);
+      const mesh = posed ? skinned(model, body, posed) : body;
+      const height = motion!.heights[frame];
+      for (let k = 1; k < mesh.length; k += 3) mesh[k] += height;
+      return { positions: mesh, drape: ride && shownDrape && ride(shownDrape, frame, posed?.chest ?? still, height) };
+    });
+  };
+  const stop = () => {
+    cancelAnimationFrame(playing);
+    motion = ride = null;
+    delete result.dataset.motion;
+  };
+  const jumper = createJumper(data.manifest, data.bin, (found) => {
+    working.hidden = true;
+    motion = found;
+    ride = worn?.drape ? rider(model, standing!, found, worn.drape) : null;
+    result.dataset.motion = "playing";
+    last = -1;
+    play();
+  }, () => {
+    working.textContent = "Could not work out the jump.";
+  });
+  /** Starts on the jump for the body as it now stands, if one is wanted. */
+  const rehearse = () => {
+    stop();
+    working.hidden = !jumping.checked;
+    if (!jumping.checked) return jumper.cancel();
+    working.textContent = "Working out the jump…";
+    jumper.ask(solvedShape!, worn?.cups ?? null);
+  };
   /** Shows the body in the chosen pose, with what it is wearing. */
   const draw = () => {
     posed = pose(model, standing!, joints, poseSelect.value as PoseName, Number(posture.value));
@@ -156,10 +208,11 @@ async function start() {
     result.dataset.pose = poseSelect.value;
     result.dataset.posture = posture.value;
   };
-  const wearer = createWearer(data.manifest, data.bin, ({ positions, cover, style, drape }) => {
-    worn = { cover, style, drape };
+  const wearer = createWearer(data.manifest, data.bin, ({ positions, cover, style, drape, cups }) => {
+    worn = { cover, style, drape, cups };
     standing = positions;
     draw();
+    rehearse();
     fitting.hidden = true;
     result.dataset.worn = style;
   }, () => {
@@ -172,6 +225,9 @@ async function start() {
 
   const update = () => {
     const began = performance.now();
+    // Whatever is changing, the jump on screen is no longer of this body.
+    stop();
+    jumper.cancel();
     if (autoBuild) field("build").value = String(buildFor(want));
     document.querySelector<HTMLElement>("#build-auto")!.hidden = !autoBuild;
     const solved = solve(model, want, EXTENDED, shape());
@@ -196,6 +252,7 @@ async function start() {
       viewer.setBra(null);
       standing = positions;
       draw();
+      rehearse();
     }
     let low = Infinity, high = -Infinity;
     for (let v = 0; v < model.manifest.bodyVertexCount; v++) {
@@ -291,6 +348,7 @@ async function start() {
     autoBuild = true;
     poseSelect.value = DEFAULT_POSE;
     posture.value = posture.defaultValue;
+    jumping.checked = false;
     preset.value = "";
     detail.checked = false;
     for (const slider of detailSliders) slider.value = slider.defaultValue;
@@ -371,6 +429,11 @@ async function start() {
   });
   unclothed.addEventListener("change", update);
   detail.addEventListener("change", update);
+  jumping.addEventListener("change", () => {
+    if (!standing || !result.dataset.pose) return;
+    rehearse();
+    if (!jumping.checked) draw(); // back to standing still
+  });
 
   function apply(spec: BodySpec) {
     want = { underbust: spec.underbust, bust: spec.bust };
