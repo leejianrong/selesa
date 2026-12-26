@@ -9,6 +9,8 @@ import type { Point } from "./drape.ts";
 
 const LIFT = 0.005; // off the hull
 const ROWS = 60; // from the waist to underneath
+/** How much of the lower front corner is taken off towards the sides, and how far out all of it is. */
+const [ROUND, ROUND_AT, ROUND_SOFT] = [0.012, 0.06, 0.01];
 type Pair = [number, number];
 
 /** One side of a hull, from points in order along it. The last point is left off. */
@@ -95,6 +97,8 @@ export function pelvis(section: (normal: Point, point: Point) => Point[], waist:
     line = round;
     const walked = lengths(line);
     const total = walked[walked.length - 1];
+    // How far the line reaches forwards and down, together.
+    const corner = Math.max(...line.map(([z, y]) => (z - y) * Math.SQRT1_2));
     const rows = Array.from({ length: ROWS + 1 }, (_, j) => {
       const length = (j / ROWS) * total;
       const { p: [z, y] } = along(line, walked, length);
@@ -159,7 +163,16 @@ export function pelvis(section: (normal: Point, point: Point) => Point[], waist:
       const flat = Math.max(0, 1 - 2 * row.level);
       u += (asked - u) * flat;
       w += (row.line[0][1] - w) * flat;
-      return [side * u, row.y + w * row.out[1], row.z + w * row.out[0]];
+      let y = row.y + w * row.out[1], z = row.z + w * row.out[0];
+      // In front, a level strip would turn underneath all along one straight
+      // line. Taking more off the corner the further out curves it over the mound.
+      if (forwards > 0) {
+        const past = (z - y) * Math.SQRT1_2 - corner + ROUND * Math.min(1, u / ROUND_AT) ** 2 - ROUND_SOFT;
+        const off = past >= ROUND_SOFT ? past : past <= -ROUND_SOFT ? 0 : (past + ROUND_SOFT) ** 2 / (4 * ROUND_SOFT);
+        z -= off * Math.SQRT1_2;
+        y += off * Math.SQRT1_2;
+      }
+      return [side * u, y, z];
     };
     return {
       at(down, side, want) {

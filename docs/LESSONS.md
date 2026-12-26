@@ -39,6 +39,13 @@ from renders, by the owner or by whoever built it; none come from real fittings.
 | Binding every edge of each piece of a bottom | A hem across the crotch and stripes under a camisole |
 | Casting straps against the torso alone, or picking the outermost hit | Straps stopped short at the shoulder, or ran under the skin |
 
+## The front of a bottom
+
+- A level strip between the legs turns underneath along one straight line, which
+  reads as a hard edge. The lower front corner is taken off more towards the
+  sides (`fit-bottom.ts`). Pushing the sides up, or bending them inwards, made
+  lumps or left the line straight.
+
 ## Posing
 
 - Fabric that takes its weights from the nearest skin crumples where it stands
