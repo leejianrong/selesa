@@ -24,23 +24,26 @@ const ramp = (from: number, to: number, x: number) => {
  * tears. Places are measured from the underbust to the top of the head, so that
  * they hold on a tall or a short body.
  */
-export function slopeShoulders(model: BodyModel, out: Float32Array, slope: number) {
+export function slopeShoulders(model: BodyModel, out: Float32Array, slope: number, joints?: Float32Array) {
   const count = model.manifest.bodyVertexCount;
   const under = out[model.manifest.landmarks.underbust * 3 + 1];
   let top = -Infinity;
   for (let v = 0; v < count; v++) top = Math.max(top, out[v * 3 + 1]);
   const span = top - under;
-  // The eyes come after the body and are never near a shoulder.
-  for (let v = 0; v < count; v++) {
-    const x = Math.abs(out[v * 3]) / span;
-    const u = (out[v * 3 + 1] - under) / span;
+  const drop = (points: Float32Array, v: number) => {
+    const x = Math.abs(points[v * 3]) / span;
+    const u = (points[v * 3 + 1] - under) / span;
     // Evenly from the neck out into the upper arm, so the shoulder line turns
     // as one and no knob is left at its tip.
     const t = Math.min(1, Math.max(0, (x - 0.09) / 0.4));
     const along = (t + ramp(0, 1, t)) / 2;
-    if (along === 0) continue;
+    if (along === 0) return;
     const high = Math.max(ramp(0.2, 0.45, u), ramp(0.4, 0.55, x)); // the arms, wherever they hang
     const head = ramp(0.52, 0.66, u) * (1 - ramp(0.2, 0.32, x));
-    out[v * 3 + 1] -= slope * DROP * along * high * (1 - head);
-  }
+    points[v * 3 + 1] -= slope * DROP * along * high * (1 - head);
+  };
+  // The eyes come after the body and are never near a shoulder.
+  for (let v = 0; v < count; v++) drop(out, v);
+  // The joints move with the flesh round them.
+  if (joints) for (let j = 0; j < joints.length / 3; j++) drop(joints, j);
 }

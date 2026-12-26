@@ -137,6 +137,23 @@ assert.ok(!(await picture()).equals(matching));
 await page.click("#share");
 assert.match(await page.inputValue("#link input"), /trim=2/);
 const braLink = await page.inputValue("#link input");
+// A pose moves the body and what it wears, not its figures, and travels in the link.
+const stood = await picture();
+for (const name of ["relaxed", "hips", "sway", "turned"]) {
+  const last = await picture();
+  await page.selectOption("[name=pose]", name);
+  await page.waitForSelector(`#result[data-pose=${name}]`, { timeout: 60_000 });
+  assert.ok(!(await picture()).equals(last));
+}
+assert.equal((await read()).volume, braless.volume);
+await page.click("#share");
+assert.match(await page.inputValue("#link input"), /pose=turned/);
+const posedLink = await page.inputValue("#link input");
+await page.selectOption("[name=pose]", "standing");
+await page.waitForSelector("#result[data-pose=standing]", { timeout: 60_000 });
+assert.ok((await picture()).equals(stood));
+await page.click("#share");
+assert.doesNotMatch(await page.inputValue("#link input"), /pose=/);
 // Unclothed is the body alone, and taking the bra off leaves no trace of it.
 page.once("dialog", (dialog) => dialog.accept());
 await page.click("#unclothed");
@@ -193,6 +210,9 @@ await visitor.waitForSelector("#result[data-worn=sports]", { timeout: 60_000 });
 await visitor.goto(braLink.replace("&style=sports", ""));
 await visitor.waitForSelector("#result[data-worn=soft]", { timeout: 60_000 });
 assert.equal(await visitor.inputValue("[name=braStyle]"), "soft");
+await visitor.goto(posedLink);
+await visitor.waitForSelector("#result[data-pose=turned]", { timeout: 60_000 });
+assert.equal(await visitor.inputValue("[name=pose]"), "turned");
 await visitor.goto(link.replace("v=1", "v=9"));
 await visitor.waitForFunction(() => document.querySelector("#result")!.textContent!.includes("different version"));
 await other.close();

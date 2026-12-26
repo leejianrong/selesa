@@ -39,7 +39,22 @@ from renders, by the owner or by whoever built it; none come from real fittings.
 | Binding every edge of each piece of a bottom | A hem across the crotch and stripes under a camisole |
 | Casting straps against the torso alone, or picking the outermost hit | Straps stopped short at the shoulder, or ran under the skin |
 
+## Posing
+
+- Fabric that takes its weights from the nearest skin crumples where it stands
+  clear of a bend. Smoothing each mesh by itself opened seams; smoothing the
+  movement as a field in space (`evening` in `pose.ts`) keeps pieces together.
+  Strings must go through the same field or they kink.
+- Holding the hips' fabric rigid made skin poke through the camisole briefs.
+  Only the strip between the legs is held.
+- Skin still comes through at the crotch from the skinning itself. It is painted
+  as fabric underneath, so it cannot show as skin.
+
 ## Still weak
+
+- Under the bust of a turned camisole there is a faint crease, and a slight
+  shading band crosses briefs with the weight on one leg.
+- The paint under posed bottoms is plain: it does not repeat lace or artwork.
 
 - Bras, the sports top and the shorts are still painted on the skin, so their
   edges share the limit that spoiled the first bikinis.

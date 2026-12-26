@@ -18,6 +18,8 @@ export type Point = [number, number, number];
 export interface Drape {
   /** The fabric, as triangles. */
   positions: Float32Array;
+  /** When posed, where each point was at rest: prints and lace are laid out there. */
+  place?: Float32Array;
   indices: Uint32Array;
   /** Lines drawn as cords: the bound edges of each piece, and the strings. */
   cords: Point[][];

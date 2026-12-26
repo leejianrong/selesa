@@ -109,6 +109,8 @@ def main(anny_dir, out_dir):
     arm_offset = len(blob)
     blob += struct.pack(f"<{len(arms)}H", *arms)
 
+    skeleton = rig(data, vertices, groups, used, remap, entries, blob)
+
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     manifest = {
@@ -121,10 +123,80 @@ def main(anny_dir, out_dir):
         "landmarks": landmarks(vertices, used, raw),
         "armVertices": {"offset": arm_offset, "count": len(arms)},
         "targets": targets,
+        "rig": skeleton,
     }
     (out / "body.bin").write_bytes(blob)
     (out / "manifest.json").write_text(json.dumps(manifest, separators=(",", ":")) + "\n")
     print(f"{len(used)} vertices, {len(targets)} targets, {len(blob) / 1e6:.1f} MB")
+
+
+RIG = "rigs/standard/rig.game_engine.json"
+WEIGHTS = "rigs/standard/weights.game_engine.json"
+INFLUENCES = 4  # bones a vertex follows, the usual limit
+
+
+def rig(data, vertices, groups, used, remap, entries, blob):
+    """
+    Appends the skeleton to `blob`, after everything else so that no earlier offset
+    moves: each vertex's bones and their weights, where each joint is on the base
+    mesh, and how far each shape target moves each joint.
+    """
+    bones = json.loads((data / RIG).read_text())
+    names = []
+
+    def walk(parent):
+        for name, bone in bones.items():
+            if bone["parent"] == parent:
+                names.append(name)
+                walk(name)
+
+    walk("")
+    assert len(names) == len(bones)
+
+    def points(end):
+        if end["strategy"] == "CUBE":  # a little helper cube in the source mesh, at the joint
+            return sorted({i for face in groups[end["cube_name"]] for i in face})
+        return end["vertex_indices"]
+
+    heads = [points(bones[name]["head"]) for name in names]
+    head = names.index("head")
+    total = {}
+    weights = json.loads((data / WEIGHTS).read_text())["weights"]
+    for bone, name in enumerate(names):
+        for index, weight in weights.get(name, []):
+            if index in remap:
+                total.setdefault(remap[index], []).append((weight, bone))
+
+    indices, scaled = [], []
+    for v in range(len(used)):
+        # The eyes have no weights of their own: they go with the head.
+        strongest = sorted(total.get(v, [(1, head)]), reverse=True)[:INFLUENCES]
+        whole = sum(w for w, _ in strongest)
+        parts = [round(65535 * w / whole) for w, _ in strongest]
+        parts[0] += 65535 - sum(parts)
+        pad = INFLUENCES - len(strongest)
+        indices += [b for _, b in strongest] + [0] * pad
+        scaled += parts + [0] * pad
+
+    def mean(rows):
+        return [sum(c) / len(rows) for c in zip(*rows)]
+
+    blob += bytes(-len(blob) % 4)
+    offsets = {"skinIndex": len(blob)}
+    blob += struct.pack(f"<{len(indices)}B", *indices)
+    offsets["skinWeight"] = len(blob)
+    blob += struct.pack(f"<{len(scaled)}H", *scaled)
+    offsets["joints"] = len(blob)
+    rest = [c * 0.1 for joint in heads for c in mean([vertices[i] for i in joint])]
+    blob += struct.pack(f"<{len(rest)}f", *rest)
+    # One row for every target, in the manifest's order.
+    offsets["jointTargets"] = len(blob)
+    for name, _ in entries:
+        moved = dict(read_target(data / "targets" / f"{REPLACED.get(name, name)}.target.gz"))
+        deltas = [round(c / UNIT) for joint in heads for c in mean([moved.get(i, [0, 0, 0]) for i in joint])]
+        blob += struct.pack(f"<{len(deltas)}h", *deltas)
+    parents = [names.index(bones[n]["parent"]) if bones[n]["parent"] else -1 for n in names]
+    return {"bones": names, "parents": parents, "influences": INFLUENCES, **offsets}
 
 
 def arm_vertices(weights_path, remap):

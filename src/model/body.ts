@@ -10,6 +10,8 @@ export interface Manifest {
   deltaScale: number;
   landmarks: { nipple: number; underbust: number };
   targets: Target[];
+  /** The skeleton (pose.ts): offsets into the data, as for the targets. */
+  rig: { bones: string[]; parents: number[]; influences: number; skinIndex: number; skinWeight: number; joints: number; jointTargets: number };
   armVertices: { offset: number; count: number };
 }
 
@@ -82,6 +84,11 @@ export class BodyModel {
   /** Triangles without the arms, for torso measurements. */
   readonly torso: Uint32Array;
   private readonly data: { index: Uint16Array; delta: Int16Array }[];
+  /** `rig.influences` bones for each vertex, and their weights out of 65535. */
+  readonly skinIndex: Uint8Array;
+  readonly skinWeight: Uint16Array;
+  private readonly baseJoints: Float32Array;
+  private readonly jointDeltas: Int16Array;
 
   constructor(manifest: Manifest, bin: ArrayBuffer) {
     this.manifest = manifest;
@@ -111,6 +118,12 @@ export class BodyModel {
       index: new Uint16Array(bin, t.offset, t.count),
       delta: new Int16Array(bin, t.offset + t.count * 2, t.count * 3),
     }));
+    const { rig } = manifest;
+    const corners = manifest.vertexCount * rig.influences;
+    this.skinIndex = new Uint8Array(bin, rig.skinIndex, corners);
+    this.skinWeight = new Uint16Array(bin, rig.skinWeight, corners);
+    this.baseJoints = new Float32Array(bin, rig.joints, rig.bones.length * 3);
+    this.jointDeltas = new Int16Array(bin, rig.jointTargets, manifest.targets.length * rig.bones.length * 3);
   }
 
   /** What the source data's full cup adds to this body's flattened chest. */
@@ -130,9 +143,13 @@ export class BodyModel {
     return new Set(this.torsoVertices.filter((v) => moves(grown, v) || moves(sagged, v)));
   }
 
-  /** Vertex positions in metres, Y up, facing +Z. */
-  blend(shape: Shape, out = new Float32Array(this.base.length)): Float32Array {
+  /**
+   * Vertex positions in metres, Y up, facing +Z. Given `joints`, also writes
+   * where each bone of the skeleton starts on this body.
+   */
+  blend(shape: Shape, out = new Float32Array(this.base.length), joints?: Float32Array): Float32Array {
     out.set(this.base);
+    joints?.set(this.baseJoints);
     const factors = factorWeights(shape);
     const locals = { ...shape.locals, "measure-shoulder-dist": shape.frame.shoulders };
     this.manifest.targets.forEach((target, n) => {
@@ -145,13 +162,16 @@ export class BodyModel {
         out[v + 1] += delta[i * 3 + 1] * weight;
         out[v + 2] += delta[i * 3 + 2] * weight;
       }
+      if (!joints) return;
+      const row = n * joints.length;
+      for (let k = 0; k < joints.length; k++) joints[k] += this.jointDeltas[row + k] * weight;
     });
     if (shape.breast !== null) {
       flattenChest(this, out);
       const right = shape.breastRight ?? shape.breast;
       if (shape.breast !== 0 || right !== 0) raiseBreasts(this, out, this.cup(shape, out), shape.breast, shape.form, right);
     }
-    if (shape.frame.slope !== 0) slopeShoulders(this, out, shape.frame.slope);
+    if (shape.frame.slope !== 0) slopeShoulders(this, out, shape.frame.slope, joints);
     return out;
   }
 }

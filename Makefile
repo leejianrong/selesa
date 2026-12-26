@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks dev check test e2e gravity serve phone sweep sheet sag bra bra-check shapes outlines export
+.PHONY: help setup hooks dev check test e2e gravity serve phone sweep sheet sag bra bra-check shapes outlines export poses
 
 help: ## List targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -29,6 +29,9 @@ sag: ## Render sizes against sag levels, clothed
 bra: ## Render bodies without a bra and in every style, clothed
 	npm run build
 	node scripts/render_bra.ts && node scripts/render_bra.ts docs/img/bikini-sheet && node scripts/render_bra.ts docs/img/lingerie-worn
+poses: ## Render bodies in every pose, clothed
+	npm run build
+	node scripts/render_pose.ts
 bra-check: ## Check cover and crossing for every style, size and preset (slow)
 	node scripts/check_bra.ts
 gravity: ## Rewrite docs/gravity-check.md
