@@ -82,4 +82,5 @@ and thighs.
 
 - A dome and a tint laid on the smooth breast (`src/model/nipple.ts`, the viewer).
   The mesh and measurements do not change, and clothing hides both.
-- The owner alone judges the look. Size and colour are fixed until N2.
+- The owner alone judges the look. The options (N2) are not saved: not in links or saved bodies. The dome is held
+  to at most 1.1 times as tall as it is half wide, so that it stays round.

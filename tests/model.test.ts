@@ -8,7 +8,7 @@ import { clothingCover } from "../src/model/clothing.ts";
 import { girthAt } from "../src/model/girth.ts";
 import { loadModel } from "../src/model/load-node.ts";
 import { breastVolume, projection, ribcageShape } from "../src/model/measure.ts";
-import { aim, nipplesOf, type Vec } from "../src/model/nipple.ts";
+import { aim, type Detail, domeProfile, NEUTRAL_DETAIL, nipplesOf, type Vec } from "../src/model/nipple.ts";
 import { PRESETS } from "../src/model/presets.ts";
 import { BANDS, buildFor, clampCm, parseSize, sizeLabel, sizeToCm, UK_CUPS, UNDERBUST_CM, volumeFor } from "../src/model/sizes.ts";
 import { EXTENDED, solve } from "../src/model/solver.ts";
@@ -237,6 +237,33 @@ test("nipples face forward, and turn down and outwards with sag", () => {
     // The two sides of an even body mirror each other.
     expect(upright[1].way[0]).toBeCloseTo(-upright[0].way[0], 1);
     expect(upright[1].way[1]).toBeCloseTo(upright[0].way[1], 1);
+  }
+}, 30_000);
+
+test("the nipple options change what they name, and it stays round and inside the areola", () => {
+  const model = loadModel();
+  const { shape } = solve(model, sizeToCm(34, "C"), EXTENDED, defaultShape());
+  const with_ = (detail: Partial<Detail> = {}) => nipplesOf(model, shape, { ...NEUTRAL_DETAIL, ...detail })[0];
+  const plain = with_();
+  expect(with_({ areolaSize: 1 }).areola).toBeGreaterThan(plain.areola);
+  expect(with_({ areolaSize: -1 }).areola).toBeLessThan(plain.areola);
+  expect(with_({ nippleSize: 1 }).radius).toBeGreaterThan(plain.radius);
+  expect(with_({ nippleProjection: 1 }).height).toBeGreaterThan(plain.height);
+  expect(with_({ nippleProjection: -1 }).height).toBeLessThan(plain.height);
+  for (const k of [0, 1, 2]) {
+    expect(with_({ areolaTone: 1 }).tint[k]).toBeLessThan(plain.tint[k]);
+    expect(with_({ areolaTone: -1 }).tint[k]).toBeGreaterThan(plain.tint[k]);
+  }
+  for (const areolaSize of [-1, 1]) {
+    for (const nippleSize of [-1, 1]) {
+      for (const nippleProjection of [-1, 1]) {
+        const it = with_({ areolaSize, nippleSize, nippleProjection });
+        const profile = domeProfile(it.radius, it.height);
+        expect(it.height).toBeLessThanOrEqual(1.1 * it.radius);
+        expect(it.areola).toBeGreaterThan(profile[0][0]);
+        expect(profile[0][1]).toBeLessThan(-0.0016); // the foot is under the skin
+      }
+    }
   }
 }, 30_000);
 

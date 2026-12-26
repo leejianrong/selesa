@@ -47,7 +47,8 @@ Run `make` to list the other targets.
   age (25 and over) and skin tone. Build follows the size (slighter under small
   cups, fuller from DD up) until you move it. Drag to turn the model.
 - **Unclothed (18+)** asks you to confirm your age each visit. It then offers
-  **Nipple detail**, off until you turn it on and never part of a link.
+  **Nipple detail**, off until you turn it on and never part of a link, with areola
+  size and tone and nipple size and projection.
 - **Wear a bra, bikini or lingerie** puts on a soft cup, plunge, balconette or
   sports bra, a triangle or bandeau bikini, or a bralette, camisole or bodysuit
   set, and reshapes the breasts to suit. Pick a colour; bikinis and lingerie take

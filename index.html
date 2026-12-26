@@ -70,6 +70,12 @@
       <div id="tones" role="group" aria-label="Skin tone"></div>
       <label>Unclothed (18+) <input id="unclothed" type="checkbox" /></label>
       <label id="detail-row" hidden>Nipple detail <input id="detail" type="checkbox" /></label>
+      <div id="detail-options" hidden>
+        <label>Areola size <input class="detail" type="range" name="areolaSize" min="-1" max="1" step="0.1" value="0" /></label>
+        <label>Areola tone <input class="detail" type="range" name="areolaTone" min="-1" max="1" step="0.1" value="0" /></label>
+        <label>Nipple size <input class="detail" type="range" name="nippleSize" min="-1" max="1" step="0.1" value="0" /></label>
+        <label>Nipple projection <input class="detail" type="range" name="nippleProjection" min="-1" max="1" step="0.1" value="0" /></label>
+      </div>
     </details>
     <div class="actions">
       <button type="button" id="share" class="primary">Copy link</button>
