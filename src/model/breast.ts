@@ -186,6 +186,16 @@ function reshapeBase(model: BodyModel, cup: Float32Array, flat: Float32Array, wi
  */
 export const ownWeight = (size: number, firmness: number) => 0.3 * smooth(0.5, 1.8, size) * (1 - 0.6 * firmness);
 
+/** Each side's size and the sag it has, asked for and from its own weight; left first. */
+export function sidesOf(form: Form, left: number, right: number) {
+  const side = (size: number, asked: number) => {
+    const weight = ownWeight(size, form.firmness);
+    const sag = Math.min(SAG_MAX, Math.max(0, asked));
+    return { size, sag: sag + (SAG_MAX - sag) * weight };
+  };
+  return [side(left, form.sag), side(right, form.sag + form.rightSag)];
+}
+
 /**
  * Raises both breasts on a flattened chest, in place. A size of 1 is the source
  * data's full cup, 0 leaves that side flat, and larger sizes scale the same round
@@ -197,12 +207,7 @@ export function raiseBreasts(model: BodyModel, positions: Float32Array, cup: Flo
   for (const v of model.torsoVertices) peak = Math.max(peak, cup[v * 3 + 2]);
   if (peak === 0) return;
 
-  const side = (size: number, asked: number) => {
-    const weight = ownWeight(size, form.firmness);
-    const sag = Math.min(SAG_MAX, Math.max(0, asked));
-    return { size, sag: sag + (SAG_MAX - sag) * weight };
-  };
-  const sides = [side(left, form.sag), side(right, form.sag + form.rightSag)];
+  const sides = sidesOf(form, left, right);
 
   const fold = new Map<number, number>();
   for (const v of model.torsoVertices) {
