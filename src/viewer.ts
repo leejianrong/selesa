@@ -2,12 +2,9 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { FIELDS } from "./model/bra.ts";
 import type { Drape } from "./model/drape.ts";
-import { aim, type Nipple, NIPPLE, type Vec } from "./model/nipple.ts";
+import { aim, domeProfile, type Nipple, type Vec } from "./model/nipple.ts";
 import { DEFAULT_STYLE, STYLES, type StyleName } from "./model/styles.ts";
 import { subdivider } from "./model/subdivide.ts";
-
-/** How the skin's colour changes over the areola, per channel. */
-const AREOLA_TINT = [0.8, 0.56, 0.54];
 
 export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, cover: Float32Array, base: Float32Array, nipple: number) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -82,8 +79,10 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   }\n`;
   // Where the areolae are and how wide; a radius of zero draws none.
   const areolae = { value: [new THREE.Vector4(), new THREE.Vector4()] };
+  const areolaTint = { value: new THREE.Vector3(1, 1, 1) };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.areolae = areolae;
+    shader.uniforms.areolaTint = areolaTint;
     shader.uniforms.clothed = clothed;
     shader.uniforms.wearing = wearing;
     shader.uniforms.cloth = { value: token("garment") };
@@ -101,12 +100,12 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
         vSkin = position;
         // The fabric stands a little off the skin, so it has an edge of its own.
         if (clothed && wearing) transformed += objectNormal * 0.0035 * smoothstep(-0.001, 0.003, insideBra(bra));`);
-    shader.fragmentShader = "uniform bool clothed;\nuniform bool wearing;\nuniform vec3 cloth;\nuniform vec3 braColour;\nuniform vec3 trimColour;\nvarying float vCover;\nvarying vec4 vBra;\nvarying vec3 vPlace;\nvarying vec3 vSkin;\nuniform vec4 areolae[2];\n" + print + inside +
+    shader.fragmentShader = "uniform bool clothed;\nuniform bool wearing;\nuniform vec3 cloth;\nuniform vec3 braColour;\nuniform vec3 trimColour;\nvarying float vCover;\nvarying vec4 vBra;\nvarying vec3 vPlace;\nvarying vec3 vSkin;\nuniform vec4 areolae[2];\nuniform vec3 areolaTint;\n" + print + inside +
       shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
         // The areola: a soft-edged round tint, never on a clothed body.
         if (!clothed) for (int i = 0; i < 2; i++) {
           float r = areolae[i].w;
-          if (r > 0.0) diffuseColor.rgb *= mix(vec3(1.0), vec3(${AREOLA_TINT.join(", ")}), 1.0 - smoothstep(r - 0.004, r + 0.002, distance(vSkin, areolae[i].xyz)));
+          if (r > 0.0) diffuseColor.rgb *= mix(vec3(1.0), areolaTint, 1.0 - smoothstep(r - 0.004, r + 0.002, distance(vSkin, areolae[i].xyz)));
         }
         if (clothed && vCover > 0.0) diffuseColor.rgb = cloth;
         if (clothed && wearing) {
@@ -120,14 +119,12 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   scene.add(body);
   // Each nipple is a low round dome, its foot a little under the skin.
   const tip = new THREE.MeshStandardMaterial({ roughness: 0.8 });
-  const dome = new THREE.LatheGeometry(
-    [[1.45, -0.35], [1.15, 0], [0.98, 0.3], [0.88, 0.6], [0.66, 0.85], [0.36, 0.97], [0, 1]]
-      .map(([r, h]) => new THREE.Vector2(r * NIPPLE.radius, h * NIPPLE.height)), 32);
-  const domes = [new THREE.Mesh(dome, tip), new THREE.Mesh(dome, tip)];
+  const domes = [new THREE.Mesh(new THREE.BufferGeometry(), tip), new THREE.Mesh(new THREE.BufferGeometry(), tip)];
   const tips = new THREE.Group();
   tips.add(...domes);
   tips.visible = false;
   scene.add(tips);
+  let shaped = ""; // the size the domes are now
   let nipples: Nipple[] | null = null;
   /** Sets the detail on the skin as it now is; it shows only on the unclothed body. */
   function placeNipples() {
@@ -135,6 +132,14 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
     areolae.value.forEach((areola) => (areola.w = 0));
     if (!tips.visible) return;
     const normals = geometry.getAttribute("normal");
+    const { radius, height } = nipples![0];
+    if (shaped !== `${radius} ${height}`) {
+      shaped = `${radius} ${height}`;
+      domes[0].geometry.dispose();
+      domes[0].geometry = domes[1].geometry = new THREE.LatheGeometry(domeProfile(radius, height).map(([r, h]) => new THREE.Vector2(r, h)), 32);
+    }
+    areolaTint.value.fromArray(nipples![0].tint);
+    skinTone();
     nipples!.forEach(({ vertex, tilt, areola }, i) => {
       // The first vertices of the fine mesh are the coarse ones, smoothed.
       domes[i].position.fromBufferAttribute(position, vertex);
@@ -143,7 +148,11 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
       areolae.value[i].set(domes[i].position.x, domes[i].position.y, domes[i].position.z, areola);
     });
   }
-  const skinTone = () => tip.color.copy(material.color).multiply(new THREE.Color().setRGB(AREOLA_TINT[0] * 0.95, AREOLA_TINT[1] * 0.92, AREOLA_TINT[2] * 0.92));
+  // The nipple is the areola's colour, a shade deeper.
+  function skinTone() {
+    const { x, y, z } = areolaTint.value;
+    tip.color.copy(material.color).multiply(new THREE.Color().setRGB(x * 0.95, y * 0.92, z * 0.92));
+  }
   skinTone();
   const cord = new THREE.MeshStandardMaterial({ roughness: 0.85 });
   const bows = new THREE.Group();

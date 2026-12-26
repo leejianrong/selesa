@@ -161,7 +161,9 @@ const shared = await read();
 // is off again once the body has been clothed.
 assert.equal(await page.isVisible("#detail-row"), true);
 assert.equal(await page.isChecked("#detail"), false);
+assert.equal(await page.isVisible("#detail-options"), false);
 await page.check("#detail");
+for (const name of ["areolaSize", "areolaTone", "nippleSize", "nippleProjection"]) await page.fill(`[name=${name}]`, "1");
 await page.click("#share");
 assert.equal(await page.inputValue("#link input"), link);
 await page.click("#unclothed");

@@ -112,7 +112,7 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
       to look
 - [x] **N1** Nipple detail behind the 18+ step; owner to look (nobody else renders
       the unclothed body)
-- [ ] **N2** Areola and nipple options
+- [x] **N2** Areola size and tone, nipple size and projection; owner to look
 - [ ] **M1** Skeleton and poses
 - [ ] **B3** Posture (needs M1)
 - [ ] **M2** Bounce spike

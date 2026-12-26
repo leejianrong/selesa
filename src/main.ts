@@ -4,7 +4,7 @@ import { showStartError, startApp } from "./app.ts";
 import { element } from "./dom.ts";
 import { defaultShape, type Shape } from "./model/body.ts";
 import { clothingCover } from "./model/clothing.ts";
-import { nipplesOf } from "./model/nipple.ts";
+import { type Detail, NEUTRAL_DETAIL, nipplesOf } from "./model/nipple.ts";
 import { NEUTRAL_FORM, type Form } from "./model/breast.ts";
 import { type Frame, NEUTRAL_FRAME } from "./model/frame.ts";
 import { PRESETS } from "./model/presets.ts";
@@ -105,7 +105,7 @@ function currentSpec(): BodySpec {
 }
 
 /** The sliders that make the body; the artwork's size is not one. */
-const shapeSliders = () => form.querySelectorAll<HTMLInputElement>("input[type=range]:not([name=artSize])");
+const shapeSliders = () => form.querySelectorAll<HTMLInputElement>("input[type=range]:not([name=artSize], .detail)");
 
 async function start() {
   const { model, viewer, data } = await startApp();
@@ -115,6 +115,16 @@ async function start() {
   const detail = document.querySelector<HTMLInputElement>("#detail")!;
   const detailRow = document.querySelector<HTMLElement>("#detail-row")!;
   detail.checked = false;
+  const detailOptions = document.querySelector<HTMLElement>("#detail-options")!;
+  let solvedShape: Shape | undefined;
+  const showDetail = () => {
+    detailOptions.hidden = !detail.checked;
+    const chosen = Object.fromEntries(Object.keys(NEUTRAL_DETAIL).map((key) => [key, Number(field(key).value)])) as unknown as Detail;
+    viewer.setNipples(detail.checked && solvedShape ? nipplesOf(model, solvedShape, chosen) : null);
+  };
+  // These change only the detail, so the body is not solved again.
+  const detailSliders = form.querySelectorAll<HTMLInputElement>("input.detail");
+  for (const slider of detailSliders) slider.addEventListener("input", showDetail);
   const shorts = clothingCover(model, { top: false });
   let worn: { cover: Float32Array; style: StyleName; drape: Drape | null } | null = null; // the bra on screen
   // A bikini brings its own bottom, so nothing is painted under it.
@@ -144,7 +154,8 @@ async function start() {
     delete result.dataset.worn;
     detailRow.hidden = !unclothed.checked;
     if (!unclothed.checked) detail.checked = false;
-    viewer.setNipples(detail.checked ? nipplesOf(model, solved.shape) : null);
+    solvedShape = solved.shape;
+    showDetail();
     // A bra is clothing: the unclothed view is of the body alone.
     if (field("bra").checked && !unclothed.checked) {
       // The body on screen stays until the fitted one arrives.
@@ -252,6 +263,7 @@ async function start() {
     autoBuild = true;
     preset.value = "";
     detail.checked = false;
+    for (const slider of detailSliders) slider.value = slider.defaultValue;
     update();
   });
 
