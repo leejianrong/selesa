@@ -404,6 +404,11 @@ owner chose playback: "Jump on the spot" works out one loop and plays it.
 
 The walk needs motion data with a licence that allows it, or one made by us.
 
+**M3, as built.** A walk of our own making (`src/model/gait.ts`), on the spot, so
+nothing to license. Each of its 32 frames is a pose; fabric is posed with it and
+the breasts move with the hips' rise and fall. The pose choice is set aside while
+walking. All frames are built before it plays.
+
 **M1, as built.** The rig is appended to `body.bin`, so the old bytes and the
 rest pose are untouched. Poses are our own (`src/model/pose.ts`): Standing (the
 rest pose), Arms down, Hands on hips, Weight on one leg and Turned. Sizes are

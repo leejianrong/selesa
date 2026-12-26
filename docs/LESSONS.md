@@ -95,3 +95,5 @@ from renders, by the owner or by whoever built it; none come from real fittings.
 - The resting stiffness is too soft for a jump: it draws large breasts into long
   drooping shapes. Motion has its own stiffness (`bounce.ts`).
 - What is rebuilt per frame is slow; a loop only needs building once.
+- A walk with the hips a few cm low reads as creeping: measure the knee of the
+  standing leg.

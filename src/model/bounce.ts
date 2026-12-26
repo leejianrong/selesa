@@ -1,18 +1,18 @@
 /**
- * A jump on the spot (M2): the breasts' motion is worked out once, a loop of
- * frames, and then played back, since the solve is too slow to run live
+ * The breasts in motion, a jump on the spot (M2) or a walk (M3): worked out once,
+ * a loop of frames, and then played back, since the solve is too slow to run live
  * (docs/bounce-spike.md). The motion is for the eye; nothing was measured.
  */
 import { Quaternion, Vector3 } from "three";
 import type { BodyModel } from "./body.ts";
 import type { Drape, Point } from "./drape.ts";
+import { BOB, bob, DOWN } from "./gait.ts";
 import { type Cup, softBody, stepper, TISSUE, unload } from "./softbody.ts";
 
 export const FPS = 30;
-/** Frames in one jump, which then repeats. */
-export const FRAMES = 19;
 const G = 9.81;
-const PERIOD = FRAMES / FPS;
+const JUMP = 19; // frames in one jump, which then repeats
+const PERIOD = JUMP / FPS;
 const FLIGHT = 0.25; // seconds in the air; the rest is landing and pushing off
 const SPEED = (G * FLIGHT) / 2; // at take-off
 const PUSH = (2 * SPEED) / (PERIOD - FLIGHT); // upwards, on the ground
@@ -31,6 +31,21 @@ export function jump(time: number) {
   return { height: -SPEED * g + (PUSH * g * g) / 2, gravity: G + PUSH };
 }
 
+/** Frames in two steps of the walk. */
+const WALK = 32;
+
+/** The same for the walk, at a time: the chest rises and falls with each step. */
+export function walk(time: number) {
+  const phase = (time * FPS) / WALK;
+  const rate = (4 * Math.PI * FPS) / WALK;
+  const gravity = G - BOB * rate * rate * Math.cos(4 * Math.PI * (phase - DOWN / 2));
+  // The pose itself raises the chest, so there is no height to add.
+  return { height: 0, gravity, rise: bob(phase) };
+}
+
+export const MOVES = { jump: { frames: JUMP, at: jump }, walk: { frames: WALK, at: walk } };
+export type Move = keyof typeof MOVES;
+
 export interface Motion {
   /** The mesh vertices that move against the body. */
   vertices: Uint32Array;
@@ -41,26 +56,27 @@ export interface Motion {
 }
 
 /** `positions` and `flat` are the body without a bra, `cups` the bra's if one is on. */
-export function bounce(model: BodyModel, positions: Float32Array, flat: Float32Array, cups: Cup[] | null): Motion {
+export function bounce(model: BodyModel, positions: Float32Array, flat: Float32Array, cups: Cup[] | null, move: Move = "jump"): Motion {
+  const { frames, at } = MOVES[move];
   const body = softBody(model, positions, flat);
   const held = (cups ?? []).filter((cup) => cup.particles.length);
   const { stiffer, damping } = cups ? MOVING.bra : MOVING.bare;
   const tissue = { ...TISSUE, shear: TISSUE.shear * stiffer, skin: TISSUE.skin * stiffer };
   const vertices = [...body.skin].filter(([, p]) => body.free[p]);
-  const deltas = new Float32Array(FRAMES * vertices.length * 3);
-  const heights = Float32Array.from({ length: FRAMES }, (_, f) => jump((f + 1) / FPS).height);
+  const deltas = new Float32Array(frames * vertices.length * 3);
+  const heights = Float32Array.from({ length: frames }, (_, f) => at((f + 1) / FPS).height);
   const still = { vertices: Uint32Array.from(vertices, ([v]) => v), deltas, heights };
   if (!vertices.length) return still; // nothing on this chest to move
   const { x, step } = stepper(body, unload(body, tissue), tissue, body.shape, held);
-  // At rest, then two jumps to get into the swing of it, then the one that is kept.
+  // At rest, then two loops to get into the swing of it, then the one that is kept.
   for (let n = 0; n < 600; n++) step(1 / 600, G, Math.min(1, n / 240), 0.97);
   const rest = x.slice();
   const dt = 1 / FPS / SUBSTEPS;
-  for (let f = 0; f < 3 * FRAMES; f++) {
-    for (let s = 0; s < SUBSTEPS; s++) step(dt, jump(f / FPS + s * dt).gravity, 1, Math.exp(-damping * dt));
-    if (f < 2 * FRAMES) continue;
+  for (let f = 0; f < 3 * frames; f++) {
+    for (let s = 0; s < SUBSTEPS; s++) step(dt, at(f / FPS + s * dt).gravity, 1, Math.exp(-damping * dt));
+    if (f < 2 * frames) continue;
     vertices.forEach(([, p], i) => {
-      for (let d = 0; d < 3; d++) deltas[((f - 2 * FRAMES) * vertices.length + i) * 3 + d] = x[p * 3 + d] - rest[p * 3 + d];
+      for (let d = 0; d < 3; d++) deltas[((f - 2 * frames) * vertices.length + i) * 3 + d] = x[p * 3 + d] - rest[p * 3 + d];
     });
   }
   return still;

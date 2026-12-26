@@ -16,7 +16,7 @@ import { EXTENDED, solve } from "./model/solver.ts";
 import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, SLIDERS, type Slider } from "./model/spec.ts";
 import { type Cut, DEFAULT_STYLE, STYLE_NAMES, type StyleName, STYLES } from "./model/styles.ts";
 import { createJumper } from "./jumper.ts";
-import { FPS, FRAMES, type Motion, moved, rider } from "./model/bounce.ts";
+import { FPS, type Motion, type Move, moved, rider } from "./model/bounce.ts";
 import type { Cup } from "./model/softbody.ts";
 import { createWearer } from "./wearer.ts";
 
@@ -148,15 +148,16 @@ async function start() {
   // A bikini brings its own bottom: only what must look like it is painted under.
   const below = () => {
     if (!(STYLES[worn!.style] as Cut).bottom) return shorts;
-    return posed ? underlay(model, standing!, worn!.drape!) : gusset(model, standing!);
+    return posed || walking() ? underlay(model, standing!, worn!.drape!) : gusset(model, standing!);
   };
   const putOn = () => {
     if (!worn) return;
     shownDrape = worn.drape && posed ? poseDrape(model, standing!, posed, worn.drape) : worn.drape;
     viewer.setBra({ ...worn, drape: shownDrape, below: below(), colour: Object.values(BRA_COLOURS)[braColour], trim: trimColour === null ? undefined : Object.values(BRA_COLOURS)[trimColour] });
   };
-  // A jump is worked out once for a body and what it wears, then played round and round.
-  const jumping = field("jump");
+  // A movement is worked out once for a body and what it wears, then played round and round.
+  const moving = field<HTMLSelectElement>("motion");
+  const walking = () => moving.value === "walk";
   const working = document.querySelector<HTMLElement>("#working")!;
   let motion: Motion | null = null;
   let ride: ReturnType<typeof rider> | null = null;
@@ -165,39 +166,56 @@ async function start() {
   const still = new Quaternion();
   const play = () => {
     playing = requestAnimationFrame(play);
-    const frame = Math.floor((performance.now() / 1000) * FPS) % FRAMES;
+    const frames = motion!.heights.length;
+    const frame = Math.floor((performance.now() / 1000) * FPS) % frames;
     if (frame === last) return;
     last = frame;
-    viewer.play(frame, () => {
-      const body = moved(standing!, motion!, frame);
-      const mesh = posed ? skinned(model, body, posed) : body;
-      const height = motion!.heights[frame];
-      for (let k = 1; k < mesh.length; k += 3) mesh[k] += height;
-      return { positions: mesh, drape: ride && shownDrape && ride(shownDrape, frame, posed?.chest ?? still, height) };
-    });
+    viewer.play(frame, () => build(frame));
   };
+  /** What one frame of the movement looks like. */
+  const build = (frame: number) => {
+    const frames = motion!.heights.length;
+    // Walking, every frame is a pose of its own, and the fabric is posed with it.
+    const stance = walking() ? pose(model, standing!, joints, "standing", Number(posture.value), frame / frames) : posed;
+    const drape = walking() && worn?.drape ? poseDrape(model, standing!, stance!, worn.drape) : shownDrape;
+    const body = moved(standing!, motion!, frame);
+    const mesh = stance ? skinned(model, body, stance) : body;
+    const height = motion!.heights[frame];
+    for (let k = 1; k < mesh.length; k += 3) mesh[k] += height;
+    return { positions: mesh, drape: ride && drape && ride(drape, frame, stance?.chest ?? still, height) };
+  };
+  let showing = 0; // counts the movements asked for, so that an old one gives up
   const stop = () => {
+    showing++;
     cancelAnimationFrame(playing);
     motion = ride = null;
     delete result.dataset.motion;
   };
-  const jumper = createJumper(data.manifest, data.bin, (found) => {
-    working.hidden = true;
+  const jumper = createJumper(data.manifest, data.bin, async (found) => {
+    const asked = ++showing;
     motion = found;
     ride = worn?.drape ? rider(model, standing!, found, worn.drape) : null;
+    // Every frame is built before the first is shown, or the first time round stutters.
+    for (let frame = 0; frame < found.heights.length; frame++) {
+      await new Promise((done) => setTimeout(done));
+      if (asked !== showing) return;
+      viewer.prepare(frame, () => build(frame));
+    }
+    working.hidden = true;
     result.dataset.motion = "playing";
     last = -1;
     play();
   }, () => {
-    working.textContent = "Could not work out the jump.";
+    working.textContent = "Could not work out the movement.";
   });
-  /** Starts on the jump for the body as it now stands, if one is wanted. */
+  /** Starts on the movement of the body as it now is, if one is wanted. */
   const rehearse = () => {
     stop();
-    working.hidden = !jumping.checked;
-    if (!jumping.checked) return jumper.cancel();
-    working.textContent = "Working out the jump…";
-    jumper.ask(solvedShape!, worn?.cups ?? null);
+    working.hidden = !moving.value;
+    poseSelect.disabled = walking();
+    if (!moving.value) return jumper.cancel();
+    working.textContent = walking() ? "Working out the walk…" : "Working out the jump…";
+    jumper.ask(solvedShape!, worn?.cups ?? null, moving.value as Move);
   };
   /** Shows the body in the chosen pose, with what it is wearing. */
   const draw = () => {
@@ -225,7 +243,7 @@ async function start() {
 
   const update = () => {
     const began = performance.now();
-    // Whatever is changing, the jump on screen is no longer of this body.
+    // Whatever is changing, the movement on screen is no longer of this body.
     stop();
     jumper.cancel();
     if (autoBuild) field("build").value = String(buildFor(want));
@@ -348,7 +366,8 @@ async function start() {
     autoBuild = true;
     poseSelect.value = DEFAULT_POSE;
     posture.value = posture.defaultValue;
-    jumping.checked = false;
+    moving.value = "";
+    poseSelect.disabled = false;
     preset.value = "";
     detail.checked = false;
     for (const slider of detailSliders) slider.value = slider.defaultValue;
@@ -429,10 +448,10 @@ async function start() {
   });
   unclothed.addEventListener("change", update);
   detail.addEventListener("change", update);
-  jumping.addEventListener("change", () => {
+  moving.addEventListener("change", () => {
     if (!standing || !result.dataset.pose) return;
+    draw(); // what is painted under a bottom differs when the legs move
     rehearse();
-    if (!jumping.checked) draw(); // back to standing still
   });
 
   function apply(spec: BodySpec) {
