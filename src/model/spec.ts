@@ -45,6 +45,7 @@ export interface BodySpec {
   trim: number | null; // index of a second colour for strings and edges; null matches
   autoBuild: boolean; // the build follows the size; `sliders.build` then says nothing
   pose: PoseName; // how the body stands; sizes are those of the rest pose
+  posture: number; // 0 upright, 1 rounded shoulders; display only, as the pose is
   sliders: Record<Slider, number>;
 }
 export const TONE_COUNT = 6;
@@ -53,7 +54,7 @@ export const BRA_COLOUR_COUNT = 5;
 
 export function defaultSpec(): BodySpec {
   const sliders = Object.fromEntries(SLIDER_NAMES.map((name) => [name, SLIDERS[name][2]])) as Record<Slider, number>;
-  return { ...sizeToCm(34, "C"), system: "UK", unit: "cm", tone: DEFAULT_TONE, bra: null, braStyle: DEFAULT_STYLE, trim: null, autoBuild: true, pose: DEFAULT_POSE, sliders };
+  return { ...sizeToCm(34, "C"), system: "UK", unit: "cm", tone: DEFAULT_TONE, bra: null, braStyle: DEFAULT_STYLE, trim: null, autoBuild: true, pose: DEFAULT_POSE, posture: 0, sliders };
 }
 
 /** The fragment for a link, without the `#`. Defaults are left out. */
@@ -67,6 +68,7 @@ export function encodeSpec(spec: BodySpec): string {
   if (spec.bra !== null && spec.trim !== null) out.set("trim", String(spec.trim));
   if (spec.autoBuild) out.set("build", "auto");
   if (spec.pose !== DEFAULT_POSE) out.set("pose", spec.pose);
+  if (spec.posture !== 0) out.set("posture", String(spec.posture));
   for (const name of SLIDER_NAMES) {
     if (name === "build" && spec.autoBuild) continue;
     if (spec.sliders[name] !== SLIDERS[name][2]) out.set(name, String(spec.sliders[name]));
@@ -106,6 +108,7 @@ export function decodeSpec(fragment: string): BodySpec | "none" | "unknown" {
   spec.autoBuild = values.get("build") === "auto";
   // A link without one, or naming one we lack, stands as bodies always have.
   spec.pose = POSE_NAMES.find((name) => name === values.get("pose")) ?? DEFAULT_POSE;
+  spec.posture = number("posture", [0, 1, 0]);
   for (const name of SLIDER_NAMES) spec.sliders[name] = number(name, SLIDERS[name]);
   return spec;
 }

@@ -57,6 +57,10 @@ test("the pose is saved in a link, and a link without one stands", () => {
   expect(encodeSpec(defaultSpec())).not.toContain("pose");
   expect(decodeSpec("v=1&underbust=75&bust=93")).toMatchObject({ pose: "standing" });
   expect(decodeSpec("v=1&pose=handstand")).toMatchObject({ pose: "standing" });
+  expect(decodeSpec(encodeSpec({ ...spec, posture: 0.6 }))).toEqual({ ...spec, posture: 0.6 });
+  expect(encodeSpec(defaultSpec())).not.toContain("posture");
+  expect(decodeSpec("v=1&posture=9")).toMatchObject({ posture: 1 });
+  expect(decodeSpec("v=1&underbust=75&bust=93")).toMatchObject({ posture: 0 });
 });
 
 test("a link from another version is not guessed at", () => {
