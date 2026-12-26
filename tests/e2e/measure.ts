@@ -157,6 +157,19 @@ await page.click("#share");
 const link = await page.inputValue("#link input");
 assert.doesNotMatch(link, /unclothed/);
 const shared = await read();
+// Nipple detail is offered only unclothed, starts off, stays out of links, and
+// is off again once the body has been clothed.
+assert.equal(await page.isVisible("#detail-row"), true);
+assert.equal(await page.isChecked("#detail"), false);
+await page.check("#detail");
+await page.click("#share");
+assert.equal(await page.inputValue("#link input"), link);
+await page.click("#unclothed");
+assert.equal(await page.isVisible("#detail-row"), false);
+page.once("dialog", (dialog) => dialog.accept());
+await page.click("#unclothed");
+assert.equal(await page.isChecked("#detail"), false);
+await page.check("#detail"); // left on: a shader that fails to build is an error below
 
 const other = await page.context().browser()!.newContext();
 const visitor = await other.newPage();

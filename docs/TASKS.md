@@ -110,7 +110,8 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
 - [x] **B1** Natural proportions: torso and fat follow cup size; owner to look
 - [x] **B2** Ribcage and shoulders: width, depth, shoulder width and slope; owner
       to look
-- [ ] **N1** Nipple detail behind the 18+ step
+- [x] **N1** Nipple detail behind the 18+ step; owner to look (nobody else renders
+      the unclothed body)
 - [ ] **N2** Areola and nipple options
 - [ ] **M1** Skeleton and poses
 - [ ] **B3** Posture (needs M1)

@@ -8,6 +8,7 @@ import { clothingCover } from "../src/model/clothing.ts";
 import { girthAt } from "../src/model/girth.ts";
 import { loadModel } from "../src/model/load-node.ts";
 import { breastVolume, projection, ribcageShape } from "../src/model/measure.ts";
+import { aim, nipplesOf, type Vec } from "../src/model/nipple.ts";
 import { PRESETS } from "../src/model/presets.ts";
 import { BANDS, buildFor, clampCm, parseSize, sizeLabel, sizeToCm, UK_CUPS, UNDERBUST_CM, volumeFor } from "../src/model/sizes.ts";
 import { EXTENDED, solve } from "../src/model/solver.ts";
@@ -195,6 +196,49 @@ test("the ribcage and shoulders change the frame while the size holds", () => {
   const moved = body({ shoulders: 1 }).positions;
   expect(moved.some((value, i) => Math.abs(value - plain.positions[i]) > 0.01)).toBe(true);
 }, 60_000);
+
+test("nipples face forward, and turn down and outwards with sag", () => {
+  const model = loadModel();
+  const point = (cup: string, sag: number) => {
+    const base = defaultShape();
+    base.form.sag = sag;
+    const { shape, positions } = solve(model, sizeToCm(34, cup), EXTENDED, base);
+    return nipplesOf(model, shape).map(({ vertex, tilt, areola }) => {
+      // The skin's outward direction: the normals of the triangles round the nipple.
+      const normal: Vec = [0, 0, 0];
+      const t = model.triangles;
+      for (let f = 0; f < t.length; f += 3) {
+        if (t[f] !== vertex && t[f + 1] !== vertex && t[f + 2] !== vertex) continue;
+        const [a, b, c] = [t[f], t[f + 1], t[f + 2]].map((v) => [0, 1, 2].map((k) => positions[v * 3 + k]));
+        const u = b.map((value, k) => value - a[k]);
+        const w = c.map((value, k) => value - a[k]);
+        normal[0] += u[1] * w[2] - u[2] * w[1];
+        normal[1] += u[2] * w[0] - u[0] * w[2];
+        normal[2] += u[0] * w[1] - u[1] * w[0];
+      }
+      const length = Math.hypot(...normal);
+      const unit = normal.map((value) => value / length) as Vec;
+      return { at: positions.slice(vertex * 3, vertex * 3 + 3), tilt, areola, way: aim(unit, tilt) };
+    });
+  };
+  for (const cup of ["AA", "C", "DD", "J"]) {
+    const [upright, hanging] = [point(cup, 0), point(cup, SAG_MAX)];
+    for (const [i, side] of [1, -1].entries()) {
+      for (const nipple of [upright[i], hanging[i]]) {
+        expect(Math.sign(nipple.at[0])).toBe(side);
+        expect(nipple.way[2]).toBeGreaterThan(0.4); // still forwards
+        expect(nipple.areola).toBeGreaterThan(0.01);
+        expect(nipple.areola).toBeLessThanOrEqual(0.021);
+      }
+      expect(hanging[i].tilt[1]).toBeLessThan(upright[i].tilt[1] - 0.2);
+      expect(side * (hanging[i].tilt[0] - upright[i].tilt[0])).toBeGreaterThan(0.1);
+      expect(hanging[i].way[1]).toBeLessThan(upright[i].way[1]);
+    }
+    // The two sides of an even body mirror each other.
+    expect(upright[1].way[0]).toBeCloseTo(-upright[0].way[0], 1);
+    expect(upright[1].way[1]).toBeCloseTo(upright[0].way[1], 1);
+  }
+}, 30_000);
 
 test("height, build and age change the body while the size holds", () => {
   const model = loadModel();

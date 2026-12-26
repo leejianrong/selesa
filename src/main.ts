@@ -4,6 +4,7 @@ import { showStartError, startApp } from "./app.ts";
 import { element } from "./dom.ts";
 import { defaultShape, type Shape } from "./model/body.ts";
 import { clothingCover } from "./model/clothing.ts";
+import { nipplesOf } from "./model/nipple.ts";
 import { NEUTRAL_FORM, type Form } from "./model/breast.ts";
 import { type Frame, NEUTRAL_FRAME } from "./model/frame.ts";
 import { PRESETS } from "./model/presets.ts";
@@ -110,6 +111,10 @@ async function start() {
   const { model, viewer, data } = await startApp();
   const unclothed = document.querySelector<HTMLInputElement>("#unclothed")!;
   const fitting = document.querySelector<HTMLElement>("#fitting")!;
+  // Off until asked for, and off again each time the body is clothed (ADR-0003). It is not in links.
+  const detail = document.querySelector<HTMLInputElement>("#detail")!;
+  const detailRow = document.querySelector<HTMLElement>("#detail-row")!;
+  detail.checked = false;
   const shorts = clothingCover(model, { top: false });
   let worn: { cover: Float32Array; style: StyleName; drape: Drape | null } | null = null; // the bra on screen
   // A bikini brings its own bottom, so nothing is painted under it.
@@ -137,6 +142,9 @@ async function start() {
     const { girths, positions } = solved;
     const out = projection(model, positions, model.blend(ribcageShape(solved.shape)));
     delete result.dataset.worn;
+    detailRow.hidden = !unclothed.checked;
+    if (!unclothed.checked) detail.checked = false;
+    viewer.setNipples(detail.checked ? nipplesOf(model, solved.shape) : null);
     // A bra is clothing: the unclothed view is of the body alone.
     if (field("bra").checked && !unclothed.checked) {
       // The body on screen stays until the fitted one arrives.
@@ -243,6 +251,7 @@ async function start() {
     for (const slider of shapeSliders()) slider.value = slider.defaultValue;
     autoBuild = true;
     preset.value = "";
+    detail.checked = false;
     update();
   });
 
@@ -316,6 +325,7 @@ async function start() {
     update();
   });
   unclothed.addEventListener("change", update);
+  detail.addEventListener("change", update);
 
   function apply(spec: BodySpec) {
     want = { underbust: spec.underbust, bust: spec.bust };

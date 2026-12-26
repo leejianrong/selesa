@@ -77,3 +77,9 @@ and thighs.
 - The source data has shoulder width but no slope. `src/model/frame.ts` lowers the
   shoulders with one smooth function of position. Ramping the drop over only the
   shoulder left a knob at its tip; spreading it into the upper arm did not.
+
+## Nipple detail (N1)
+
+- A dome and a tint laid on the smooth breast (`src/model/nipple.ts`, the viewer).
+  The mesh and measurements do not change, and clothing hides both.
+- The owner alone judges the look. Size and colour are fixed until N2.
