@@ -6,8 +6,9 @@ bra, and times it. Answer on 2026-12-26: **not at 30 fps and acceptable
 quality**, and the owner chose to compute the
 motion once and play it back.
 
-Measured on one core of a cloud server (Intel Xeon, 2.1 GHz), not a laptop or a
-phone; both of those figures are still missing.
+The table below was measured on one core of a cloud server (Intel Xeon, 2.1 GHz).
+The same run on the owner's desktop is in the next section. **The phone figure is
+still missing** (put off with the real-phone check).
 
 | Steps a frame | Solve, per frame | With drawing (about 12 ms) | What it looks like |
 |---|---|---|---|
@@ -21,6 +22,35 @@ phone; both of those figures are still missing.
 - The motion is not tuned. Without a bra, 38G stretches into long shapes on
   landing and 48J moves about 18 cm.
 
+## This computer (2026-12-27)
+
+Intel Core i7-10700 (one core) and Intel UHD 630 graphics, Chromium driving the
+built app with the graphics card on.
+
+Solve, per frame, `node scripts/bounce_spike.ts`:
+
+| Steps a frame | Solve, per frame | What it looks like |
+|---|---|---|
+| 20 | 35 to 38 ms (about 27 fps before drawing) | Clean at 34C and 34DD; crosses itself at 38G, and in the bra at 48J |
+| 10 | 18 to 19 ms | Crosses itself from 34DD |
+| 6 | 11 ms | Crosses itself on every size |
+
+So the answer stands: even here, a live solve at the quality that holds would not
+leave room for drawing at 30 fps. Playback is what runs.
+
+Playback of the built loops, 6 seconds each, frames the page managed (the display
+is capped at 60):
+
+| | Frames a second | Slowest frame |
+|---|---|---|
+| Still | 60 | 17 ms |
+| Jump, bare and in the soft bra | 60 | 17 ms |
+| Walk, bare and in the soft bra | 60 | 17 to 33 ms (one dropped frame in one run) |
+
+The same page drawn in software (no graphics card, SwiftShader) managed about 22
+a second for every movement, so playback needs the card. Each loop is played at 30
+a second, so 60 on screen leaves room to spare on this card.
+
 ## As built
 
 `src/model/bounce.ts`, worked out in a worker (about 4 to 5 s on the server
@@ -32,4 +62,4 @@ above), one loop of 19 frames at 30 fps.
 - A garment's own fabric and strings ride on the skin beside them.
 - Each frame's mesh is built once, then swapped in: rebuilding the strings cost
   40 ms a frame.
-- Playback frame rate on real graphics hardware is not measured.
+- Playback on a phone's graphics is not measured.

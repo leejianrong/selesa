@@ -9,6 +9,8 @@ import type { Point } from "./drape.ts";
 
 const LIFT = 0.005; // off the hull
 const ROWS = 60; // from the waist to underneath
+/** Behind, how far above the crotch the fabric has widened to the whole cheek: a short ramp left a neck with square shoulders. */
+const BACK_RAMP = 0.07;
 /** How much of the lower front corner is taken off towards the sides, and how far out all of it is. */
 const [ROUND, ROUND_AT, ROUND_SOFT] = [0.012, 0.06, 0.01];
 type Pair = [number, number];
@@ -116,7 +118,7 @@ export function pelvis(section: (normal: Point, point: Point) => Point[], waist:
       way = [-out[1], out[0]];
       const middle: Point = [0, y, z];
       // Between the legs only what the fabric is wide enough to lie on: not the thighs.
-      const joined = smooth(crotch + 0.012, crotch + 0.045, y); // above where the thighs part
+      const joined = smooth(crotch + 0.012, crotch + (forwards < 0 ? BACK_RAMP : 0.045), y); // above where the thighs part
       const reach = 0.04 + 0.4 * joined;
       const behind = 0.015 + 0.19 * joined;
       const beyond = 0.012 + 0.05 * joined; // what stands further out than the middle line

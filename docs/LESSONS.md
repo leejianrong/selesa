@@ -75,8 +75,13 @@ from renders, by the owner or by whoever built it; none come from real fittings.
 - 42J and 44J with the Narrow preset still cross slightly in some styles.
 - Bottoms are cut lower on the leg and their side strings sit flatter than in the
   owner's references. Changing that means a new flat drawing to approve.
-- Where the two halves of a bottom meet between the legs, a small flat tab can
-  show from behind.
+- From behind, the narrow end of a bottom's back piece (6 cm, as drawn) shows
+  between the cheeks as a short strip. Its shoulders used to step in sharply,
+  because the fabric stopped following the whole cheek 4.5 cm above the crotch;
+  it now widens over 7 cm (`BACK_RAMP` in `fit-bottom.ts`), which makes a smooth
+  bell. A ramp of 10 cm went lumpy. The strip itself stays: losing it means a new
+  flat drawing for the owner to approve, and it is what keeps skin from showing
+  there. Paint under the fabric was not the cause: turning it off changed nothing.
 - Lace is a flat printed net: no open holes, scallops or raised pattern.
 - Lingerie takes two to five seconds to appear (cloud container, not a phone).
 - Large cups are an extrapolation of the source data
@@ -97,3 +102,7 @@ from renders, by the owner or by whoever built it; none come from real fittings.
 - What is rebuilt per frame is slow; a loop only needs building once.
 - A walk with the hips a few cm low reads as creeping: measure the knee of the
   standing leg.
+- Chromium in headless mode draws in software (about 22 frames a second for a
+  loop) unless started with `--enable-features=Vulkan --use-angle=vulkan
+  --disable-vulkan-surface`, which reaches the graphics card. Check the
+  renderer name before trusting a frame rate.
