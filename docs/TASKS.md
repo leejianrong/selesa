@@ -120,10 +120,13 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
   - [ ] The breasts keep their upright hang when the chest tips
 - [x] **M2** Bounce: live misses 30 fps ([bounce-spike.md](bounce-spike.md)), so
       a jump is worked out once and played back ("Jump on the spot")
-      - [ ] Owner to judge the motion; laptop and phone figures missing
+      - [ ] Owner to judge the motion; phone figure missing (desktop: 60 fps on screen,
+            [bounce-spike.md](bounce-spike.md))
 - [x] **M3** Walk: our own cycle on the spot (`src/model/gait.ts`), garments and
       bounce with it ("Movement" in the app)
-      - [ ] Owner to judge the walk
+      - [ ] Owner to judge the walk (clip made 2026-12-27)
+- [ ] Bottoms from behind: a short strip (the back piece's 6 cm end) still shows between
+      the cheeks; smooth now, gone only with a new flat for the owner to approve
 - [ ] **R1** Realistic skin, hair, lighting, many tones
 - [ ] **R2** Rendering spike: browser or video
 - [ ] **R3** Runway show
