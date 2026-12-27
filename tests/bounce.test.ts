@@ -37,7 +37,7 @@ test("a jump loops, moves the breasts less in a bra, and does not fold them thro
   for (const [motion, still] of [[bare, body.positions], [held, worn.positions]] as const) {
     const { ys, span } = travel(motion);
     expect(span).toBeGreaterThan(0.01);
-    expect(span).toBeLessThan(0.09); // no long drawn-out landing
+    expect(span).toBeLessThan(0.1); // no long drawn-out landing (a 38G bare moves about 9 cm)
     // The last frame leads into the first: no jerk bigger than any within the loop.
     const steps = ys.slice(1).map((y, i) => Math.abs(y - ys[i]));
     expect(Math.abs(ys[0] - ys[MOVES.jump.frames - 1])).toBeLessThan(Math.max(...steps) * 1.2);
@@ -52,7 +52,7 @@ describe.each(["triangle", "camisole"] as const)("the %s set, jumping", (style) 
     const body = solved(38, "G");
     const worn = wear(model, body.positions, body.flat, STYLES[style]);
     const made = drape(model, worn.positions, worn.cups, style);
-    const motion = bounce(model, body.positions, body.flat, worn.cups);
+    const motion = bounce(model, body.positions, body.flat, worn.cups, "jump", STYLES[style].hold);
     const ride = rider(model, worn.positions, motion, made);
     const nipples = [1, -1].map((side) => nippleOf(model, worn.positions, side as 1 | -1));
     const near = model.torsoVertices.filter((v) => nipples.some((n) => Math.hypot(...n.map((c, k) => worn.positions[v * 3 + k] - c)) < ALWAYS_COVERED - 0.005));
@@ -68,7 +68,7 @@ describe.each(["triangle", "camisole"] as const)("the %s set, walking", (style) 
     const body = solved(38, "G");
     const worn = wear(model, body.positions, body.flat, STYLES[style]);
     const made = drape(model, worn.positions, worn.cups, style);
-    const motion = bounce(model, body.positions, body.flat, worn.cups, "walk");
+    const motion = bounce(model, body.positions, body.flat, worn.cups, "walk", STYLES[style].hold);
     const ride = rider(model, worn.positions, motion, made);
     const joints = new Float32Array(model.manifest.rig.bones.length * 3);
     model.blend(body.shape, undefined, joints);

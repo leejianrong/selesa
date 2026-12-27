@@ -50,6 +50,8 @@ export interface Cut {
 
 export interface Style extends Support, Cut {
   label: string;
+  /** How firmly it holds a breast while moving, 0 (a string triangle) to 1 (a sports bra): bounce.ts. */
+  hold: number;
   /** Which of a designer's artwork goes on it (server/app.ts, DESIGN_KINDS). */
   kind: "bra" | "bikini" | "lingerie";
 }
@@ -63,6 +65,7 @@ export const STYLES = {
   soft: {
     label: "Soft cup",
     kind: "bra",
+    hold: 0.75,
     lift: 0.45, raise: 0, room: 1.3, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0, apart: false, ease: 0, top: 0.45,
     band: { below: 0.024, above: 0.006 },
     strap: { half: 0.0085, out: 0.3, from: 0.06, to: 0.105 },
@@ -73,6 +76,7 @@ export const STYLES = {
   plunge: {
     label: "Plunge",
     kind: "bra",
+    hold: 0.8,
     lift: 0.65, raise: 0.06, room: 1.2, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0.22, apart: true, ease: 35, top: 0.35,
     band: { below: 0.018, above: 0.004 },
     strap: { half: 0.0065, out: 0.5, from: 0.065, to: 0.105 },
@@ -83,6 +87,7 @@ export const STYLES = {
   balconette: {
     label: "Balconette",
     kind: "bra",
+    hold: 0.85,
     lift: 0.72, raise: 0.12, room: 1.14, deepest: 1.1, wide: 1.06, tall: 0.82, push: 0, apart: false, ease: 25, top: 0.2,
     band: { below: 0.022, above: 0.006 },
     strap: { half: 0.0065, out: 0.85, from: 0.07, to: 0.105 },
@@ -93,6 +98,7 @@ export const STYLES = {
   sports: {
     label: "Sports",
     kind: "bra",
+    hold: 1,
     lift: 0.5, raise: 0, room: 1.05, deepest: 0.86, wide: 1.13, tall: 1, push: 0, apart: true, ease: 45, top: 1,
     band: { below: 0.04, above: 0.008 },
     strap: { half: 0.019, out: 0.25, from: 0.065, to: 0.105 },
@@ -103,6 +109,7 @@ export const STYLES = {
   triangle: {
     label: "Triangle bikini",
     kind: "bikini",
+    hold: 0.1,
     lift: 0.28, raise: 0, room: 1.3, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0, apart: false, ease: 0, top: 0.4,
     band: { below: 0.003, above: 0.0028 },
     strap: { half: 0.0028, out: 0, from: 0.03, to: 0.14, neck: 0.05 },
@@ -113,6 +120,7 @@ export const STYLES = {
   bralette: {
     label: "Bralette set",
     kind: "lingerie",
+    hold: 0.35,
     lift: 0.34, raise: 0, room: 1.25, deepest: 1.1, wide: 1.05, tall: 0.92, push: 0, apart: true, ease: 30, top: 0.5,
     band: { below: 0.008, above: 0.006 },
     strap: { half: 0.0028, out: 0, from: 0.06, to: 0.105 },
@@ -122,6 +130,7 @@ export const STYLES = {
   camisole: {
     label: "Camisole set",
     kind: "lingerie",
+    hold: 0.25,
     lift: 0.2, raise: 0, room: 1.3, deepest: 1.1, wide: 1.1, tall: 0.95, push: 0, apart: true, ease: 35, top: 0.7,
     band: { below: 0.008, above: 0.006 },
     strap: { half: 0.0028, out: 0, from: 0.06, to: 0.105 },
@@ -131,6 +140,7 @@ export const STYLES = {
   bodysuit: {
     label: "Bodysuit",
     kind: "lingerie",
+    hold: 0.45,
     lift: 0.3, raise: 0, room: 1.22, deepest: 1.05, wide: 1.08, tall: 0.95, push: 0, apart: true, ease: 35, top: 0.6,
     band: { below: 0.008, above: 0.006 },
     strap: { half: 0.0028, out: 0, from: 0.06, to: 0.105 },
@@ -141,6 +151,7 @@ export const STYLES = {
   bandeau: {
     label: "Bandeau bikini",
     kind: "bikini",
+    hold: 0.4,
     lift: 0.32, raise: 0, room: 1.18, deepest: 1, wide: 1.1, tall: 0.9, push: 0, apart: true, ease: 30, top: 0.6,
     band: { below: 0.008, above: 0.006 },
     strap: { half: 0.0028, out: 0, from: 0.06, to: 0.105 },

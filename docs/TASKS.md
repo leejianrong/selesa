@@ -120,6 +120,8 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
   - [ ] The breasts keep their upright hang when the chest tips
 - [x] **M2** Bounce: live misses 30 fps ([bounce-spike.md](bounce-spike.md)), so
       a jump is worked out once and played back ("Jump on the spot")
+      - [x] Revised 2026-12-27: crouch and take-off with bent knees, landing jolt, a
+            string bikini lets the breast move (`hold` in `styles.ts`)
       - [ ] Owner to judge the motion; phone figure missing (desktop: 60 fps on screen,
             [bounce-spike.md](bounce-spike.md))
 - [x] **M3** Walk: our own cycle on the spot (`src/model/gait.ts`), garments and

@@ -356,15 +356,22 @@ function outermost(model: BodyModel, positions: Float32Array, way: Vector3, heig
   return V(positions[found * 3], height, positions[found * 3 + 2]);
 }
 
+/** A moment of the jump: how far the hips are down (metres), and 0 to 1 how far the feet are tucked up. */
+export interface Leap { crouch: number; air: number }
+/** The hips' drop at the bottom of a crouch, metres, and the trunk's lean (degrees) there. */
+const DEEPEST = 0.19;
+const LEAN = 20;
+
 /**
  * The pose on a body, given its rest positions and joints (BodyModel.blend).
  * `posture` goes from upright (0, the body as made) to rounded shoulders (1).
- * With `step`, a phase of the walk (gait.ts), the pose named is set aside.
+ * With `step`, a phase of the walk (gait.ts), or `leap`, a moment of the jump
+ * (bounce.ts), the pose named is set aside.
  * Standing upright is the rest pose itself, and returns null.
  */
-export function pose(model: BodyModel, positions: Float32Array, joints: Float32Array, name: PoseName, posture = 0, step?: number): Posed | null {
-  if (step !== undefined) name = "standing";
-  else if (name === "standing" && !posture) return null;
+export function pose(model: BodyModel, positions: Float32Array, joints: Float32Array, name: PoseName, posture = 0, step?: number, leap?: Leap): Posed | null {
+  if (step !== undefined || leap) name = "standing";
+  if (name === "standing" && !posture && step === undefined && !leap) return null;
   const skeleton = new Skeleton(model, joints);
   const sides = [["l", 1], ["r", -1]] as const; // the wearer's left is +x
 
@@ -395,6 +402,17 @@ export function pose(model: BodyModel, positions: Float32Array, joints: Float32A
     skeleton.turn("pelvis", "y", -5 * swing);
     skeleton.turn("spine_01", "y", 8 * swing);
     skeleton.turn("head", "y", -3 * swing);
+  }
+  // Crouched, the hips sink back over bent knees and the trunk leans forward;
+  // the head stays level, looking ahead.
+  const bent = leap ? Math.min(1, leap.crouch / DEEPEST) : 0;
+  if (leap) {
+    skeleton.move("pelvis", 0, -leap.crouch, -0.07 * bent);
+    skeleton.turn("pelvis", "x", 0.45 * LEAN * bent);
+    skeleton.turn("spine_01", "x", 0.3 * LEAN * bent);
+    skeleton.turn("spine_02", "x", 0.25 * LEAN * bent);
+    skeleton.turn("neck_01", "x", -0.3 * LEAN * bent);
+    skeleton.turn("head", "x", -0.2 * LEAN * bent);
   }
   if (posture) {
     // A slouch: the low back flattens, the ribs tip forward, the shoulders roll
@@ -432,14 +450,26 @@ export function pose(model: BodyModel, positions: Float32Array, joints: Float32A
     }
   }
 
+  if (leap) {
+    for (const [side, way] of sides) {
+      // On the ground the feet stay where they were, so that the knees bend as
+      // the hips sink; in the air they tuck up, toes down.
+      const ankle = skeleton.at(`foot_${side}`);
+      ankle.add(V(0, 0.07 * leap.air, -0.04 * leap.air));
+      skeleton.reach(`thigh_${side}`, `calf_${side}`, `foot_${side}`, ankle, V(way * 0.06, 0, 1), V(0, 0, 1));
+      skeleton.level(`foot_${side}`);
+      skeleton.turn(`foot_${side}`, "x", 28 * leap.air);
+    }
+  }
+
   const trunk = skinned(model, positions, { matrices: matrices(skeleton, joints), chest: new Quaternion() });
   const body = silhouette(model, trunk);
   const rest = silhouette(model, positions);
   const chest = skeleton.world().turn[skeleton.bone("spine_03")];
 
   // Standing, the arms keep hanging as they did, from shoulders that have moved.
-  if (name === "standing" && step === undefined) for (const [side] of sides) skeleton.level(`upperarm_${side}`);
-  for (const [side, way] of name === "standing" && step === undefined ? [] : sides) {
+  if (name === "standing" && step === undefined && !leap) for (const [side] of sides) skeleton.level(`upperarm_${side}`);
+  for (const [side, way] of name === "standing" && step === undefined && !leap ? [] : sides) {
     const hip = skeleton.world().place[skeleton.bone(`thigh_${side}`)];
     const shoulder = skeleton.world().place[skeleton.bone(`upperarm_${side}`)];
     const points = lowerArm(model, positions, joints, side);
@@ -462,6 +492,16 @@ export function pose(model: BodyModel, positions: Float32Array, joints: Float32A
         const at = skinned(model, positions, { matrices: matrices(skeleton, joints), chest });
         if (body.pressed(way, at, points) <= 0.012 || out > 0.06) break;
       }
+      continue;
+    }
+    if (leap) {
+      // Back and down into the crouch, then forward and up with the take-off.
+      const forward = leap.air - 0.9 * bent;
+      const height = hip.y - 0.02 + 0.2 * Math.max(0, forward);
+      const out = Math.max(rest.half(way, hip.y, hip.z - 0.06, hip.z + 0.06) + 0.065, Math.abs(shoulder.x) + 0.055) + 0.12 * leap.air;
+      const target = V(way * out, height, hip.z + 0.03 + 0.16 * forward);
+      skeleton.reach(`upperarm_${side}`, `lowerarm_${side}`, `hand_${side}`, target, V(way * 0.35, 0, -1), V(0, 0, -1));
+      skeleton.hand(side, V(way * 0.06, -1, 0.1 + 0.35 * forward), V(-way, 0, 0.05));
       continue;
     }
     if (step !== undefined) {

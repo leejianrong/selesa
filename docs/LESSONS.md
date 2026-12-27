@@ -97,6 +97,10 @@ from renders, by the owner or by whoever built it; none come from real fittings.
 
 ## Moving tissue
 
+- A deep, slow crouch is a gentle landing: it barely moved the breasts. A short
+  jolt at touchdown gives the bounce, but past 16 m/s² a 38G folds through itself.
+- A bikini does not hold the breast like a bra: stiffness and held cups follow
+  `hold` in `styles.ts`, or a triangle looked as still as a sports bra.
 - The resting stiffness is too soft for a jump: it draws large breasts into long
   drooping shapes. Motion has its own stiffness (`bounce.ts`).
 - What is rebuilt per frame is slow; a loop only needs building once.

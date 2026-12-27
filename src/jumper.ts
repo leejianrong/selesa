@@ -19,7 +19,7 @@ export function createJumper(manifest: Manifest, bin: ArrayBuffer, done: (motion
     }
   };
   return {
-    ask(shape: Shape, cups: Cup[] | null, move: Move) {
+    ask(shape: Shape, cups: Cup[] | null, move: Move, hold: number) {
       cancel();
       if (!worker) {
         worker = new Worker(new URL("./bounce.worker.ts", import.meta.url), { type: "module" });
@@ -34,7 +34,7 @@ export function createJumper(manifest: Manifest, bin: ArrayBuffer, done: (motion
         send({ manifest, bin });
       }
       busy = true;
-      send({ id: latest, shape, cups, move });
+      send({ id: latest, shape, cups, move, hold });
     },
     cancel,
   };
