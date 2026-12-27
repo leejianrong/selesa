@@ -16,7 +16,7 @@ import { EXTENDED, solve } from "./model/solver.ts";
 import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, SLIDERS, type Slider } from "./model/spec.ts";
 import { type Cut, DEFAULT_STYLE, STYLE_NAMES, type StyleName, STYLES } from "./model/styles.ts";
 import { createJumper } from "./jumper.ts";
-import { FPS, type Motion, type Move, moved, rider } from "./model/bounce.ts";
+import { FPS, type Motion, type Move, moved, PEAK, rider } from "./model/bounce.ts";
 import type { Cup } from "./model/softbody.ts";
 import { createWearer } from "./wearer.ts";
 
@@ -148,7 +148,7 @@ async function start() {
   // A bikini brings its own bottom: only what must look like it is painted under.
   const below = () => {
     if (!(STYLES[worn!.style] as Cut).bottom) return shorts;
-    return posed || walking() ? underlay(model, standing!, worn!.drape!) : gusset(model, standing!);
+    return posed || moving.value ? underlay(model, standing!, worn!.drape!) : gusset(model, standing!);
   };
   const putOn = () => {
     if (!worn) return;
@@ -175,12 +175,15 @@ async function start() {
   /** What one frame of the movement looks like. */
   const build = (frame: number) => {
     const frames = motion!.heights.length;
-    // Walking, every frame is a pose of its own, and the fabric is posed with it.
-    const stance = walking() ? pose(model, standing!, joints, "standing", Number(posture.value), frame / frames) : posed;
-    const drape = walking() && worn?.drape ? poseDrape(model, standing!, stance!, worn.drape) : shownDrape;
+    // Moving, every frame is a pose of its own, and the fabric is posed with it.
+    // Jumping, a negative height is the hips sinking into a crouch, feet planted.
+    const at = motion!.heights[frame];
+    const leap = { crouch: Math.max(0, -at), air: Math.min(1, Math.max(0, at) / PEAK) };
+    const stance = moving.value ? pose(model, standing!, joints, "standing", Number(posture.value), walking() ? frame / frames : undefined, walking() ? undefined : leap) : posed;
+    const drape = stance && worn?.drape ? poseDrape(model, standing!, stance, worn.drape) : shownDrape;
     const body = moved(standing!, motion!, frame);
     const mesh = stance ? skinned(model, body, stance) : body;
-    const height = motion!.heights[frame];
+    const height = walking() ? at : Math.max(0, at);
     for (let k = 1; k < mesh.length; k += 3) mesh[k] += height;
     return { positions: mesh, drape: ride && drape && ride(drape, frame, stance?.chest ?? still, height) };
   };
@@ -212,10 +215,10 @@ async function start() {
   const rehearse = () => {
     stop();
     working.hidden = !moving.value;
-    poseSelect.disabled = walking();
+    poseSelect.disabled = !!moving.value;
     if (!moving.value) return jumper.cancel();
     working.textContent = walking() ? "Working out the walk…" : "Working out the jump…";
-    jumper.ask(solvedShape!, worn?.cups ?? null, moving.value as Move);
+    jumper.ask(solvedShape!, worn?.cups ?? null, moving.value as Move, worn ? STYLES[worn.style].hold : 0);
   };
   /** Shows the body in the chosen pose, with what it is wearing. */
   const draw = () => {

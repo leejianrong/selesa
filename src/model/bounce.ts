@@ -11,24 +11,37 @@ import { type Cup, softBody, stepper, TISSUE, unload } from "./softbody.ts";
 
 export const FPS = 30;
 const G = 9.81;
-const JUMP = 19; // frames in one jump, which then repeats
+const JUMP = 24; // frames in one jump, which then repeats
 const PERIOD = JUMP / FPS;
-const FLIGHT = 0.25; // seconds in the air; the rest is landing and pushing off
+const FLIGHT = 0.32; // seconds in the air; the rest is landing and pushing off, knees bent
 const SPEED = (G * FLIGHT) / 2; // at take-off
 const PUSH = (2 * SPEED) / (PERIOD - FLIGHT); // upwards, on the ground
+/** How high the jump goes, metres. */
+export const PEAK = (SPEED * SPEED) / (2 * G);
+/** The jolt as the feet land: m/s² at first, and the seconds in which it dies away. */
+const IMPACT = 16;
+const STRIKE = 0.05;
+/** A garment that holds less than this (a string bikini) lets the breast move free in its fabric. */
+const LOOSE = 0.2;
 const SUBSTEPS = 20; // fewer are too soft
 /**
  * Moving, the tissue is stiffer than at rest and loses speed to friction, or a
  * landing draws a large breast out long. In a bra, much more so: it is held.
  */
 const MOVING = { bare: { stiffer: 2.5, damping: 12 }, bra: { stiffer: 8, damping: 14 } };
+/** What a garment holds, from 0 (as bare) to 1 (a bra that holds the breast): see `hold` in styles.ts. */
+const moving = (hold: number) => ({
+  stiffer: MOVING.bare.stiffer + (MOVING.bra.stiffer - MOVING.bare.stiffer) * hold,
+  damping: MOVING.bare.damping + (MOVING.bra.damping - MOVING.bare.damping) * hold,
+});
 
 /** The chest's height and what is felt as gravity, at a time. Starts at take-off. */
 export function jump(time: number) {
   const t = time % PERIOD;
   if (t < FLIGHT) return { height: SPEED * t - (G * t * t) / 2, gravity: 0 };
   const g = t - FLIGHT;
-  return { height: -SPEED * g + (PUSH * g * g) / 2, gravity: G + PUSH };
+  // The feet's strike sends a jolt up through the body, which dies away at once.
+  return { height: -SPEED * g + (PUSH * g * g) / 2, gravity: G + PUSH + IMPACT * Math.exp(-g / STRIKE) };
 }
 
 /** Frames in two steps of the walk. */
@@ -55,12 +68,12 @@ export interface Motion {
   heights: Float32Array;
 }
 
-/** `positions` and `flat` are the body without a bra, `cups` the bra's if one is on. */
-export function bounce(model: BodyModel, positions: Float32Array, flat: Float32Array, cups: Cup[] | null, move: Move = "jump"): Motion {
+/** `positions` and `flat` are the body without a bra, `cups` the bra's if one is on and `hold` how firmly it holds. */
+export function bounce(model: BodyModel, positions: Float32Array, flat: Float32Array, cups: Cup[] | null, move: Move = "jump", hold = 1): Motion {
   const { frames, at } = MOVES[move];
   const body = softBody(model, positions, flat);
-  const held = (cups ?? []).filter((cup) => cup.particles.length);
-  const { stiffer, damping } = cups ? MOVING.bra : MOVING.bare;
+  const held = (cups ?? []).filter((cup) => cup.particles.length && hold >= LOOSE);
+  const { stiffer, damping } = moving(cups ? hold : 0);
   const tissue = { ...TISSUE, shear: TISSUE.shear * stiffer, skin: TISSUE.skin * stiffer };
   const vertices = [...body.skin].filter(([, p]) => body.free[p]);
   const deltas = new Float32Array(frames * vertices.length * 3);

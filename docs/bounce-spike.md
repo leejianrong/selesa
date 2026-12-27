@@ -51,6 +51,21 @@ The same page drawn in software (no graphics card, SwiftShader) managed about 22
 a second for every movement, so playback needs the card. Each loop is played at 30
 a second, so 60 on screen leaves room to spare on this card.
 
+## As built, jump revised (2026-12-27)
+
+The jump is 24 frames (0.8 s): 0.32 s in the air and 0.48 s landing and pushing
+off. The hips sink 19 cm into a crouch with the feet planted and the knees bent,
+the trunk leans, the arms swing back and then up (`leap` in `pose.ts`); in the air
+the feet tuck up, toes down. Garments are posed with the legs as for the walk.
+Landing adds a short jolt (16 m/s² dying away in 0.05 s) to what the breast
+feels. A stronger one (20 or more) folded a 38G through itself.
+
+How firmly a garment holds is `hold` in `styles.ts` (0 to 1). Moving stiffness runs
+from the bare figure (2.5 times resting) to the bra's (8 times) by `hold`, and
+below 0.2 (the triangle) the cups let go altogether, so the breast moves in its
+fabric. Nipple travel over the loop, 34DD: bare 4 to 5 cm, triangle 3 to 4 cm, soft
+cup about 1 cm, sports 0.6 cm. By eye only.
+
 ## As built
 
 `src/model/bounce.ts`, worked out in a worker (about 4 to 5 s on the server
