@@ -170,8 +170,13 @@ for (const move of ["jump", "walk"]) {
 await page.selectOption("[name=motion]", move);
 await page.waitForSelector("#result[data-motion=playing]", { timeout: 120_000 });
 const midair = await body();
-await page.waitForTimeout(250);
-assert.ok(!(await body()).equals(midair));
+// Some frames of a loop look alike, and a slow runner may land on one twice: look across a whole loop.
+let moved = false;
+for (let look = 0; look < 8 && !moved; look++) {
+  await page.waitForTimeout(150);
+  moved = !(await body()).equals(midair);
+}
+assert.ok(moved);
 assert.equal((await read()).volume, braless.volume);
 await page.selectOption("[name=motion]", "");
 assert.equal(await page.getAttribute("#result", "data-motion"), null);
