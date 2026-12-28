@@ -11,7 +11,7 @@ import { braCover } from "../src/model/bra.ts";
 import { clothingCover } from "../src/model/clothing.ts";
 import { drape } from "../src/model/drape.ts";
 import { ribcageShape } from "../src/model/measure.ts";
-import { gusset, pose, poseDrape, POSE_NAMES, POSES, skinned, underlay } from "../src/model/pose.ts";
+import { gusset, pose, poseDrape, POSE_NAMES, POSES, type PoseName, skinned, underlay } from "../src/model/pose.ts";
 import { buildFor, sizeToCm } from "../src/model/sizes.ts";
 import { wear } from "../src/model/softbody.ts";
 import { solve } from "../src/model/solver.ts";
@@ -30,16 +30,23 @@ const frames = {
   near: { height: 0.25, distance: 2.6, clip: { x: 250, y: 150, width: 400, height: 560 } },
 };
 /** What the columns show: a pose, and how rounded the shoulders are. */
-const posing = POSE_NAMES.map((name) => ({ name, posture: 0, label: POSES[name] }));
-const slouching = ([["standing", 0], ["standing", 0.5], ["standing", 1], ["relaxed", 1], ["hips", 1]] as const)
+type Column = { name: PoseName; posture: number; label: string; step?: number; leap?: { crouch: number; air: number } };
+const posing: Column[] = POSE_NAMES.map((name) => ({ name, posture: 0, label: POSES[name] }));
+/** With MOTION=1: two moments of the walk and three of the jump (a crouch, mid-air, the top), as the app plays them. */
+const moving: Column[] = [
+  { name: "standing", posture: 0, label: "Walk, a quarter", step: 0.15 }, { name: "standing", posture: 0, label: "Walk, three quarters", step: 0.65 },
+  { name: "standing", posture: 0, label: "Jump, crouch", leap: { crouch: 0.05, air: 0 } }, { name: "standing", posture: 0, label: "Jump, rising", leap: { crouch: 0, air: 0.5 } },
+  { name: "standing", posture: 0, label: "Jump, top", leap: { crouch: 0, air: 1 } },
+];
+const slouching: Column[] = ([["standing", 0], ["standing", 0.5], ["standing", 1], ["relaxed", 1], ["hips", 1]] as const)
   .map(([name, posture]) => ({ name, posture, label: `${POSES[name]}, ${["upright", "half rounded", "rounded"][posture * 2]}` }));
-const sheetRows: [string, "full" | "near" | "hips" | "seat" | "groin", string[], typeof posing?][] = [
+const sheetRows: [string, "full" | "near" | "hips" | "seat" | "groin", string[], Column[]?][] = [
   ["docs/img/pose-sheet", "full", ["34C:none", "34DD:soft", "30A:triangle", "38G:camisole"]],
   ["docs/img/pose-sheet-near", "near", ["34B:plunge", "34DD:bandeau", "38G:soft", "48J:bodysuit", "34F:bralette"]],
   ["docs/img/pose-sheet-posture", "full", ["34C:none", "34DD:soft", "30A:triangle", "38G:camisole", "34F:bralette"], slouching],
 ];
 const [out, framed, ...rows] = process.argv.slice(2);
-const sheets: typeof sheetRows = out ? [[out, framed as "full" | "near" | "hips" | "seat" | "groin", rows]] : sheetRows;
+const sheets: typeof sheetRows = out ? [[out, framed as "full" | "near" | "hips" | "seat" | "groin", rows, process.env.MOTION ? moving : posing]] : sheetRows;
 
 const { page, errors, close } = await openApp({ width: 900, height: 900 });
 await page.addStyleTag({ content: "form { opacity: 0 }" });
@@ -62,8 +69,8 @@ for (const [path, framing, wanted, columns = posing] of sheets) {
     const cover = worn && Array.from(braCover(model, at, worn.cups, STYLES[style!]));
     const bottom = style !== null && (STYLES[style] as Cut).bottom === true;
     const fabric = bottom ? drape(model, at, worn!.cups, style!) : null;
-    for (const { name, posture, label } of columns) {
-      const posed = pose(model, at, joints, name, posture);
+    for (const { name, posture, label, step, leap } of columns) {
+      const posed = pose(model, at, joints, name, posture, step, leap);
       const body = Array.from(posed ? skinned(model, at, posed) : at);
       const made = fabric && (posed ? poseDrape(model, at, posed, fabric) : fabric);
       // Typed arrays do not cross into the page as they are.
