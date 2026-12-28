@@ -127,8 +127,9 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
 - [x] **M3** Walk: our own cycle on the spot (`src/model/gait.ts`), garments and
       bounce with it ("Movement" in the app)
       - [ ] Owner to judge the walk (clip made 2026-12-27)
-- [ ] Bottoms from behind: a short strip (the back piece's 6 cm end) still shows between
-      the cheeks; smooth now, gone only with a new flat for the owner to approve
+- [x] Bottoms from behind: strip gone with a pointed back piece (owner approved the flat
+      and the cheekier cut, 2026-12-28). Lingerie briefs (`fit-lingerie.ts`, e.g. bodysuit) still show a small
+      square tab behind: they don't use this piece
 - [ ] **R1** Realistic skin, hair, lighting, many tones
 - [ ] **R2** Rendering spike: browser or video
 - [ ] **R3** Runway show
