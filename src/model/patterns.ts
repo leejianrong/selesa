@@ -1,7 +1,8 @@
 /**
  * The bikinis as flat pieces, in centimetres with y downwards. A piece is a few
  * corners joined by straight or gently curved edges, so that no edge can come out
- * jagged. These are the designs; putting them on a body comes after.
+ * jagged. These are the designs; putting them on a body comes after. The bottoms are
+ * one sheet each: one-piece.ts.
  */
 export type Point = [number, number];
 
@@ -14,8 +15,6 @@ export interface Piece {
 export interface Bikini {
   label: string;
   top: { pieces: Piece[]; strings: Point[][]; ties: Point[] };
-  front: { pieces: Piece[]; strings: Point[][]; ties: Point[] };
-  back: { pieces: Piece[]; strings: Point[][]; ties: Point[] };
 }
 
 /** A piece and its reflection in the middle line. */
@@ -24,19 +23,6 @@ const pair = ({ corners, bow }: Piece): Piece[] => [
   // Reflected, the corners run the other way round, so the edges do too.
   { corners: corners.map(([x, y]): Point => [-x, y]).reverse(), bow: [...bow.slice(0, -1).reverse(), bow[bow.length - 1]] },
 ];
-
-const bottom = {
-  front: {
-    pieces: [{ corners: [[-8.5, 0], [8.5, 0], [2.4, 16], [-2.4, 16]], bow: [-0.8, -2.2, 0, -2.2] }] as Piece[],
-    strings: [[[-8.5, 0], [-15, -3.5]], [[8.5, 0], [15, -3.5]]] as Point[][],
-    ties: [[-15, -3.5], [15, -3.5]] as Point[],
-  },
-  back: {
-    pieces: [{ corners: [[-12, 0], [12, 0], [0.8, 16], [-0.8, 16]], bow: [-0.8, -2.4, 0, -2.4] }] as Piece[],
-    strings: [[[-12, 0], [-17, -3.5]], [[12, 0], [17, -3.5]]] as Point[][],
-    ties: [[-17, -3.5], [17, -3.5]] as Point[],
-  },
-};
 
 export const BIKINIS: Bikini[] = [
   {
@@ -51,7 +37,6 @@ export const BIKINIS: Bikini[] = [
       ],
       ties: [[-4, -14], [4, -14], [-20, 13], [20, 13]],
     },
-    ...bottom,
   },
   {
     label: "Bandeau",
@@ -60,7 +45,6 @@ export const BIKINIS: Bikini[] = [
       strings: [[[-15, 6], [-21, 6]], [[15, 6], [21, 6]]],
       ties: [[-21, 6], [21, 6]],
     },
-    ...bottom,
   },
 ];
 

@@ -29,7 +29,7 @@ for (const name of names) {
   const count = made.positions.length / 3;
   if (count > 65535) throw new Error(`${name}: too many vertices for 16-bit indices`);
   const indices = Uint16Array.from(made.indices);
-  const lace = Uint8Array.from(made.lace);
+  const lace = Uint8Array.from(made.lace, (v) => Math.round(v));
   const pad = (4 - ((indices.byteLength + lace.byteLength) % 4)) % 4;
   const bin = Buffer.concat([Buffer.from(made.positions.buffer, made.positions.byteOffset, made.positions.byteLength), Buffer.from(indices.buffer), Buffer.from(lace.buffer), Buffer.alloc(pad)]);
   const nipple = model.manifest.landmarks.nipple;

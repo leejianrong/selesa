@@ -21,7 +21,7 @@ const garment = ({ pieces, strings, ties }: Bikini["top"], fabric: string, trim:
 
 const rows = BIKINIS.flatMap((bikini) => colourways.map(([name, fabric, trim]) => `
   <h2>${bikini.label} · ${name}</h2>
-  <div>${([["Top", bikini.top, "-24 -18 48 38"], ["Bottom, front", bikini.front, "-20 -7 40 30"], ["Bottom, back", bikini.back, "-22 -7 44 30"]] as const)
+  <div>${([["Top", bikini.top, "-24 -18 48 38"]] as const)
     .map(([label, part, box]) => `<figure><svg viewBox="${box}">${garment(part, fabric, trim)}</svg><figcaption>${label}</figcaption></figure>`)
     .join("")}</div>`));
 

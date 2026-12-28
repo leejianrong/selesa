@@ -23,11 +23,11 @@ try {
   await page.getByRole("button", { name: "Triangle bikini" }).click();
   await page.waitForSelector("#stage[data-ready=triangle]");
   assert.ok(!(await stage.screenshot()).equals(bodysuit));
-  // Flat: the pattern pieces, a bikini has top and two bottoms, a lingerie set front, back and briefs.
+  // Flat: the pattern pieces, a bikini has a top and one bottom, a lingerie set front, back and briefs.
   await page.getByRole("button", { name: "Flat" }).click();
-  assert.equal(await page.locator("#flat figure").count(), 3);
+  assert.equal(await page.locator("#flat figure").count(), 2);
   await page.getByRole("button", { name: "Bralette set" }).click();
-  assert.equal(await page.locator("#flat figure").count(), 4);
+  assert.equal(await page.locator("#flat figure").count(), 3);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

@@ -5,7 +5,8 @@
  * tight between the pieces.
  */
 import type { BodyModel } from "./body.ts";
-import { pelvis } from "./fit-bottom.ts";
+import { layOn, pelvis } from "./fit-bottom.ts";
+import { BIKINI_ONE, sewn, type Sewn } from "./one-piece.ts";
 import { fitLingerie } from "./fit-lingerie.ts";
 import { subdivider } from "./subdivide.ts";
 import { crotchVertex } from "./clothing.ts";
@@ -323,7 +324,7 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
    * Adds a sheet of fabric, `at` saying where each (s, t) goes, s across and t
    * down, each 0 to 1. `taut` says which points are pulled straight over hollows.
    */
-  const mesh = (across: number, down: number, at: (s: number, t: number) => Point, sheer = false, taut?: (p: Point) => boolean) => {
+  const mesh = (across: number, down: number, at: (s: number, t: number) => Point, sheer: boolean | ((s: number, t: number) => number) = false, taut?: (p: Point) => boolean) => {
     const first = vertices.length / 3;
     const grid: Point[][] = [];
     for (let j = 0; j <= down; j++) grid.push(Array.from({ length: across + 1 }, (_, i) => at(i / across, j / down)));
@@ -349,7 +350,7 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
       }
     }
     for (const row of grid) for (const point of row) vertices.push(...point); // a fine sheet is too long to spread at once
-    for (let n = 0; n < (across + 1) * (down + 1); n++) lace.push(sheer ? 1 : 0);
+    for (let n = 0; n < (across + 1) * (down + 1); n++) lace.push(typeof sheer === "function" ? sheer((n % (across + 1)) / across, Math.floor(n / (across + 1)) / down) : sheer ? 1 : 0);
     for (let j = 0; j < down; j++) {
       for (let i = 0; i < across; i++) {
         const a = first + j * (across + 1) + i, b = a + 1, c = a + across + 1, d = c + 1;
@@ -387,6 +388,13 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
     return grid;
   };
 
+  /** A one-piece bottom (one-piece.ts): one sheet from the front waist to the back, with lace where the design has it, and all its edges bound. */
+  const sew = (piece: Sewn, place: (flat: Flat) => Point, { laced = false, head = true, foot = true } = {}) => {
+    const grid = mesh(48, 110, (s, t) => place(piece.at(s, t)), laced ? piece.lace : false);
+    bind(grid, foot, head);
+    return grid;
+  };
+
   /** A string pulled tight round the body from one angle to another, at a height that may vary. */
   const round = (from: number, to: number, height: (t: number) => number): Point[] => {
     const count = Math.max(8, Math.ceil(Math.abs(to - from) * 24));
@@ -406,7 +414,7 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
   };
 
   if (!bikini) {
-    fitLingerie({ style, model, positions, cups, nipples, under, crotch: crotch[1], axis, cast, castAll, crossings, outside, angleOf, mesh, bind, sheet, round, cords, bows });
+    fitLingerie({ style, model, positions, cups, nipples, under, crotch: crotch[1], axis, cast, castAll, crossings, outside, angleOf, mesh, bind, sheet, sew, round, cords, bows });
     return { positions: Float32Array.from(vertices), indices: Uint32Array.from(indices), lace: Float32Array.from(lace), cords, bows };
   }
 
@@ -482,19 +490,13 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
   }
 
   const hips = Math.hypot(...[0, 2].map((k) => outside(Math.PI / 2, waist, 0)[k] - (k === 2 ? axis : 0))) / 0.165;
-  const corners: Record<string, [Point, Point]> = {};
   const taut = pelvis(crossings, waist, crotch[1]);
-  for (const [name, part] of [["front", bikini.front], ["back", bikini.back]] as const) {
-    const deep = Math.max(...part.pieces[0].corners.map((c) => c[1]));
-    const grid = sheet(part.pieces[0], ([x, y]) => {
-      const wide = (Math.abs(x) / 100) * (y < deep / 2 ? 1 + (hips - 1) * (1 - (2 * y) / deep) : 1);
-      return taut[name].at(y / deep, Math.sign(x) || 1, () => wide);
-    }, false, STEPS, false, false); // no hem where the halves meet underneath
-    corners[name] = [grid[0][0], grid[0][STEPS]];
-  }
+  const one = sewn(BIKINI_ONE);
+  // One sheet: widened over the hips in the half of each side nearest the waist, as it was cut.
+  const grid = sew(one, layOn(one, taut, (_, x, down) => (x / 100) * (down < 0.5 ? 1 + (hips - 1) * (1 - 2 * down) : 1)));
   // A string over each hip, from the front to the back, tied at the side.
   for (const side of [1, -1]) {
-    const [front, back] = ["front", "back"].map((name) => corners[name].find((p) => Math.sign(p[0]) === side)!);
+    const [front, back] = [grid[0], grid[grid.length - 1]].map((row) => [row[0], row[row.length - 1]].find((p) => Math.sign(p[0]) === side)!);
     const from = angleOf(front[0], front[2]);
     let to = angleOf(back[0], back[2]);
     if (Math.sign(to) !== side) to += side * 2 * Math.PI;
