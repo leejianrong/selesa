@@ -51,6 +51,10 @@ Plan in [SLICES.md](SLICES.md).
       owner to look ("Wear a bra", or `make bra`)
 - [x] **A3 Designer artwork** on the bra; owner to look
 
+- [x] **A4 Bottoms as one sheet:** bikini and lingerie bottoms cut as one continuous
+      piece, front through the crotch to the back (`bottoms-flat`: `node scripts/draw_bottoms.ts`);
+      owner to look at the renders (`make poses`, `MOTION=1` for walk and jump)
+
 ## Running on k3s
 
 - [x] **K1 Image and manifests,** SQLite or Postgres ([how](K3S.md)); not yet
@@ -129,6 +133,7 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
       - [ ] Owner to judge the walk (clip made 2026-12-27)
 - [x] Bottoms from behind: strip gone with a pointed back piece (owner approved the flat
       and the cheekier cut, 2026-12-28). Lingerie briefs got the same pointed back (2026-12-28).
+      Superseded 2026-12-29 by one-sheet bottoms (A4): the strip between the cheeks is back, as a gusset.
 - [x] Gallery of the bikini and lingerie sets without a body (`/gallery.html`): turn each in 3D, or see the flat
       patterns to one scale. Baked by `make gallery`; redo it when a pattern or fit changes. Painted bras are
       not in it: they are skin, not fabric.

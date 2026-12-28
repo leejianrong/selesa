@@ -14,6 +14,7 @@ from renders, by the owner or by whoever built it; none come from real fittings.
 | Describe a style as data, with its own checks | A new bra is an entry in `styles.ts` and a test, not new drawing code |
 | Where a breast would fold through itself, even out the cup's movement | Removes most crossing on large sizes without touching other bodies |
 | Lay a bottom on the body pulled taut: the hull of each section and of the middle line (`fit-bottom.ts`) | Edges stay smooth, and no crease or hollow of the body shows in the fabric |
+| Cut a bottom as one sheet, front to back through the crotch (`one-piece.ts`, `layOn` in `fit-bottom.ts`) | Two pieces laid side by side showed a seam, a notch where lace met the solid panel, and ragged leg edges; one outline has none (2026-12-29) |
 | Stretch fabric that goes all the way round over its own join too | A hem dipped 3 cm into the back cleft where the two ends met |
 | Join a strap to a point of the garment's own mesh | No gap between the strap and the cup |
 | Run the browser tests after making a mesh finer | A list that was fine in Node overflowed the worker's stack |
@@ -73,13 +74,13 @@ from renders, by the owner or by whoever built it; none come from real fittings.
 - The sports style flattens large breasts only modestly. On small sizes the bra
   styles differ more in cut than in shape. A faint peak can show at the nipple.
 - 42J and 44J with the Narrow preset still cross slightly in some styles.
-- Bottoms are cut lower on the leg and their side strings sit flatter than in the
-  owner's references. Changing that means a new flat drawing to approve.
-- From behind, a back piece that ends in a 6 cm flat shows as a short strip between
-  the cheeks. The owner approved a pointed end (1.6 cm, side bows 2.4 cm) on
-  2026-12-28; the fabric also widens over 7 cm (`BACK_RAMP` in `fit-bottom.ts`), and
-  10 cm went lumpy. The cut is cheekier. Paint under the fabric was not the cause:
-  turning it off changed nothing.
+- - Bottoms are one sheet now (2026-12-29). Between the legs it is a strip 4.4 cm wide (bikini)
+  or 7.2 cm (briefs), as a real gusset is, so from behind a short tab of fabric shows
+  between the cheeks where the old pointed back ended in a point. A narrower strip would
+  not be a believable gusset to cut and sew. The briefs' front leg line has a soft bump
+  at the hip, from the body's own hull.
+- Designs may be made and shipped one day: draw them as patterns that could be cut and
+  sewn (real gusset, hem and elastic widths), not only as shapes that render well.
 - Lace is a flat printed net: no open holes, scallops or raised pattern.
 - Lingerie takes two to five seconds to appear (cloud container, not a phone).
 - Large cups are an extrapolation of the source data
