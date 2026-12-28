@@ -3,7 +3,7 @@ import { breastTriangles, selfIntersections } from "../src/model/checks.ts";
 import { loadModel } from "../src/model/load-node.ts";
 import { ribcageShape, sideVolumes } from "../src/model/measure.ts";
 import { sizeToCm } from "../src/model/sizes.ts";
-import { settle, TISSUE, type SoftBody, wear } from "../src/model/softbody.ts";
+import { settle, stepper, TISSUE, type SoftBody, wear } from "../src/model/softbody.ts";
 import { solve } from "../src/model/solver.ts";
 
 /** One tetrahedron, 10 cm on a side, held by three corners on an upright wall. */
@@ -21,6 +21,18 @@ describe("soft body", () => {
   test("without gravity it stays at its unloaded shape", () => {
     const x = settle(single, single.shape, TISSUE, { gravity: 0, steps: 50 });
     x.forEach((value, k) => expect(value).toBeCloseTo(single.shape[k], 5));
+  });
+
+  test("with the chest leaning forward, gravity pulls it forward rather than down", () => {
+    const tip = (lean: number) => {
+      const { x, step } = stepper(single, single.shape, TISSUE);
+      for (let n = 0; n < 300; n++) step(1 / 600, 9.81, 1, 0.97, lean);
+      return [x[10], x[11]]; // the free corner's height and how far it stands out
+    };
+    const [upright, bent] = [tip(0), tip(Math.PI / 2)];
+    expect(upright[0]).toBeLessThan(-0.02); // upright, it sags
+    expect(bent[0]).toBeGreaterThan(-0.002); // bent over, it no longer does
+    expect(bent[1]).toBeGreaterThan(upright[1]); // and is drawn out a little
   });
 
   test("under gravity it sags and keeps its volume", () => {
