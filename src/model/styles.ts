@@ -61,6 +61,9 @@ export const MOST_PUSH = 0.016;
 /** Whatever the cut, this far round each nipple is always covered. */
 export const ALWAYS_COVERED = 0.035;
 
+/** The colours offered for a bra, bikini or lingerie set. */
+export const BRA_COLOURS = { Plum: "#5d4a86", Black: "#2b272e", White: "#eeeaf0", Red: "#a8323e", Blush: "#d99a9c" };
+
 export const STYLES = {
   soft: {
     label: "Soft cup",

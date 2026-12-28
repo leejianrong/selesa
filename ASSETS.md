@@ -13,6 +13,7 @@ a source file, so add that row by hand.
 | `src/model/body.ts` | Blending logic ported from Anny | Apache-2.0, Copyright (c) 2025 NAVER Corp. | same, `src/anny/models/phenotype.py` |
 | `public/licenses/Apache-2.0.txt` | Licence text for the Anny port | Apache-2.0 | same |
 | `public/licenses/three-MIT.txt` | Licence text for three.js | MIT | https://github.com/mrdoob/three.js |
+| `public/gallery/triangle.json`, `public/gallery/triangle.bin`, `public/gallery/triangle.png`, `public/gallery/bandeau.json`, `public/gallery/bandeau.bin`, `public/gallery/bandeau.png`, `public/gallery/bralette.json`, `public/gallery/bralette.bin`, `public/gallery/bralette.png`, `public/gallery/camisole.json`, `public/gallery/camisole.bin`, `public/gallery/camisole.png`, `public/gallery/bodysuit.json`, `public/gallery/bodysuit.bin`, `public/gallery/bodysuit.png` | Each bikini and lingerie set fitted once to a 34C body (mesh, lace flags, cords) and its picture, for gallery.html; made by `scripts/bake_gallery.ts` and `scripts/render_gallery.ts` | Ours (generated from our own patterns and the base mesh above) | this repository |
 | `public/_headers` | Security headers for Cloudflare Pages | Ours | this repository |
 | `docs/img/app.png` | Screenshot of the app | Ours | this repository |
 | `docs/outlines.svg` | Breast outlines, drawn by `make outlines` | Ours | this repository |
