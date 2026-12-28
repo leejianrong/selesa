@@ -23,25 +23,37 @@ const IMPACT = 16;
 const STRIKE = 0.05;
 /** A garment that holds less than this (a string bikini) lets the breast move free in its fabric. */
 const LOOSE = 0.2;
+/** How far, in metres, the breast can press past the cup while moving: at least this, and more the less the garment holds. */
+const GIVE = { least: 0.012, more: 0.03 };
+/** The chest's lean is felt more than the tissue gives, which hangs little. */
+const HANG = 2.5;
 const SUBSTEPS = 20; // fewer are too soft
 /**
  * Moving, the tissue is stiffer than at rest and loses speed to friction, or a
  * landing draws a large breast out long. In a bra, much more so: it is held.
  */
-const MOVING = { bare: { stiffer: 2.5, damping: 12 }, bra: { stiffer: 8, damping: 14 } };
+const MOVING = { bare: { stiffer: 2.5, damping: 12 }, bra: { stiffer: 4, damping: 13 } };
 /** What a garment holds, from 0 (as bare) to 1 (a bra that holds the breast): see `hold` in styles.ts. */
 const moving = (hold: number) => ({
   stiffer: MOVING.bare.stiffer + (MOVING.bra.stiffer - MOVING.bare.stiffer) * hold,
   damping: MOVING.bare.damping + (MOVING.bra.damping - MOVING.bare.damping) * hold,
 });
 
-/** The chest's height and what is felt as gravity, at a time. Starts at take-off. */
+/** The hips' drop at the bottom of a crouch, metres, and the chest's lean (degrees) there. */
+export const DEEPEST = 0.19;
+export const LEAN = 20;
+
+/**
+ * The chest's height, what is felt as gravity and how far the chest leans
+ * forward (radians), at a time. Starts at take-off.
+ */
 export function jump(time: number) {
   const t = time % PERIOD;
-  if (t < FLIGHT) return { height: SPEED * t - (G * t * t) / 2, gravity: 0 };
+  if (t < FLIGHT) return { height: SPEED * t - (G * t * t) / 2, gravity: 0, lean: 0 };
   const g = t - FLIGHT;
+  const height = -SPEED * g + (PUSH * g * g) / 2;
   // The feet's strike sends a jolt up through the body, which dies away at once.
-  return { height: -SPEED * g + (PUSH * g * g) / 2, gravity: G + PUSH + IMPACT * Math.exp(-g / STRIKE) };
+  return { height, gravity: G + PUSH + IMPACT * Math.exp(-g / STRIKE), lean: ((LEAN * Math.PI) / 180) * Math.min(1, Math.max(0, -height) / DEEPEST) };
 }
 
 /** Frames in two steps of the walk. */
@@ -53,7 +65,7 @@ export function walk(time: number) {
   const rate = (4 * Math.PI * FPS) / WALK;
   const gravity = G - BOB * rate * rate * Math.cos(4 * Math.PI * (phase - DOWN / 2));
   // The pose itself raises the chest, so there is no height to add.
-  return { height: 0, gravity, rise: bob(phase) };
+  return { height: 0, gravity, lean: 0, rise: bob(phase) };
 }
 
 export const MOVES = { jump: { frames: JUMP, at: jump }, walk: { frames: WALK, at: walk } };
@@ -72,7 +84,7 @@ export interface Motion {
 export function bounce(model: BodyModel, positions: Float32Array, flat: Float32Array, cups: Cup[] | null, move: Move = "jump", hold = 1): Motion {
   const { frames, at } = MOVES[move];
   const body = softBody(model, positions, flat);
-  const held = (cups ?? []).filter((cup) => cup.particles.length && hold >= LOOSE);
+  const held = (cups ?? []).filter((cup) => cup.particles.length && hold >= LOOSE).map((cup) => ({ ...cup, radii: [...cup.radii] as Cup["radii"] }));
   const { stiffer, damping } = moving(cups ? hold : 0);
   const tissue = { ...TISSUE, shear: TISSUE.shear * stiffer, skin: TISSUE.skin * stiffer };
   const vertices = [...body.skin].filter(([, p]) => body.free[p]);
@@ -84,9 +96,15 @@ export function bounce(model: BodyModel, positions: Float32Array, flat: Float32A
   // At rest, then two loops to get into the swing of it, then the one that is kept.
   for (let n = 0; n < 600; n++) step(1 / 600, G, Math.min(1, n / 240), 0.97);
   const rest = x.slice();
+  // A cup stretches and the breast presses into it, in the band and the straps too: the grip eases.
+  const give = GIVE.least + GIVE.more * (1 - hold);
+  for (const cup of held) cup.radii = cup.radii.map((r) => r + give) as Cup["radii"];
   const dt = 1 / FPS / SUBSTEPS;
   for (let f = 0; f < 3 * frames; f++) {
-    for (let s = 0; s < SUBSTEPS; s++) step(dt, at(f / FPS + s * dt).gravity, 1, Math.exp(-damping * dt));
+    for (let s = 0; s < SUBSTEPS; s++) {
+      const now = at(f / FPS + s * dt);
+      step(dt, now.gravity, 1, Math.exp(-damping * dt), now.lean * HANG);
+    };
     if (f < 2 * frames) continue;
     vertices.forEach(([, p], i) => {
       for (let d = 0; d < 3; d++) deltas[((f - 2 * frames) * vertices.length + i) * 3 + d] = x[p * 3 + d] - rest[p * 3 + d];
