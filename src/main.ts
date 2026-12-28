@@ -14,14 +14,13 @@ import { projection, ribcageShape } from "./model/measure.ts";
 import { BANDS, buildFor, BUST_CM, clampCm, CM_PER_INCH, sizeLabel, sizeToCm, type System, UK_CUPS, UNDERBUST_CM, US_CUPS } from "./model/sizes.ts";
 import { EXTENDED, solve } from "./model/solver.ts";
 import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, SLIDERS, type Slider } from "./model/spec.ts";
-import { type Cut, DEFAULT_STYLE, STYLE_NAMES, type StyleName, STYLES } from "./model/styles.ts";
+import { BRA_COLOURS, type Cut, DEFAULT_STYLE, STYLE_NAMES, type StyleName, STYLES } from "./model/styles.ts";
 import { createJumper } from "./jumper.ts";
 import { FPS, type Motion, type Move, moved, PEAK, rider } from "./model/bounce.ts";
 import type { Cup } from "./model/softbody.ts";
 import { createWearer } from "./wearer.ts";
 
 const TONES = ["#f1d3bd", "#e3b89b", "#c99a80", "#a8765a", "#7d5139", "#553526"];
-const BRA_COLOURS = { Plum: "#5d4a86", Black: "#2b272e", White: "#eeeaf0", Red: "#a8323e", Blush: "#d99a9c" };
 
 const form = document.querySelector<HTMLFormElement>("#controls")!;
 const result = document.querySelector<HTMLOutputElement>("#result")!;

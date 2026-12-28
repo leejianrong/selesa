@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Selesa: bikinis and lingerie</title>
+  <link rel="stylesheet" href="/src/page.css" />
+  <link rel="stylesheet" href="/src/gallery.css" />
+</head>
+<body class="gallery">
+  <canvas id="stage" aria-label="The garment in 3D. Drag to turn it, scroll to zoom."></canvas>
+  <div id="flat" hidden></div>
+  <h2 id="name"></h2>
+  <aside class="panel" id="rack">
+    <header>
+      <h1>Gallery</h1>
+      <a href="/" class="back">Body view</a>
+    </header>
+    <div id="designs"></div>
+    <div class="options">
+      <div class="views" role="group" aria-label="View">
+        <button type="button" data-view="worn" aria-pressed="true">Worn</button>
+        <button type="button" data-view="flat" aria-pressed="false">Flat</button>
+        <button type="button" class="info" popovertarget="about" aria-label="About this view">i</button>
+      </div>
+      <div id="colours" role="group" aria-label="Colour"></div>
+    </div>
+    <div id="about" popover>
+      <p>Worn: each set fitted to a 34C body that is not drawn. Drag to turn it, scroll or pinch to zoom.</p>
+      <p>Flat: the pattern pieces, all to one scale.</p>
+    </div>
+  </aside>
+  <p id="problem" class="panel" role="alert" hidden></p>
+  <script type="module" src="/src/gallery.ts"></script>
+</body>
+</html>
