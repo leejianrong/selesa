@@ -139,5 +139,11 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
 - [ ] **D2** Collections
 - [ ] **P1** Instagram campaign plan (nothing posted before launch)
 - [ ] **S1, S2** Showcase and selling (blocked: hosting, moderation, payments)
+- [x] Polish (2026-12-28): walk with hip tip and shift, wider arm swing and rib counter-turn (hips bob 2.4 cm);
+      colour or posture change mid-walk rebuilds the loop's frames at once (it stalled ~0.6 s of 6 s before);
+      sloping shoulders reach 3.2 cm (was 1.8) and the narrow end of shoulder width moves as far as the wide end;
+      bikini bottoms: higher front leg cut, steeper side strings; `?speed` also shows playback fps and loop time.
+      Not fixed: jagged painted strap and band edges at three-quarter view (see LESSONS, Judging the look).
+      Phone figure still missing: open the app with `?speed` on a phone (`make phone`).
 
 Put off (2026-12-24): pregnancy, nursing and post-surgery shapes.

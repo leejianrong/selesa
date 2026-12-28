@@ -163,6 +163,10 @@ async function start() {
   let playing = 0;
   let last = -1;
   const still = new Quaternion();
+  // With `?speed`: how many frames are really shown each second, and how long the loop took to work out.
+  const meter = timed ? document.body.appendChild(element("p", { className: "note", role: "status" })) : null;
+  if (meter) Object.assign(meter.style, { position: "fixed", left: "8px", bottom: "8px", margin: "0", padding: "2px 8px", background: "#fff", border: "1px solid #888", borderRadius: "8px", zIndex: "9" });
+  let shown = 0, counted = performance.now(), startedAt = 0, worked = "";
   const play = () => {
     playing = requestAnimationFrame(play);
     const frames = motion!.heights.length;
@@ -170,6 +174,11 @@ async function start() {
     if (frame === last) return;
     last = frame;
     viewer.play(frame, () => build(frame));
+    if (meter && ++shown && performance.now() - counted >= 1000) {
+      meter.textContent = `${((shown * 1000) / (performance.now() - counted)).toFixed(0)} fps · ${worked}`;
+      shown = 0;
+      counted = performance.now();
+    }
   };
   /** What one frame of the movement looks like. */
   const build = (frame: number) => {
@@ -193,23 +202,41 @@ async function start() {
     motion = ride = null;
     delete result.dataset.motion;
   };
-  const jumper = createJumper(data.manifest, data.bin, async (found) => {
-    const asked = ++showing;
-    motion = found;
-    ride = worn?.drape ? rider(model, standing!, found, worn.drape) : null;
-    // Every frame is built before the first is shown, or the first time round stutters.
-    for (let frame = 0; frame < found.heights.length; frame++) {
+  /** Builds every frame before the first is shown, or the first time round stutters. */
+  const prepareAll = async (asked: number) => {
+    const frames = motion!.heights.length;
+    for (let frame = 0; frame < frames; frame++) {
       await new Promise((done) => setTimeout(done));
       if (asked !== showing) return;
       viewer.prepare(frame, () => build(frame));
     }
     working.hidden = true;
+    worked = `loop ready in ${((performance.now() - startedAt) / 1000).toFixed(1)} s`;
     result.dataset.motion = "playing";
     last = -1;
     play();
+  };
+  const jumper = createJumper(data.manifest, data.bin, async (found) => {
+    const asked = ++showing;
+    motion = found;
+    ride = worn?.drape ? rider(model, standing!, found, worn.drape) : null;
+    await prepareAll(asked);
   }, () => {
     working.textContent = "Could not work out the movement.";
   });
+  /**
+   * A colour or a posture changed while a movement plays: its frames are no longer
+   * what is worn, so build them again, and keep the movement itself.
+   */
+  const rebuild = () => {
+    if (!motion) return false;
+    cancelAnimationFrame(playing);
+    startedAt = performance.now();
+    working.textContent = walking() ? "Updating the walk…" : "Updating the jump…";
+    working.hidden = false;
+    prepareAll(++showing);
+    return true;
+  };
   /** Starts on the movement of the body as it now is, if one is wanted. */
   const rehearse = () => {
     stop();
@@ -217,6 +244,7 @@ async function start() {
     poseSelect.disabled = !!moving.value;
     if (!moving.value) return jumper.cancel();
     working.textContent = walking() ? "Working out the walk…" : "Working out the jump…";
+    startedAt = performance.now();
     jumper.ask(solvedShape!, worn?.cups ?? null, moving.value as Move, worn ? STYLES[worn.style].hold : 0);
   };
   /** Shows the body in the chosen pose, with what it is wearing. */
@@ -400,6 +428,7 @@ async function start() {
     button.addEventListener("click", () => {
       chooseColour(i);
       putOn();
+      rebuild();
     });
     colours.append(button);
   });
@@ -416,6 +445,7 @@ async function start() {
     button.addEventListener("click", () => {
       chooseTrim(i === 0 ? null : i - 1);
       putOn();
+      rebuild();
     });
     trims.append(button);
   });
@@ -429,7 +459,11 @@ async function start() {
   style.addEventListener("change", update);
   // The body is as it was; only the way it stands changes.
   poseSelect.addEventListener("change", () => standing && draw());
-  posture.addEventListener("input", () => standing && draw());
+  posture.addEventListener("input", () => {
+    if (!standing) return;
+    draw();
+    rebuild();
+  });
   const styleRow = document.querySelector<HTMLElement>("#bra-style")!;
   const trimRow = document.querySelector<HTMLElement>("#trim-row")!;
   // A design goes only on its own kind of garment; "other" goes on any.
