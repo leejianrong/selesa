@@ -95,6 +95,11 @@ from renders, by the owner or by whoever built it; none come from real fittings.
 
 ## Moving tissue
 
+- Tilting gravity by the chest's lean moves a breast very little: the soft body hangs
+  about 1.7 cm in all between upright and bent over 90 degrees. A visible hang needs
+  softer tissue, not a stronger lean. A bra's grip was the cups' shape: with a fixed
+  cup the sports bra left under 1 cm of travel at any size, so the cups give (`GIVE`).
+
 - A deep, slow crouch is a gentle landing: it barely moved the breasts. A short
   jolt at touchdown gives the bounce, but past 16 m/s² a 38G folds through itself.
 - A bikini does not hold the breast like a bra: stiffness and held cups follow

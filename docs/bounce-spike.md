@@ -66,6 +66,30 @@ below 0.2 (the triangle) the cups let go altogether, so the breast moves in its
 fabric. Nipple travel over the loop, 34DD: bare 4 to 5 cm, triangle 3 to 4 cm, soft
 cup about 1 cm, sports 0.6 cm. By eye only.
 
+## Lean and bra grip (2026-12-28)
+
+The chest's lean in the crouch (`LEAN`, 20 degrees) now tilts gravity in the
+solve (`lean` in `stepper`), so the breast is pulled forward as well as down.
+It is exaggerated 2.5 times (`HANG`), because the tissue hangs little: even
+bent over 90 degrees, a 34DD nipple moves only about 1.7 cm (0.9 forward) in a
+static solve. A visible hang needs softer tissue, which is a calibration against
+real data, not a code change.
+
+A bra no longer grips the same at every size. Moving, its tissue is 4 times
+stiffer than resting (was 8), and while moving the cups stand 1.2 cm further
+off (`GIVE`), and up to 3 cm more the less the garment holds, as a band and
+straps stretch. Nipple travel (vertical span over the loop):
+
+| | bare | triangle | soft cup | sports |
+|---|---|---|---|---|
+| 34DD, before | 3.1 | 2.8 | 1.1 | 0.7 |
+| 34DD, now | 3.1 | 2.8 | 2.5 | 1.4 |
+| 38G, before | 7.0 | 6.5 | 2.5 | 1.7 |
+| 38G, now | 6.6 | 6.3 | 3.9 | 2.6 |
+
+A sports bra now cuts a 38G's travel by about 60% against bare, which is in
+the range reported for real bras (nothing here was measured on people).
+
 ## As built
 
 `src/model/bounce.ts`, worked out in a worker (about 4 to 5 s on the server
