@@ -113,3 +113,10 @@ from renders, by the owner or by whoever built it; none come from real fittings.
   loop) unless started with `--enable-features=Vulkan --use-angle=vulkan
   --disable-vulkan-surface`, which reaches the graphics card. Check the
   renderer name before trusting a frame rate.
+
+## Leftovers
+- Painted bra strap and band edges wobble by about 1.5 mm at three-quarter view, because the edge is measured on
+  the skin's own ripples. Smoothing x and y of the vertices (Laplacian, 6 to 8 rounds) made the band edge worse
+  and left the straps wobbly. The real fix is straps and band as fabric strips, as the bikinis are.
+- A `node_modules` symlink once got committed (PR #40) because `.gitignore` said `node_modules/`, which does not
+  match a symlink. It now says `node_modules`.

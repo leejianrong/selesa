@@ -8,7 +8,7 @@ export const LIFT = 0.075; // and how high it comes off the floor
 /** How much of the cycle a foot is down. */
 export const DOWN = 0.6;
 /** The hips' rise and fall each step, either side of the middle, metres. */
-export const BOB = 0.016;
+export const BOB = 0.024;
 /** How high the hips are, against the middle: highest over the standing leg. */
 export const bob = (phase: number) => BOB * Math.cos(4 * Math.PI * (phase - DOWN / 2));
 

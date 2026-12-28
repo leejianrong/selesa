@@ -357,6 +357,10 @@ function outermost(model: BodyModel, positions: Float32Array, way: Vector3, heig
   return V(positions[found * 3], height, positions[found * 3 + 2]);
 }
 
+/** The walk's hips: tipped this many degrees and shifted this many metres over the standing leg. */
+const ROLL = 4;
+const SHIFT = 0.02;
+
 /** A moment of the jump: how far the hips are down (metres), and 0 to 1 how far the feet are tucked up. */
 export interface Leap { crouch: number; air: number }
 
@@ -393,13 +397,19 @@ export function pose(model: BodyModel, positions: Float32Array, joints: Float32A
   }
   // How far forward the left leg is, -1 to 1.
   const swing = step === undefined ? 0 : Math.cos(2 * Math.PI * step);
+  // How far the hips tip and shift over the standing leg: +1 over the left, -1 over the right.
+  const roll = step === undefined ? 0 : Math.sin(2 * Math.PI * (step - 0.05));
   if (step !== undefined) {
     // The hips drop to let the legs part, rise over the standing one and lean
     // over it, and turn with the leading leg; the ribs turn a little back.
-    skeleton.move("pelvis", 0.012 * Math.sin(2 * Math.PI * step), -0.012 + bob(step), 0);
-    skeleton.turn("pelvis", "y", -5 * swing);
-    skeleton.turn("spine_01", "y", 8 * swing);
-    skeleton.turn("head", "y", -3 * swing);
+    skeleton.move("pelvis", SHIFT * roll, -0.012 + bob(step), 0);
+    skeleton.turn("pelvis", "z", ROLL * roll);
+    skeleton.turn("pelvis", "y", -6 * swing);
+    // The ribs turn against the hips and stay steadier over them.
+    skeleton.turn("spine_01", "z", -0.6 * ROLL * roll);
+    skeleton.turn("spine_01", "y", 9 * swing);
+    skeleton.turn("spine_02", "y", 5 * swing);
+    skeleton.turn("head", "y", -7 * swing);
   }
   // Crouched, the hips sink back over bent knees and the trunk leans forward;
   // the head stays level, looking ahead.
@@ -506,9 +516,9 @@ export function pose(model: BodyModel, positions: Float32Array, joints: Float32A
       // Swinging against the leg on the same side, at one distance out all the
       // way round, or the arm would waver.
       const forward = -way * swing;
-      const height = hip.y - 0.02 + 0.025 * Math.max(0, forward);
+      const height = hip.y - 0.02 + 0.06 * Math.max(0, forward);
       const out = Math.max(rest.half(way, hip.y, hip.z - 0.06, hip.z + 0.06) + 0.065, Math.abs(shoulder.x) + 0.055);
-      const target = V(way * out, height, hip.z + 0.03 + 0.15 * forward);
+      const target = V(way * out, height, hip.z + 0.03 + 0.22 * forward);
       skeleton.reach(`upperarm_${side}`, `lowerarm_${side}`, `hand_${side}`, target, V(way * 0.35, 0, -1), V(0, 0, -1));
       skeleton.hand(side, V(way * 0.06, -1, 0.1 + 0.35 * forward), V(-way, 0, 0.05));
       continue;

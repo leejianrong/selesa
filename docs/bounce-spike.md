@@ -101,4 +101,4 @@ above), one loop of 19 frames at 30 fps.
 - A garment's own fabric and strings ride on the skin beside them.
 - Each frame's mesh is built once, then swapped in: rebuilding the strings cost
   40 ms a frame.
-- Playback on a phone's graphics is not measured.
+- Playback on a phone's graphics is not measured. Open the app with `?speed` on the phone for fps and loop time.

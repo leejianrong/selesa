@@ -11,7 +11,7 @@ export interface Frame {
 export const NEUTRAL_FRAME: Frame = { ribWidth: 0, ribDepth: 0, shoulders: 0, slope: 0 };
 
 /** How far the tip of a shoulder moves down, or up, at the ends of the slope. */
-const DROP = 0.018; // metres
+const DROP = 0.032; // metres
 
 const ramp = (from: number, to: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - from) / (to - from)));

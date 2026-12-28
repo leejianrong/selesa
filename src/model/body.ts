@@ -2,6 +2,9 @@
 import { type Frame, NEUTRAL_FRAME, slopeShoulders } from "./frame.ts";
 import { type Form, cupShape, flattenChest, raiseBreasts, NEUTRAL_FORM } from "./breast.ts";
 
+/** The narrow end of the shoulder-width control moves half as far as the wide end on the source data; this evens them. */
+const NARROWER = 1.8;
+
 export interface Target { name: string; factors: string[] | null; offset: number; count: number }
 export interface Manifest {
   vertexCount: number;
@@ -151,7 +154,7 @@ export class BodyModel {
     out.set(this.base);
     joints?.set(this.baseJoints);
     const factors = factorWeights(shape);
-    const locals = { ...shape.locals, "measure-shoulder-dist": shape.frame.shoulders };
+    const locals = { ...shape.locals, "measure-shoulder-dist": shape.frame.shoulders * (shape.frame.shoulders < 0 ? NARROWER : 1) };
     this.manifest.targets.forEach((target, n) => {
       const weight = targetWeight(target, factors, locals) * this.manifest.deltaScale;
       if (weight === 0) return;
