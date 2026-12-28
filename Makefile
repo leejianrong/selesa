@@ -32,6 +32,8 @@ bra: ## Render bodies without a bra and in every style, clothed
 poses: ## Render bodies in every pose, clothed
 	npm run build
 	node scripts/render_pose.ts
+gallery: ## Redo the gallery's meshes and pictures after changing a pattern or a garment's fit
+	node scripts/bake_gallery.ts && npm run build && node scripts/render_gallery.ts
 bra-check: ## Check cover and crossing for every style, size and preset (slow)
 	node scripts/check_bra.ts
 gravity: ## Rewrite docs/gravity-check.md

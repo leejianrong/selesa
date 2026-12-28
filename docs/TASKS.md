@@ -129,6 +129,9 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
       - [ ] Owner to judge the walk (clip made 2026-12-27)
 - [x] Bottoms from behind: strip gone with a pointed back piece (owner approved the flat
       and the cheekier cut, 2026-12-28). Lingerie briefs got the same pointed back (2026-12-28).
+- [x] Gallery of the bikini and lingerie sets without a body (`/gallery.html`): turn each in 3D, or see the flat
+      patterns to one scale. Baked by `make gallery`; redo it when a pattern or fit changes. Painted bras are
+      not in it: they are skin, not fabric.
 - [ ] **R1** Realistic skin, hair, lighting, many tones
 - [ ] **R2** Rendering spike: browser or video
 - [ ] **R3** Runway show
