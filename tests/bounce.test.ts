@@ -1,6 +1,6 @@
 import { Quaternion } from "three";
 import { describe, expect, test } from "vitest";
-import { bounce, MOVES, moved, rider } from "../src/model/bounce.ts";
+import { bounce, jump, LEAN, MOVES, moved, rider } from "../src/model/bounce.ts";
 import { defaultShape } from "../src/model/body.ts";
 import { breastTriangles, selfIntersections } from "../src/model/checks.ts";
 import { drape, underFabric } from "../src/model/drape.ts";
@@ -45,6 +45,12 @@ test("a jump loops, moves the breasts less in a bra, and does not fold them thro
   }
   expect(travel(held).span).toBeLessThan(travel(bare).span * 0.7);
 }, 120_000);
+
+test("only the crouch leans the chest, by the pose's own angle", () => {
+  const leans = Array.from({ length: MOVES.jump.frames * 4 }, (_, i) => jump(i / MOVES.jump.frames / 4 * (MOVES.jump.frames / 30)).lean);
+  expect(Math.max(...leans)).toBeCloseTo((LEAN * Math.PI) / 180, 1);
+  expect(Math.min(...leans)).toBe(0);
+});
 
 // Painted tops move with their vertices; fabric of its own has to ride along.
 describe.each(["triangle", "camisole"] as const)("the %s set, jumping", (style) => {

@@ -156,7 +156,8 @@ export interface Settle { steps?: number; gravity?: number; cups?: Cup[]; from?:
 /**
  * The body whose unloaded shape is `rest`, ready to move: `step` takes it on by
  * `dt` seconds under a gravity (m/s^2, downwards), the cups `closed` so far (0 to
- * 1), keeping a share of its speed.
+ * 1), keeping a share of its speed. With the chest leaning forward by `lean`
+ * (radians), gravity pulls the breast forward too, as it hangs when bent over.
  */
 export function stepper(body: SoftBody, rest: Float64Array, material: Material, from: Float64Array = rest, cups: Cup[] = []) {
   const { inverse, volume, lengths, weight } = measureRest(body, rest, material);
@@ -199,12 +200,14 @@ export function stepper(body: SoftBody, rest: Float64Array, material: Material, 
     }
   };
 
-  const step = (seconds: number, gravity: number, closed: number, keep: number) => {
+  const step = (seconds: number, gravity: number, closed: number, keep: number, lean = 0) => {
+    const [down, forward] = [gravity * Math.cos(lean), gravity * Math.sin(lean)];
     dt = seconds;
     before.set(x);
     for (let p = 0; p < body.count; p++) {
       if (weight[p] === 0) continue;
-      velocity[p * 3 + 1] -= gravity * dt;
+      velocity[p * 3 + 1] -= down * dt;
+      velocity[p * 3 + 2] += forward * dt;
       for (let d = 0; d < 3; d++) x[p * 3 + d] += velocity[p * 3 + d] * dt;
     }
     for (let t = 0; t < volume.length; t++) {

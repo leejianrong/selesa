@@ -8,6 +8,7 @@ import { Matrix4, Quaternion, Vector3 } from "three";
 import type { BodyModel } from "./body.ts";
 import { crotchVertex } from "./clothing.ts";
 import { type Drape, type Point, underFabric } from "./drape.ts";
+import { DEEPEST, LEAN } from "./bounce.ts";
 import { bob, foot } from "./gait.ts";
 
 export const POSES = {
@@ -358,9 +359,6 @@ function outermost(model: BodyModel, positions: Float32Array, way: Vector3, heig
 
 /** A moment of the jump: how far the hips are down (metres), and 0 to 1 how far the feet are tucked up. */
 export interface Leap { crouch: number; air: number }
-/** The hips' drop at the bottom of a crouch, metres, and the trunk's lean (degrees) there. */
-const DEEPEST = 0.19;
-const LEAN = 20;
 
 /**
  * The pose on a body, given its rest positions and joints (BodyModel.blend).
