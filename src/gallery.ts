@@ -3,13 +3,15 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { element } from "./dom.ts";
 import { dress, LACE } from "./garment.ts";
-import { BRIEFS, LINGERIE, type Side } from "./model/lingerie.ts";
+import { LINGERIE, type Side } from "./model/lingerie.ts";
+import { BIKINI_ONE, BRIEFS_ONE, drawn, type OnePiece } from "./model/one-piece.ts";
 import type { Point as Point3 } from "./model/drape.ts";
 import { BIKINIS, outline, type Piece, type Point } from "./model/patterns.ts";
 import { BRA_COLOURS, STYLES, type StyleName } from "./model/styles.ts";
 
 interface Baked { name: StyleName; label: string; kind: string; vertices: number; triangles: number; middle: number; cords: Point3[][]; bows: { at: Point3; out: Point3 }[] }
-interface Drawing { label: string; pieces: (Piece & { sheer?: boolean })[]; lines: Point[][]; ties: Point[] }
+interface Drawing { label: string; pieces: (Piece & { sheer?: boolean })[]; lines: Point[][]; ties: Point[]; whole?: OnePiece }
+const whole = (label: string, piece: OnePiece): Drawing => ({ label, pieces: [], lines: [], ties: [], whole: piece });
 
 const NAMES = (Object.keys(STYLES) as StyleName[]).filter((name) => STYLES[name].kind !== "bra");
 const GROUPS = [["Bikinis", "bikini"], ["Lingerie", "lingerie"]] as const;
@@ -30,16 +32,14 @@ let view: "worn" | "flat" = "worn";
 function drawings(name: StyleName): Drawing[] {
   const bikini = BIKINIS.find((b) => b.label.toLowerCase() === name);
   if (bikini) {
-    return [["Top", bikini.top], ["Bottom, front", bikini.front], ["Bottom, back", bikini.back]].map(([label, part]) => {
-      const { pieces, strings, ties } = part as typeof bikini.top;
-      return { label: label as string, pieces, lines: strings, ties };
-    });
+    const { pieces, strings, ties } = bikini.top;
+    return [{ label: "Top", pieces, lines: strings, ties }, whole("Bottom", BIKINI_ONE)];
   }
   const set = LINGERIE.find((s) => s.label.toLowerCase() === name)!;
   const side = (label: string, { pieces, straps }: Side): Drawing => ({ label, pieces, lines: straps, ties: [] });
   return [
     side("Front", set.front), side("Back", set.back),
-    ...(set.label === "Bodysuit" ? [] : [side("Briefs, front", BRIEFS.front), side("Briefs, back", BRIEFS.back)]),
+    whole(set.label === "Bodysuit" ? "Briefs (the foot)" : "Briefs", BRIEFS_ONE),
   ];
 }
 
@@ -49,9 +49,9 @@ const PX = 7; // a centimetre, in pixels
 /** A bow with two ends, hanging from a knot. */
 const tie = ([x, y]: Point) => `<path d="M ${x} ${y} c -2.6 -2.4 -3.6 1.6 0 0 c 2.6 -2.4 3.6 1.6 0 0 M ${x} ${y} q -0.3 2 -1.3 4.5 M ${x} ${y} q 0.4 2.2 1.1 5"/><circle cx="${x}" cy="${y}" r="0.45"/>`;
 
-function figure({ label, pieces, lines, ties }: Drawing, id: string) {
+function figure({ label, pieces, lines, ties, whole }: Drawing, id: string) {
   const trim = shade(colour, 0.68);
-  const points = [...pieces.flatMap((p) => p.corners), ...lines.flat(), ...ties.map(([x, y]) => [x, y + 5] as Point)];
+  const points = [...pieces.flatMap((p) => p.corners), ...(whole ? [...whole.edge, ...whole.edge.map(([x, y]): Point => [-x, y]), ...whole.strings.flat()] : []), ...lines.flat(), ...ties.map(([x, y]) => [x, y + 5] as Point)];
   const [x0, x1] = [Math.min(...points.map((p) => p[0])) - 2, Math.max(...points.map((p) => p[0])) + 2];
   const [y0, y1] = [Math.min(...points.map((p) => p[1])) - 2, Math.max(...points.map((p) => p[1])) + 2];
   const svg = `<svg viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" width="${(x1 - x0) * PX}" height="${(y1 - y0) * PX}" role="img" aria-label="${label}">
@@ -62,7 +62,7 @@ function figure({ label, pieces, lines, ties }: Drawing, id: string) {
       ${lines.map((line) => `<path d="M ${line.join(" L ")}"/>`).join("")}
       ${pieces.map((piece) => `<path d="${outline(piece)}" fill="${piece.sheer ? `url(#${id})` : colour}"/>`).join("")}
       ${ties.map(tie).join("")}
-    </g></svg>`;
+    </g>${whole ? drawn(whole, colour, trim, `${id}-one`) : ""}</svg>`;
   const made = element("figure");
   made.innerHTML = svg; // drawn from our own numbers and colours only
   made.append(element("figcaption", {}, label));

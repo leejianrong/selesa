@@ -6,6 +6,7 @@
  * they were cut as and nothing of the body under the fabric is traced.
  */
 import type { Point } from "./drape.ts";
+import type { Sewn } from "./one-piece.ts";
 
 const LIFT = 0.005; // off the hull
 const ROWS = 60; // from the waist to underneath
@@ -191,4 +192,28 @@ export function pelvis(section: (normal: Point, point: Point) => Point[], waist:
     };
   };
   return { front: half(walk(front, back), 1), back: half(walk(back, front), -1) };
+}
+
+/** How wide the fabric lies at a flat x: given the half (front or back), x in cm, how far down the half, how wide the body is there and how level. */
+export type Width = (front: boolean, x: number, down: number, full: number, level: number) => number;
+
+/**
+ * Where each point of a one-piece sheet (one-piece.ts) lies on the body: the
+ * front's rows down to its narrowest line, which lies underneath, and the
+ * back's on from there. Round the line the two are blended so that no seam shows.
+ */
+export function layOn(piece: Sewn, taut: ReturnType<typeof pelvis>, width: Width): (flat: [number, number]) => Point {
+  const { yCrotch, length } = piece;
+  const blend = 1.5; // cm either side of the underneath line
+  return ([x, y]) => {
+    const side = Math.sign(x) || 1;
+    const [df, db] = [Math.max(0, Math.min(1, y / yCrotch)), Math.max(0, Math.min(1, (length - y) / (length - yCrotch)))];
+    const k = Math.max(0, Math.min(1, (y - (yCrotch - blend)) / (2 * blend)));
+    const front = () => taut.front.at(df, side, (full, level) => width(true, Math.abs(x), df, full, level));
+    const back = () => taut.back.at(db, side, (full, level) => width(false, Math.abs(x), db, full, level));
+    if (k <= 0) return front();
+    if (k >= 1) return back();
+    const [f, b] = [front(), back()], w = k * k * (3 - 2 * k);
+    return f.map((v, i) => v + (b[i] - v) * w) as Point;
+  };
 }

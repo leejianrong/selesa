@@ -20,23 +20,26 @@ import { openApp } from "./serve.ts";
 
 const model = loadModel();
 const shorts = Array.from(clothingCover(model, { top: false }));
-const views = [["-front", 0], ["", Math.PI / 4.5], ["-side", Math.PI / 2]] as const;
+const views = [["-front", 0], ["", Math.PI / 4.5], ["-side", Math.PI / 2], ["-back", Math.PI]] as const;
 // Height looked at, distance away, and the part of the screen kept.
 const frames = {
   full: { height: 0, distance: 3.9, clip: { x: 275, y: 40, width: 350, height: 820 } },
+  groin: { height: 0.1, distance: 1.5, clip: { x: 200, y: 250, width: 500, height: 400 } },
+  seat: { height: 0.05, distance: 1.1, clip: { x: 250, y: 250, width: 400, height: 400 } },
+  hips: { height: 0.14, distance: 1.9, clip: { x: 250, y: 220, width: 400, height: 400 } },
   near: { height: 0.25, distance: 2.6, clip: { x: 250, y: 150, width: 400, height: 560 } },
 };
 /** What the columns show: a pose, and how rounded the shoulders are. */
 const posing = POSE_NAMES.map((name) => ({ name, posture: 0, label: POSES[name] }));
 const slouching = ([["standing", 0], ["standing", 0.5], ["standing", 1], ["relaxed", 1], ["hips", 1]] as const)
   .map(([name, posture]) => ({ name, posture, label: `${POSES[name]}, ${["upright", "half rounded", "rounded"][posture * 2]}` }));
-const sheetRows: [string, "full" | "near", string[], typeof posing?][] = [
+const sheetRows: [string, "full" | "near" | "hips" | "seat" | "groin", string[], typeof posing?][] = [
   ["docs/img/pose-sheet", "full", ["34C:none", "34DD:soft", "30A:triangle", "38G:camisole"]],
   ["docs/img/pose-sheet-near", "near", ["34B:plunge", "34DD:bandeau", "38G:soft", "48J:bodysuit", "34F:bralette"]],
   ["docs/img/pose-sheet-posture", "full", ["34C:none", "34DD:soft", "30A:triangle", "38G:camisole", "34F:bralette"], slouching],
 ];
 const [out, framed, ...rows] = process.argv.slice(2);
-const sheets: typeof sheetRows = out ? [[out, framed as "full" | "near", rows]] : sheetRows;
+const sheets: typeof sheetRows = out ? [[out, framed as "full" | "near" | "hips" | "seat" | "groin", rows]] : sheetRows;
 
 const { page, errors, close } = await openApp({ width: 900, height: 900 });
 await page.addStyleTag({ content: "form { opacity: 0 }" });
@@ -45,10 +48,11 @@ for (const [path, framing, wanted, columns = posing] of sheets) {
   const { height, distance, clip } = frames[framing];
   const cells = views.map(() => [] as string[]);
   for (const row of wanted) {
-    const [, band, cup, garment] = /^(\d+)([A-J]+):(\w+)$/.exec(row)!;
+    const [, band, cup, garment, sag] = /^(\d+)([A-J]+):(\w+)(?:@([\d.]+))?$/.exec(row)!;
     const base = defaultShape();
     const want = sizeToCm(Number(band), cup);
     base.weight = buildFor(want);
+    if (sag) base.form.sag = Number(sag);
     const { shape, positions } = solve(model, want, undefined, base);
     const joints = new Float32Array(model.manifest.rig.bones.length * 3);
     model.blend(shape, undefined, joints);
@@ -77,7 +81,7 @@ for (const [path, framing, wanted, columns = posing] of sheets) {
         }, [shown, angle, cover, below, style, height, distance, plain] as const);
         await page.waitForTimeout(120);
         const png = (await page.screenshot({ clip })).toString("base64");
-        cells[i].push(`<figure><img src="data:image/png;base64,${png}"><figcaption>${band}${cup} ${style ?? "top and shorts"}<br>${label}</figcaption></figure>`);
+        cells[i].push(`<figure><img src="data:image/png;base64,${png}"><figcaption>${band}${cup} ${style ?? "top and shorts"}${sag ? ` sag ${sag}` : ""}<br>${label}</figcaption></figure>`);
       }
     }
   }

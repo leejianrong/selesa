@@ -1,6 +1,7 @@
 /**
  * The lingerie sets as flat pieces, in centimetres with y downwards, built like
  * the bikinis (patterns.ts). Designs only: none of them is on a body yet.
+ * Briefs, and the foot of a bodysuit, are one sheet: one-piece.ts.
  * A sheer piece is drawn as lace; cups and crotch are always solid.
  */
 import type { Piece, Point } from "./patterns.ts";
@@ -23,25 +24,6 @@ const pair = ({ corners, bow, sheer }: Part): Part[] => [
   { corners: mirror(corners).reverse(), bow: [...bow.slice(0, -1).reverse(), bow[bow.length - 1]], sheer },
 ];
 const straps = (line: Point[]) => [line, mirror(line)];
-
-/** Briefs: a solid middle, with lace over each hip. */
-export const BRIEFS: Lingerie = {
-  label: "Briefs",
-  front: {
-    pieces: [
-      ...pair({ corners: [[-14, 0], [-7, 0], [-3, 17]], bow: [0, 0, -2.2], sheer: true }),
-      { corners: [[-7, 0], [7, 0], [3, 17], [-3, 17]], bow: [0, 0, 0, 0] },
-    ],
-    straps: [],
-  },
-  back: {
-    pieces: [
-      { corners: [[-15, 0], [15, 0], [15, 3.5], [-15, 3.5]], bow: [0, 0, 0, 0], sheer: true },
-      { corners: [[-15, 3.5], [15, 3.5], [0.45, 18], [-0.45, 18]], bow: [0, -3.6, 0, -3.6] },
-    ],
-    straps: [],
-  },
-};
 
 export const LINGERIE: Lingerie[] = [
   {
@@ -82,14 +64,12 @@ export const LINGERIE: Lingerie[] = [
         { corners: [[-9, 0], [0, 10], [9, 0], [13.5, 11], [12.5, 19], [-12.5, 19], [-13.5, 11]], bow: [-0.8, -0.8, 0.4, 0, 0, 0, 0.4] },
         ...pair({ corners: [[-12.5, 19], [-6, 19], [-8, 40], [-14.5, 40]], bow: [0, 0, 0, -1.6], sheer: true }),
         { corners: [[-6, 19], [6, 19], [8, 40], [-8, 40]], bow: [0, 0, 0, 0] },
-        { corners: [[-14.5, 40], [14.5, 40], [3, 57], [-3, 57]], bow: [0, -2.4, 0, -2.4] },
       ],
       straps: straps([[-9, 0], [-8, -10]]),
     },
     back: {
       pieces: [
         { corners: [[-12.5, 19], [12.5, 19], [14.5, 40], [-14.5, 40]], bow: [-4, -1.6, 0, -1.6], sheer: true },
-        { corners: [[-14.5, 40], [14.5, 40], [3, 58], [-3, 58]], bow: [0, -1, 0, -1] },
       ],
       straps: straps([[-12, 19.5], [-8, -10]]),
     },

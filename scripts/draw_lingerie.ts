@@ -3,7 +3,7 @@
  * docs/img/lingerie-sheet-flat.png (or the path given).
  */
 import { chromium } from "playwright";
-import { BRIEFS, LINGERIE, type Side } from "../src/model/lingerie.ts";
+import { LINGERIE, type Side } from "../src/model/lingerie.ts";
 import { outline } from "../src/model/patterns.ts";
 
 const out = process.argv[2] ?? "docs/img/lingerie-sheet-flat.png";
@@ -31,7 +31,6 @@ const figure = (label: string, side: Side, colour: string, id: string) => {
 
 const rows = LINGERIE.flatMap((set, i) => colourways.map(([name, colour], j) => {
   const parts: [string, Side][] = [["Front", set.front], ["Back", set.back]];
-  if (set.label !== "Bodysuit") parts.push(["Briefs, front", BRIEFS.front], ["Briefs, back", BRIEFS.back]);
   return `<h2>${set.label} · ${name}</h2><div>${parts.map(([label, side], k) => figure(label, side, colour, `l${i}-${j}-${k}`)).join("")}</div>`;
 }));
 
