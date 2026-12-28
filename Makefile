@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks dev check test e2e gravity serve phone sweep sheet sag bra bra-check shapes outlines export poses
+.PHONY: help setup hooks dev check test e2e gravity serve phone sweep sheet sag bra bra-check gallery shapes outlines export poses
 
 help: ## List targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
