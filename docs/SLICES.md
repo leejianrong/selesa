@@ -445,6 +445,8 @@ the new angle. Saved in links and saved bodies.
 | D1 Placing artwork | Move, rotate and mirror artwork; different art on cups, band and straps; fabric and trim colours | Saved with the design; other accounts refused |
 | D2 Collections | Save a whole look (style, colours, art, body) and export pictures of it | Reopens the same; exports are clothed only |
 
+**D1, as built (2026-12-30).** A designer's artwork has a part (the whole garment, cups, band or straps), a size, repeat, a move across and up (±20 cm), a turn (±180°) and a mirror (the other cup shows it reversed), all saved with the design (migration `0003_artwork_placement`; `PATCH /api/designs/:id` checks the owner and the ranges; another account gets 404). Up to four designs are worn at once, one per part; the one being adjusted is picked in the artwork panel, and a design moved to another part takes what was there. In the shader (`print` in `viewer.ts`) the part of a pixel comes from its height above the underbust line on the unshaped body, so it follows the garment through sag and pose. Painted bra: cups, a band strip, straps. Lingerie and bikinis: cups and band or torso (the lace band gives way to band artwork); a bikini's strings and lingerie straps are cords, not fabric, so they take no artwork; the bandeau and triangle have no separate band. Bottoms take the whole-garment art only. Not done: trim colour per part (trim is one colour, as before); artwork is not in share links (D2); cups art is one copy per cup centred where the nipple is on the unshaped body, so on a sagging or high-cut cup a designer moves it. `node scripts/render_artwork.ts <style> <out.png>` makes a review sheet (never in the repo).
+
 ## P: Promotion
 
 | Slice | Delivers | Done when |

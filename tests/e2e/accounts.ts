@@ -110,6 +110,32 @@ await page.click("text=My account");
 await page.locator("#design-list li", { hasText: "Balcony" }).getByRole("button", { name: "Try on" }).click();
 assert.equal(await page.inputValue("[name=artSize]"), "14");
 assert.equal(await page.isChecked("[name=artRepeat]"), false);
+// D1: artwork can go on one part, be moved, turned and mirrored, and the placement is kept with the design.
+await page.uncheck("[name=artRepeat]");
+const plain = await view();
+for (const [name, value] of [["artX", "6"], ["artY", "-4"], ["artTurn", "40"]]) {
+  await page.fill(`[name=${name}]`, value);
+  assert.ok(!(await view()).equals(plain), `${name} moves the artwork`);
+  await page.fill(`[name=${name}]`, "0");
+}
+await page.check("[name=artMirror]");
+await page.fill("[name=artTurn]", "40");
+const turned = await view();
+await page.uncheck("[name=artMirror]");
+assert.ok(!(await view()).equals(turned), "mirror changes the other cup");
+await page.fill("[name=artTurn]", "0");
+const onePart = page.waitForResponse((r) => r.request().method() === "PATCH" && r.ok());
+await page.selectOption("[name=artPart]", "band");
+await onePart;
+assert.ok(!(await view()).equals(plain), "on the band only is not on the cups");
+assert.match(await page.textContent("#artwork-worn") ?? "", /band: Balcony/);
+await page.fill("[name=artX]", "5");
+await page.reload();
+await page.waitForSelector("#result[data-bust]");
+await page.click("text=My account");
+await page.locator("#design-list li", { hasText: "Balcony" }).getByRole("button", { name: "Try on" }).click();
+assert.equal(await page.inputValue("[name=artPart]"), "band");
+assert.equal(await page.inputValue("[name=artX]"), "5");
 // Signing out takes the artwork off the screen.
 await page.click("#open-account");
 await page.click("#sign-out");

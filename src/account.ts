@@ -1,16 +1,17 @@
 /** Accounts, saved bodies and designs. Shown only when a server offers them. */
 import { element } from "./dom.ts";
+import type { Layout, Part } from "./viewer.ts";
 
 interface User { name: string; email: string; adult: boolean; designer: boolean }
 interface Body { id: string; name: string; link: string }
-interface Design { id: string; name: string; kind: string; size: number; repeat: boolean }
+interface Design extends Layout { id: string; name: string; kind: string; part: Part }
 /** How the account reads and sets the body on screen, as link text. */
 export interface Tool {
   current: () => string;
   open: (link: string) => void;
-  /** Puts an image on the bra, wearing it if need be; `null` takes the image off. */
-  print: (url: string | null, kind?: string) => Promise<unknown>;
-  layout: (cm: number, repeat: boolean) => void;
+  /** Puts an image on a part of the garment, wearing one if need be; `null` takes the image off that part. */
+  print: (url: string | null, kind?: string, part?: Part) => Promise<unknown>;
+  layout: (layout: Layout, part: Part) => void;
 }
 
 const PROVIDERS: Record<string, string> = { google: "Google", microsoft: "Microsoft", apple: "Apple" };
@@ -40,17 +41,56 @@ export async function startAccount(tool: Tool) {
   const designer = $<HTMLInputElement>("#designer");
 
   const artwork = $("#artwork");
-  const size = $<HTMLInputElement>("#artwork [name=artSize]");
-  const repeat = $<HTMLInputElement>("#artwork [name=artRepeat]");
+  const field = (name: string) => $<HTMLInputElement>(`#artwork [name=${name}]`);
+  const [size, repeat, moveX, moveY, turn, mirror] = ["artSize", "artRepeat", "artX", "artY", "artTurn", "artMirror"].map(field);
+  const partSelect = $<HTMLSelectElement>("#artwork [name=artPart]");
+  // Designs on screen, one to a part of the garment; the one being adjusted is `printed`.
+  const worn = new Map<Part, Design>();
   let printed: Design | null = null;
+  const layoutOf = (): Layout => ({ size: Number(size.value), repeat: repeat.checked, x: Number(moveX.value), y: Number(moveY.value), turn: Number(turn.value), mirror: mirror.checked });
+  const PART_NAMES: Record<Part, string> = { all: "whole garment", cups: "cups", band: "band", straps: "straps" };
+  const showWorn = () => {
+    $("#artwork-worn").replaceChildren(...[...worn].map(([part, design]) => element("li", {}, `${PART_NAMES[part]}: ${design.name} `, button("Adjust", async () => adjust(design)), button("Take off", async () => takeOffPart(part)))));
+  };
+  const takeOffPart = (part: Part) => {
+    worn.delete(part);
+    void tool.print(null, undefined, part);
+    if (printed && printed.part === part) printed = null;
+    printed ??= [...worn.values()][0] ?? null;
+    if (printed) adjust(printed);
+    else artwork.hidden = true;
+    showWorn();
+  };
   const takeOff = () => {
+    for (const part of [...worn.keys()]) void tool.print(null, undefined, part);
+    worn.clear();
     printed = null;
     artwork.hidden = true;
-    void tool.print(null);
+    showWorn();
   };
   const layOut = () => {
     $("#artwork-size").textContent = `${size.value} cm`;
-    tool.layout(Number(size.value), repeat.checked);
+    $("#artwork-x").textContent = `${moveX.value} cm`;
+    $("#artwork-y").textContent = `${moveY.value} cm`;
+    $("#artwork-turn").textContent = `${turn.value}°`;
+    if (printed) tool.layout(layoutOf(), printed.part);
+  };
+  /** Shows a design's own placement in the controls. */
+  const adjust = (design: Design) => {
+    printed = design;
+    size.value = String(design.size);
+    repeat.checked = design.repeat;
+    moveX.value = String(design.x);
+    moveY.value = String(design.y);
+    turn.value = String(design.turn);
+    mirror.checked = design.mirror;
+    partSelect.value = design.part;
+    layOut();
+    $("#artwork-name").textContent = design.name;
+    artwork.hidden = false;
+    const only = design.kind === "other" ? "" : `A ${design.kind} design goes on ${design.kind} styles only. `;
+    // Strings and ties are cords, not fabric: only a painted bra has straps to print on.
+    $("#artwork-kind").textContent = only + (design.kind === "bra" ? "" : "Straps and strings take no artwork.");
   };
 
   /** Runs an action and says why if it fails. */
@@ -117,20 +157,17 @@ export async function startAccount(tool: Tool) {
       element("img", { src: `/api/designs/${design.id}/file`, alt: "" }),
       element("span", {}, `${design.name} (${design.kind})`),
       button("Try on", async () => {
-        printed = design;
-        size.value = String(design.size);
-        repeat.checked = design.repeat;
-        layOut();
-        $("#artwork-name").textContent = design.name;
-        artwork.hidden = false;
+        worn.set(design.part, design);
+        adjust(design);
+        showWorn();
         dialog.close();
-        $("#artwork-kind").textContent = design.kind === "other" ? "" : `A ${design.kind} design goes on ${design.kind} styles only.`;
-        await tool.print(`/api/designs/${design.id}/file`, design.kind);
+        await tool.print(`/api/designs/${design.id}/file`, design.kind, design.part);
+        tool.layout(layoutOf(), design.part);
       }),
       button("Delete", async () => {
         if (confirm(`Delete "${design.name}"?`)) {
           await api(`/designs/${design.id}`, "DELETE");
-          if (printed?.id === design.id) takeOff();
+          for (const [part, on] of worn) if (on.id === design.id) takeOffPart(part);
         }
         await listDesigns();
       }),
@@ -180,15 +217,28 @@ export async function startAccount(tool: Tool) {
     form.reset();
     await listDesigns();
   });
-  size.addEventListener("input", layOut);
-  repeat.addEventListener("input", layOut);
+  for (const input of [size, repeat, moveX, moveY, turn, mirror]) input.addEventListener("input", layOut);
   const keep = () => void attempt(async () => {
     if (!printed) return;
-    Object.assign(printed, { size: Number(size.value), repeat: repeat.checked });
-    await api(`/designs/${printed.id}`, "PATCH", { size: printed.size, repeat: printed.repeat });
+    Object.assign(printed, layoutOf());
+    await api(`/designs/${printed.id}`, "PATCH", { ...layoutOf(), part: printed.part });
   });
-  size.addEventListener("change", keep);
-  repeat.addEventListener("change", keep);
+  for (const input of [size, repeat, moveX, moveY, turn, mirror]) input.addEventListener("change", keep);
+  // A design moved to another part leaves the first, and takes what was there.
+  partSelect.addEventListener("change", () => void attempt(async () => {
+    const design = printed;
+    if (!design) return;
+    const to = partSelect.value as Part;
+    if (to === design.part) return;
+    worn.delete(design.part);
+    await tool.print(null, undefined, design.part);
+    design.part = to;
+    worn.set(to, design);
+    showWorn();
+    await tool.print(`/api/designs/${design.id}/file`, design.kind, to);
+    tool.layout(layoutOf(), to);
+    await api(`/designs/${design.id}`, "PATCH", { ...layoutOf(), part: to });
+  }));
   $("#remove-artwork").addEventListener("click", takeOff);
   $("#sign-out").addEventListener("click", () => void attempt(async () => {
     await api("/auth/sign-out", "POST", {});
