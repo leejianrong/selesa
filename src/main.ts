@@ -504,6 +504,23 @@ async function start() {
   }
   addEventListener("hashchange", openLink);
 
+  // Pictures of the look from the front, three-quarter, side and back: clothed only.
+  const picturesNote = document.querySelector<HTMLElement>("#pictures-note")!;
+  document.querySelector<HTMLButtonElement>("#pictures")!.addEventListener("click", () => {
+    picturesNote.hidden = false;
+    if (unclothed.checked) {
+      picturesNote.textContent = "Pictures are of the clothed body only. Turn off Unclothed first.";
+      return;
+    }
+    picturesNote.textContent = "";
+    picturesNote.hidden = true;
+    viewer.pictures([0, Math.PI / 4, Math.PI / 2, Math.PI], "Selesa · illustration only, not fitting or medical advice").toBlob((blob) => {
+      const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob!), download: "selesa-look.png" });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    }, "image/png");
+  });
+
   const linkRow = document.querySelector<HTMLElement>("#link")!;
   const share = document.querySelector<HTMLButtonElement>("#share")!;
   share.addEventListener("click", async () => {

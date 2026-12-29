@@ -383,6 +383,38 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
       placeNipples();
       render();
     },
+    /** One picture of the view from each angle (radians, 0 = front) side by side, on a canvas: the camera goes back where it was. */
+    pictures(angles: number[], note: string) {
+      const { width, height } = renderer.domElement;
+      // Each picture is the whole figure, three wide to four high, cut from the middle of the view.
+      const panel = 720, wide = 540, foot = 36;
+      const cut = Math.min(width, (height * 3) / 4);
+      const sheet = document.createElement("canvas");
+      sheet.width = wide * angles.length;
+      sheet.height = panel + foot;
+      const g = sheet.getContext("2d")!;
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, sheet.width, sheet.height);
+      const kept = { at: camera.position.clone(), to: orbit.target.clone() };
+      let low = Infinity, high = -Infinity;
+      for (let v = 1; v < cover.length * 3; v += 3) { low = Math.min(low, base[v]); high = Math.max(high, base[v]); }
+      const middle = new THREE.Vector3(0, (low + high) / 2, 0);
+      const away = (((high - low) * 0.6) / Math.tan((camera.fov * Math.PI) / 360));
+      angles.forEach((angle, i) => {
+        camera.position.set(Math.sin(angle) * away, middle.y, Math.cos(angle) * away);
+        camera.lookAt(middle);
+        render();
+        g.drawImage(renderer.domElement, (width - cut) / 2, 0, cut, height, i * wide, 0, wide, panel);
+      });
+      camera.position.copy(kept.at);
+      camera.lookAt(kept.to);
+      orbit.update();
+      render();
+      g.fillStyle = "#555";
+      g.font = "18px sans-serif";
+      g.fillText(note, 12, panel + 24);
+      return sheet;
+    },
     /** Look at a point from an angle around the body (radians, 0 = front). */
     view(angle: number, height: number, distance: number) {
       orbit.target.set(0, height, 0);
