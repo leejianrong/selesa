@@ -16,6 +16,7 @@ a source file, so add that row by hand.
 | `public/gallery/triangle.json`, `public/gallery/triangle.bin`, `public/gallery/triangle.png`, `public/gallery/bandeau.json`, `public/gallery/bandeau.bin`, `public/gallery/bandeau.png`, `public/gallery/bralette.json`, `public/gallery/bralette.bin`, `public/gallery/bralette.png`, `public/gallery/camisole.json`, `public/gallery/camisole.bin`, `public/gallery/camisole.png`, `public/gallery/bodysuit.json`, `public/gallery/bodysuit.bin`, `public/gallery/bodysuit.png` | Each bikini and lingerie set fitted once to a 34C body (mesh, lace flags, cords) and its picture, for gallery.html; made by `scripts/bake_gallery.ts` and `scripts/render_gallery.ts` | Ours (generated from our own patterns and the base mesh above) | this repository |
 | `public/_headers` | Security headers for Cloudflare Pages | Ours | this repository |
 | `docs/img/app.png` | Screenshot of the app | Ours | this repository |
+| `docs/img/skin-sheet.png`, `docs/img/skin-sheet-front.png` | Clothed 34C in ten candidate skin tones under three lightings, drawn by `scripts/render_skin.ts` (R1 review) | Ours (generated from our own body and garments) | this repository |
 | `docs/outlines.svg` | Breast outlines, drawn by `make outlines` | Ours | this repository |
 | `@fontsource-variable/bricolage-grotesque` | Display typeface (dependency) | OFL-1.1 | https://github.com/ateliertriay/bricolage |
 | `@fontsource-variable/figtree` | Text typeface (dependency) | OFL-1.1 | https://github.com/erikdkennedy/figtree |

@@ -7,16 +7,23 @@ import { aim, domeProfile, type Nipple, type Vec } from "./model/nipple.ts";
 import { DEFAULT_STYLE, STYLES, type StyleName } from "./model/styles.ts";
 import { subdivider } from "./model/subdivide.ts";
 
+export type Look = { sky: number; ground: number; fill: number; key: number; keyColour: number; keyAt: number[]; rim: number; rimColour: number; roughness: number; background: number | null };
+
 export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, cover: Float32Array, base: Float32Array, nipple: number) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const scene = new THREE.Scene();
   const token = (name: string) => new THREE.Color(getComputedStyle(canvas).getPropertyValue(`--color-${name}`).trim());
   scene.background = token("stage");
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x6b625c, 1.25));
+  const hemisphere = new THREE.HemisphereLight(0xffffff, 0x6b625c, 1.25);
+  scene.add(hemisphere);
   const sun = new THREE.DirectionalLight(0xffffff, 1.9);
   sun.position.set(1.8, 1.8, 1.3);
   scene.add(sun);
+  // A second light from behind, off unless a look asks for it.
+  const rim = new THREE.DirectionalLight(0xffffff, 0);
+  rim.position.set(-1.5, 1.4, -1.8);
+  scene.add(rim);
 
   const fine = subdivider(triangles, cover.length);
   const geometry = new THREE.BufferGeometry();
@@ -222,6 +229,21 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
     setClothed(on: boolean) {
       clothed.value = on;
       placeNipples();
+      render();
+    },
+    /** Lighting for review renders only; the app never calls it, so its default look is unchanged. */
+    setLook(look: Look | null) {
+      const from = look ?? { sky: 0xffffff, ground: 0x6b625c, fill: 1.25, key: 1.9, keyColour: 0xffffff, keyAt: [1.8, 1.8, 1.3], rim: 0, rimColour: 0xffffff, roughness: 0.85, background: null };
+      hemisphere.color.set(from.sky);
+      hemisphere.groundColor.set(from.ground);
+      hemisphere.intensity = from.fill;
+      sun.intensity = from.key;
+      sun.color.set(from.keyColour);
+      sun.position.set(...(from.keyAt as [number, number, number]));
+      rim.intensity = from.rim;
+      rim.color.set(from.rimColour);
+      material.roughness = from.roughness;
+      scene.background = from.background === null ? token("stage") : new THREE.Color(from.background);
       render();
     },
     setTone(color: string) {

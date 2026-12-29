@@ -576,7 +576,7 @@ async function start() {
       }
     });
   }
-  Object.assign(window, { selesa: { view: viewer.view, show: viewer.show, setBra: viewer.setBra } });
+  Object.assign(window, { selesa: { view: viewer.view, show: viewer.show, setBra: viewer.setBra, setLook: viewer.setLook, setTone: viewer.setTone } });
 }
 
 start().catch(showStartError(result));
