@@ -137,7 +137,9 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
 - [x] Gallery of the bikini and lingerie sets without a body (`/gallery.html`): turn each in 3D, or see the flat
       patterns to one scale. Baked by `make gallery`; redo it when a pattern or fit changes. Painted bras are
       not in it: they are skin, not fabric.
-- [ ] **R1** Realistic skin, hair, lighting, many tones
+- [ ] **R1** Skin tones and lighting: ten tones and soft studio lighting are the default (2026-12-29, chosen by the
+      owner from `docs/img/skin-sheet.png`); skin is still one flat colour. Old links open the nearest tone.
+      Hair is left to the SEL board (owner to confirm where R1 stops); skin shading and textures are SEL cards.
 - [ ] **R2** Rendering spike: browser or video
 - [ ] **R3** Runway show
 - [ ] **D1** Placing artwork

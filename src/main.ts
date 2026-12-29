@@ -20,7 +20,7 @@ import { FPS, type Motion, type Move, moved, PEAK, rider } from "./model/bounce.
 import type { Cup } from "./model/softbody.ts";
 import { createWearer } from "./wearer.ts";
 
-const TONES = ["#f1d3bd", "#e3b89b", "#c99a80", "#a8765a", "#7d5139", "#553526"];
+const TONES = ["#f6dfce", "#efcdb3", "#e3b595", "#d29f7c", "#bf8663", "#a56f4e", "#8a5a3e", "#6d4430", "#563424", "#3f2519"];
 
 const form = document.querySelector<HTMLFormElement>("#controls")!;
 const result = document.querySelector<HTMLOutputElement>("#result")!;
@@ -576,7 +576,7 @@ async function start() {
       }
     });
   }
-  Object.assign(window, { selesa: { view: viewer.view, show: viewer.show, setBra: viewer.setBra } });
+  Object.assign(window, { selesa: { view: viewer.view, show: viewer.show, setBra: viewer.setBra, setLook: viewer.setLook, setTone: viewer.setTone } });
 }
 
 start().catch(showStartError(result));

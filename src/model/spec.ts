@@ -48,8 +48,10 @@ export interface BodySpec {
   posture: number; // 0 upright, 1 rounded shoulders; display only, as the pose is
   sliders: Record<Slider, number>;
 }
-export const TONE_COUNT = 6;
-const DEFAULT_TONE = 2;
+export const TONE_COUNT = 10;
+const DEFAULT_TONE = 3;
+/** Links made with six tones (`tone`, 0 to 5) open the nearest of the ten (`skin`). */
+const OLD_TONES = [0, 2, 3, 5, 6, 8];
 export const BRA_COLOUR_COUNT = 5;
 
 export function defaultSpec(): BodySpec {
@@ -62,7 +64,7 @@ export function encodeSpec(spec: BodySpec): string {
   const out = new URLSearchParams({ v: String(VERSION), underbust: String(spec.underbust), bust: String(spec.bust) });
   if (spec.system !== "UK") out.set("system", spec.system);
   if (spec.unit !== "cm") out.set("unit", spec.unit);
-  if (spec.tone !== DEFAULT_TONE) out.set("tone", String(spec.tone));
+  if (spec.tone !== DEFAULT_TONE) out.set("skin", String(spec.tone));
   if (spec.bra !== null) out.set("bra", String(spec.bra));
   if (spec.bra !== null && spec.braStyle !== DEFAULT_STYLE) out.set("style", spec.braStyle);
   if (spec.bra !== null && spec.trim !== null) out.set("trim", String(spec.trim));
@@ -94,7 +96,8 @@ export function decodeSpec(fragment: string): BodySpec | "none" | "unknown" {
   spec.bust = clampCm(number("bust", [-Infinity, Infinity, spec.bust]), BUST_CM).value;
   if (values.get("system") === "US") spec.system = "US";
   if (values.get("unit") === "in") spec.unit = "in";
-  spec.tone = Math.round(number("tone", [0, TONE_COUNT - 1, DEFAULT_TONE]));
+  const old = Math.round(number("tone", [0, OLD_TONES.length - 1, -1]));
+  spec.tone = Math.round(number("skin", [0, TONE_COUNT - 1, old >= 0 ? OLD_TONES[old] : DEFAULT_TONE]));
   // Anything that is not a colour means no bra.
   const bra = number("bra", [-1, BRA_COLOUR_COUNT - 1, -1]);
   if (bra >= 0) {

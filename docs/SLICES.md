@@ -429,6 +429,8 @@ the new angle. Saved in links and saved bodies.
 | Slice | Delivers | Done when |
 |---|---|---|
 | R1 Skin | Wide range of skin tones with realistic skin, lighting and hair | Every asset has a licence row; owner approves the look |
+
+**R1, as built (2026-12-29).** Ten tones (`TONES` in `main.ts`; links use `skin`, and an old `tone` maps to the nearest) and soft studio lighting (`STUDIO` in `viewer.ts`). Skin is one flat colour, a little glossier; no texture, no hair, no new asset. Skin shading, textures and hair are SEL cards, not R1. `node scripts/render_skin.ts` makes the review sheet.
 | R2 Rendering spike | Compare in the browser with rendering video offline | A sample of each, with speed and size; owner picks |
 | R3 Show | A runway scene, several bodies and sizes walking in chosen designs | Owner approves |
 
