@@ -37,5 +37,5 @@ It runs the tests, builds and uploads `dist/`.
 ## After the first deploy
 
 - Open the address in Chrome and Safari, on a phone and a computer.
-- On the phone, add `?speed` to the address ([checks](TASKS.md)).
+- On the phone, add `?speed` to the address ([checks](TASKS.md#owners-checks)).
 - To take it down, delete the Pages project.

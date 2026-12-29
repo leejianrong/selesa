@@ -2,9 +2,10 @@
 
 Tool that shows breast size and shape on a 3D body, for women exploring their own
 shape. The 3D tool runs in the browser; `server/` adds optional accounts
-(ADR-0008). Apparel and selling come after the MVP. Open work is
-in `docs/TASKS.md`; plan and slices are beside it. Trust the code over the docs,
-and fix the docs.
+(ADR-0008). Apparel and selling come after the MVP. Open work is on the
+Pandan board SEL (board 57, `pandan list --board 57`); `docs/TASKS.md` points there,
+and plan and slices are beside it. Add new work as a card, not to a doc. Trust the
+code over the docs, and fix the docs.
 
 ## Rules that are not visible in the code
 
