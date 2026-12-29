@@ -8,6 +8,8 @@ import type { Config } from "./config.ts";
 
 export interface Database {
   body: { id: string; user_id: string; name: string; link: string; created_at: string };
+  /** A whole look: a body link, and the designs worn on it by part (JSON), kept in a collection (a name, or empty). */
+  look: { id: string; user_id: string; name: string; collection: string; link: string; art: string; created_at: string };
   design: {
     id: string; user_id: string; name: string; kind: string; mime: string; bytes: number; created_at: string;
     /** How the artwork sits on the bra: the width of one copy in cm, and 1 to repeat it. */
@@ -57,6 +59,19 @@ const migrations: Record<string, Migration> = {
       await db.schema.alterTable("design").addColumn("y", "integer", (c) => c.notNull().defaultTo(0)).execute();
       await db.schema.alterTable("design").addColumn("turn", "integer", (c) => c.notNull().defaultTo(0)).execute();
       await db.schema.alterTable("design").addColumn("mirror", "integer", (c) => c.notNull().defaultTo(0)).execute();
+    },
+  },
+  "0004_looks": {
+    async up(db) {
+      await db.schema.createTable("look")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .addColumn("user_id", "text", (c) => c.notNull().references("user.id").onDelete("cascade"))
+        .addColumn("name", "text", (c) => c.notNull())
+        .addColumn("collection", "text", (c) => c.notNull().defaultTo(""))
+        .addColumn("link", "text", (c) => c.notNull())
+        .addColumn("art", "text", (c) => c.notNull().defaultTo("[]"))
+        .addColumn("created_at", "text", (c) => c.notNull())
+        .execute();
     },
   },
 };

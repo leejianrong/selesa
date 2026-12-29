@@ -136,6 +136,29 @@ await page.click("text=My account");
 await page.locator("#design-list li", { hasText: "Balcony" }).getByRole("button", { name: "Try on" }).click();
 assert.equal(await page.inputValue("[name=artPart]"), "band");
 assert.equal(await page.inputValue("[name=artX]"), "5");
+// D2: a look keeps the body and the artwork worn, in a collection, and reopens the same.
+await page.click("#open-account");
+await page.selectOption("[name=cup]", "D").catch(() => {});
+await page.fill("#save-look [name=name]", "Evening");
+await page.fill("#save-look [name=collection]", "Show");
+await page.click("#save-look button");
+await page.waitForSelector("#look-list h4:text('Show')");
+await page.click("#close-account");
+await page.click("#remove-artwork");
+await page.selectOption("[name=cup]", "A");
+await page.click("#open-account");
+await page.locator("#look-list li", { hasText: "Evening" }).getByRole("button", { name: "Open" }).click();
+await page.waitForSelector("#artwork-worn >> text=band: Balcony", { timeout: 60_000 });
+assert.equal(await page.inputValue("[name=cup]"), "D");
+// Pictures are of the clothed body, a sheet of four views, and are refused unclothed.
+const pictures = page.waitForEvent("download");
+await page.click("#pictures");
+assert.equal((await pictures).suggestedFilename(), "selesa-look.png");
+await page.click("summary:text-is('Body')");
+await page.check("#unclothed");
+await page.click("#pictures");
+assert.match((await page.textContent("#pictures-note")) ?? "", /clothed body only/);
+await page.uncheck("#unclothed");
 // Signing out takes the artwork off the screen.
 await page.click("#open-account");
 await page.click("#sign-out");

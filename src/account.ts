@@ -4,6 +4,7 @@ import type { Layout, Part } from "./viewer.ts";
 
 interface User { name: string; email: string; adult: boolean; designer: boolean }
 interface Body { id: string; name: string; link: string }
+interface Look extends Body { collection: string; art: { part: Part; design: string }[] }
 interface Design extends Layout { id: string; name: string; kind: string; part: Part }
 /** How the account reads and sets the body on screen, as link text. */
 export interface Tool {
@@ -125,10 +126,59 @@ export async function startAccount(tool: Tool) {
     $("#who").textContent = user ? user.email : "";
     designer.checked = !!user?.designer;
     // Nothing of one person's stays on the page for the next.
-    if (!user) for (const list of ["#body-list", "#design-list"]) $(list).replaceChildren();
+    if (!user) for (const list of ["#body-list", "#design-list", "#look-list"]) $(list).replaceChildren();
     if (!user?.designer) takeOff();
     $("#designs").hidden = !user?.designer;
-    if (user?.adult) await Promise.all([listBodies(), user.designer ? listDesigns() : null]);
+    if (user?.adult) await Promise.all([listBodies(), listLooks(), user.designer ? listDesigns() : null]);
+  }
+
+  /** Wears these designs, by part, in place of what is worn. A design since deleted is left out. */
+  async function wearArt(art: Look["art"]) {
+    takeOff();
+    if (!art.length || !designer.checked) return;
+    const mine = await api<Design[]>("/designs");
+    for (const { part, design } of art) {
+      const found = mine.find((d) => d.id === design);
+      if (!found) continue;
+      const placed = { ...found, part };
+      worn.set(part, placed);
+      adjust(placed);
+      await tool.print(`/api/designs/${found.id}/file`, found.kind, part);
+      tool.layout(layoutOf(), part);
+    }
+    showWorn();
+  }
+
+  async function listLooks() {
+    const looks = await api<Look[]>("/looks");
+    const groups = new Map<string, Look[]>();
+    for (const look of looks) groups.set(look.collection, [...(groups.get(look.collection) ?? []), look]);
+    $("#collections").replaceChildren(...[...groups.keys()].filter(Boolean).map((name) => element("option", { value: name })));
+    $("#look-list").replaceChildren(...(looks.length ? [...groups].sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b))).flatMap(([collection, inside]) => [
+      element("h4", {}, collection || "No collection"),
+      element("ul", {}, ...inside.map((look) => element("li", {},
+        element("span", {}, look.name),
+        button("Open", async () => {
+          tool.open(look.link);
+          await wearArt(look.art);
+          dialog.close();
+        }),
+        button("Rename", async () => {
+          const name = prompt("New name", look.name);
+          if (name) await api(`/looks/${look.id}`, "PATCH", { name, collection: look.collection });
+          await listLooks();
+        }),
+        button("Collection", async () => {
+          const collection = prompt("Collection (empty for none)", look.collection);
+          if (collection !== null) await api(`/looks/${look.id}`, "PATCH", { name: look.name, collection });
+          await listLooks();
+        }),
+        button("Delete", async () => {
+          if (confirm(`Delete "${look.name}"?`)) await api(`/looks/${look.id}`, "DELETE");
+          await listLooks();
+        }),
+      ))),
+    ]) : [element("p", { className: "note" }, "No looks saved yet.")]));
   }
 
   async function listBodies() {
@@ -207,6 +257,12 @@ export async function startAccount(tool: Tool) {
     await api("/bodies", "POST", { name: data.get("name"), link: tool.current() });
     form.reset();
     await listBodies();
+  });
+  onSubmit("#save-look", async (data, form) => {
+    const art = [...worn].map(([part, design]) => ({ part, design: design.id }));
+    await api("/looks", "POST", { name: data.get("name"), collection: data.get("collection"), link: tool.current(), art });
+    form.reset();
+    await listLooks();
   });
   designer.addEventListener("change", () => void attempt(async () => {
     await api("/auth/update-user", "POST", { designer: designer.checked });

@@ -148,6 +148,30 @@ describe("bodies and designs belong to one account", () => {
     expect(existsSync(join(dataDir, "uploads", saved.id))).toBe(false);
   });
 
+  test("looks keep a body and the designs worn on it, for one account only", async () => {
+    const [mine, other] = [await signUp("looker@example.com", { adult: true, designer: true }), await signUp("peeker@example.com", { adult: true, designer: true })];
+    const link = "v=1&underbust=75&bust=93";
+    const art = await (await mine("/api/designs", { form: upload(PNG) })).json();
+    const theirs = await (await other("/api/designs", { form: upload(PNG) })).json();
+    const post = (as: typeof mine, json: object) => as("/api/looks", { json });
+    for (const bad of [{ name: "", link }, { name: "x", link: "nonsense" }, { name: "x", link, art: "cups" }, { name: "x", link, art: [{ part: "feet", design: art.id }] },
+      { name: "x", link, art: [{ part: "cups", design: art.id }, { part: "cups", design: art.id }] }, { name: "x", link, art: [{ part: "cups", design: theirs.id }] }, { name: "x", link, art: [{ part: "cups", design: "nope" }] }])
+      expect((await post(mine, bad)).status, JSON.stringify(bad)).toBe(400);
+    const saved = await (await post(mine, { name: " Summer ", collection: " Beach ", link: `${link}&junk=1`, art: [{ part: "cups", design: art.id }] })).json();
+    expect(saved).toMatchObject({ name: "Summer", collection: "Beach", link, art: [{ part: "cups", design: art.id }] });
+    expect(await (await other("/api/looks")).json()).toEqual([]);
+    expect((await other(`/api/looks/${saved.id}`, { method: "PATCH", json: { name: "Theirs" } })).status).toBe(404);
+    expect((await other(`/api/looks/${saved.id}`, { method: "DELETE" })).status).toBe(404);
+    expect((await mine(`/api/looks/${saved.id}`, { method: "PATCH", json: { name: "Winter", collection: "" } })).status).toBe(204);
+    expect(await (await mine("/api/looks")).json()).toMatchObject([{ name: "Winter", collection: "" }]);
+    // Taking a design away leaves the look without it.
+    expect((await mine(`/api/designs/${art.id}`, { method: "DELETE" })).status).toBe(204);
+    expect(await (await mine("/api/looks")).json()).toMatchObject([{ art: [] }]);
+    expect((await mine(`/api/looks/${saved.id}`, { method: "DELETE" })).status).toBe(204);
+    expect((await mine("/api/looks")).status).toBe(200);
+    await other(`/api/designs/${theirs.id}`, { method: "DELETE" }); // the next test counts the files left
+  });
+
   test("deleting an account removes what it kept", async () => {
     const as = await signUp("leaving@example.com", { adult: true, designer: true });
     await as("/api/bodies", { json: { name: "a", link: "v=1&underbust=75&bust=93" } });

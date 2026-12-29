@@ -92,7 +92,9 @@
     <div class="actions">
       <button type="button" id="share" class="primary">Copy link</button>
       <button type="button" id="reset">Reset</button>
+      <button type="button" id="pictures">Save pictures</button>
     </div>
+    <p class="note" id="pictures-note" hidden></p>
     <label id="link" hidden>Link <input type="text" readonly /></label>
     <p class="note">Illustration only, not fitting or medical advice. Figures are for the body without a bra.</p>
     <details id="about">
@@ -153,6 +155,16 @@
         <button class="primary">Save</button>
       </form>
       <ul id="body-list"></ul>
+
+      <h3>Saved looks</h3>
+      <p class="note">A look is the body, garment and colours on screen, with the artwork worn (designers). Collections are just names that group looks.</p>
+      <form id="save-look" class="row">
+        <input name="name" required maxlength="80" placeholder="Name this look" aria-label="Name this look" />
+        <input name="collection" maxlength="80" placeholder="Collection (optional)" aria-label="Collection" list="collections" />
+        <datalist id="collections"></datalist>
+        <button class="primary">Save look</button>
+      </form>
+      <div id="look-list"></div>
 
       <label>I design apparel <input id="designer" type="checkbox" /></label>
       <div id="designs" hidden>

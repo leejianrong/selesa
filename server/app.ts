@@ -70,7 +70,7 @@ export async function createApp(config: Config, dist?: string) {
     await next();
   });
 
-  const count = async (table: "body" | "design", userId: string) =>
+  const count = async (table: "body" | "design" | "look", userId: string) =>
     Number((await db.selectFrom(table).select((eb) => eb.fn.countAll().as("n")).where("user_id", "=", userId).executeTakeFirstOrThrow()).n);
   const full = (c: Context) => c.json({ error: `You have reached the limit of ${MAX_ITEMS}. Delete one first.` }, 409);
   const missing = (c: Context) => c.json({ error: "Not found." }, 404);
@@ -99,6 +99,51 @@ export async function createApp(config: Config, dist?: string) {
 
   account.delete("/bodies/:id", async (c) => {
     const done = await db.deleteFrom("body").where("id", "=", c.req.param("id")).where("user_id", "=", c.var.user.id).executeTakeFirst();
+    return done.numDeletedRows ? c.body(null, 204) : missing(c);
+  });
+
+  // A look is a body link and the designs worn on it, by part, kept under a collection name.
+  const readArt = async (value: unknown, userId: string): Promise<{ part: string; design: string }[] | null> => {
+    if (!Array.isArray(value) || value.length > DESIGN_PARTS.length) return null;
+    const art: { part: string; design: string }[] = [];
+    for (const entry of value) {
+      const { part, design } = (entry ?? {}) as Record<string, unknown>;
+      if (typeof part !== "string" || !DESIGN_PARTS.includes(part) || typeof design !== "string" || art.some((a) => a.part === part)) return null;
+      // Only the account's own designs: another account's file is never named here.
+      const owned = await db.selectFrom("design").select("id").where("id", "=", design).where("user_id", "=", userId).executeTakeFirst();
+      if (!owned) return null;
+      art.push({ part, design });
+    }
+    return art;
+  };
+  const cleanCollection = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 80) : "");
+
+  account.get("/looks", async (c) =>
+    c.json((await db.selectFrom("look").select(["id", "name", "collection", "link", "art"]).where("user_id", "=", c.var.user.id).orderBy("created_at", "desc").execute())
+      .map((row) => ({ ...row, art: JSON.parse(row.art) }))));
+
+  account.post("/looks", bodyLimit({ maxSize: 4096 }), async (c) => {
+    const input = await json(c);
+    const name = cleanName(input.name);
+    const spec = typeof input.link === "string" ? decodeSpec(input.link) : "none";
+    const art = await readArt(input.art ?? [], c.var.user.id);
+    if (!name || typeof spec === "string" || !art) return c.json({ error: "A look needs a name, a valid link and designs of your own." }, 400);
+    if ((await count("look", c.var.user.id)) >= MAX_ITEMS) return full(c);
+    const row = { id: randomUUID(), name, collection: cleanCollection(input.collection), link: encodeSpec(spec), art };
+    await db.insertInto("look").values({ ...row, art: JSON.stringify(art), user_id: c.var.user.id, created_at: new Date().toISOString() }).execute();
+    return c.json(row, 201);
+  });
+
+  account.patch("/looks/:id", bodyLimit({ maxSize: 4096 }), async (c) => {
+    const input = await json(c);
+    const name = cleanName(input.name);
+    if (!name) return c.json({ error: "A look needs a name." }, 400);
+    const done = await db.updateTable("look").set({ name, collection: cleanCollection(input.collection) }).where("id", "=", c.req.param("id")).where("user_id", "=", c.var.user.id).executeTakeFirst();
+    return done.numUpdatedRows ? c.body(null, 204) : missing(c);
+  });
+
+  account.delete("/looks/:id", async (c) => {
+    const done = await db.deleteFrom("look").where("id", "=", c.req.param("id")).where("user_id", "=", c.var.user.id).executeTakeFirst();
     return done.numDeletedRows ? c.body(null, 204) : missing(c);
   });
 
@@ -148,6 +193,11 @@ export async function createApp(config: Config, dist?: string) {
     const found = await design(c);
     if (!found) return missing(c);
     await db.deleteFrom("design").where("id", "=", found.id).execute();
+    // A look that wore it keeps its body and the rest.
+    for (const look of await db.selectFrom("look").select(["id", "art"]).where("user_id", "=", c.var.user.id).execute()) {
+      const kept = (JSON.parse(look.art) as { design: string }[]).filter((a) => a.design !== found.id);
+      if (kept.length !== JSON.parse(look.art).length) await db.updateTable("look").set({ art: JSON.stringify(kept) }).where("id", "=", look.id).execute();
+    }
     await rm(upload(found.id), { force: true });
     return c.body(null, 204);
   });
