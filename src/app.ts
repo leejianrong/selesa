@@ -9,12 +9,16 @@ async function fetchModel(path: string) {
   return response;
 }
 
-export async function startApp() {
+export async function loadBody() {
   const [manifest, bin] = await Promise.all([
     fetchModel("model/manifest.json").then((r) => r.json()),
     fetchModel("model/body.bin").then((r) => r.arrayBuffer()),
   ]);
-  const model = new BodyModel(manifest, bin);
+  return { model: new BodyModel(manifest, bin), manifest, bin };
+}
+
+export async function startApp() {
+  const { model, manifest, bin } = await loadBody();
   const viewer = createViewer(document.querySelector("#view")!, model.triangles, clothingCover(model), model.base, model.manifest.landmarks.nipple);
   // ADR-0003: clothed on every load; removing it takes a confirmation each time.
   const unclothed = document.querySelector<HTMLInputElement>("#unclothed")!;

@@ -1,4 +1,4 @@
-import { Quaternion, Vector3 } from "three";
+import { Vector3 } from "three";
 import { startAccount } from "./account.ts";
 import type { Drape } from "./model/drape.ts";
 import { showStartError, startApp } from "./app.ts";
@@ -16,11 +16,12 @@ import { EXTENDED, solve } from "./model/solver.ts";
 import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, SLIDERS, type Slider } from "./model/spec.ts";
 import { BRA_COLOURS, type Cut, DEFAULT_STYLE, STYLE_NAMES, type StyleName, STYLES } from "./model/styles.ts";
 import { createJumper } from "./jumper.ts";
-import { FPS, type Motion, type Move, moved, PEAK, rider } from "./model/bounce.ts";
+import { FPS, type Motion, type Move, rider } from "./model/bounce.ts";
 import type { Cup } from "./model/softbody.ts";
+import { TONES } from "./model/tones.ts";
+import { loopFrame } from "./model/loop.ts";
 import { createWearer } from "./wearer.ts";
 
-const TONES = ["#f6dfce", "#efcdb3", "#e3b595", "#d29f7c", "#bf8663", "#a56f4e", "#8a5a3e", "#6d4430", "#563424", "#3f2519"];
 
 const form = document.querySelector<HTMLFormElement>("#controls")!;
 const result = document.querySelector<HTMLOutputElement>("#result")!;
@@ -162,7 +163,6 @@ async function start() {
   let ride: ReturnType<typeof rider> | null = null;
   let playing = 0;
   let last = -1;
-  const still = new Quaternion();
   // With `?speed`: how many frames are really shown each second, and how long the loop took to work out.
   const meter = timed ? document.body.appendChild(element("p", { className: "note", role: "status" })) : null;
   if (meter) Object.assign(meter.style, { position: "fixed", left: "8px", bottom: "8px", margin: "0", padding: "2px 8px", background: "#fff", border: "1px solid #888", borderRadius: "8px", zIndex: "9" });
@@ -181,20 +181,7 @@ async function start() {
     }
   };
   /** What one frame of the movement looks like. */
-  const build = (frame: number) => {
-    const frames = motion!.heights.length;
-    // Moving, every frame is a pose of its own, and the fabric is posed with it.
-    // Jumping, a negative height is the hips sinking into a crouch, feet planted.
-    const at = motion!.heights[frame];
-    const leap = { crouch: Math.max(0, -at), air: Math.min(1, Math.max(0, at) / PEAK) };
-    const stance = moving.value ? pose(model, standing!, joints, "standing", Number(posture.value), walking() ? frame / frames : undefined, walking() ? undefined : leap) : posed;
-    const drape = stance && worn?.drape ? poseDrape(model, standing!, stance, worn.drape) : shownDrape;
-    const body = moved(standing!, motion!, frame);
-    const mesh = stance ? skinned(model, body, stance) : body;
-    const height = walking() ? at : Math.max(0, at);
-    for (let k = 1; k < mesh.length; k += 3) mesh[k] += height;
-    return { positions: mesh, drape: ride && drape && ride(drape, frame, stance?.chest ?? still, height) };
-  };
+  const build = (frame: number) => loopFrame(model, standing!, joints, motion!, ride, worn?.drape ?? null, moving.value as Move, Number(posture.value), frame);
   let showing = 0; // counts the movements asked for, so that an old one gives up
   const stop = () => {
     showing++;

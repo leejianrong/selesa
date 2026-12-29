@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "npm run build && node tests/e2e/measure.ts && node tests/e2e/gallery.ts && node tests/e2e/accounts.ts",
+    "e2e": "npm run build && node tests/e2e/measure.ts && node tests/e2e/gallery.ts && node tests/e2e/show.ts && node tests/e2e/accounts.ts",
     "sweep": "node scripts/sweep.ts",
     "shapes": "node scripts/check_shapes.ts",
     "outlines": "node scripts/outlines.ts",
