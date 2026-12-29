@@ -3,7 +3,7 @@ import { sizeToCm } from "../src/model/sizes.ts";
 import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, SLIDERS } from "../src/model/spec.ts";
 
 test("a body survives the trip through a link", () => {
-  const spec = { ...defaultSpec(), ...sizeToCm(38, "F", "US"), system: "US" as const, unit: "in" as const, tone: 5, bra: 3, braStyle: "plunge" as const, trim: 1, autoBuild: false };
+  const spec = { ...defaultSpec(), ...sizeToCm(38, "F", "US"), system: "US" as const, unit: "in" as const, tone: 9, bra: 3, braStyle: "plunge" as const, trim: 1, autoBuild: false };
   for (const name of SLIDER_NAMES) spec.sliders[name] = SLIDERS[name][1];
   expect(decodeSpec(`#${encodeSpec(spec)}`)).toEqual(spec);
   expect(decodeSpec(encodeSpec(defaultSpec()))).toEqual(defaultSpec());
@@ -25,7 +25,11 @@ test("a link cannot undress the body or go outside what the model allows", () =>
   expect(spec.sliders.sag).toBe(SLIDERS.sag[1]);
   expect(spec.underbust).toBe(60);
   expect(spec.bust).toBe(defaultSpec().bust);
-  expect(spec.tone).toBe(5);
+  expect(spec.tone).toBe(8); // `tone` is the old six-tone scale, clamped to its deepest
+  expect(decodeSpec("v=1&skin=99")).toMatchObject({ tone: 9 });
+  // An old link's tone opens the nearest of the ten: its default (2) is today's default.
+  expect(decodeSpec("v=1&tone=2")).toMatchObject({ tone: defaultSpec().tone });
+  expect(decodeSpec("v=1&tone=0")).toMatchObject({ tone: 0 });
   expect(Object.keys(spec)).toEqual(Object.keys(defaultSpec()));
 });
 

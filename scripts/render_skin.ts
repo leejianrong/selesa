@@ -17,8 +17,8 @@ import { openApp } from "./serve.ts";
 // Candidate tones, light to deep. Our own values, picked by eye; no outside scale is copied.
 const TONES = ["#f6dfce", "#efcdb3", "#e3b595", "#d29f7c", "#bf8663", "#a56f4e", "#8a5a3e", "#6d4430", "#563424", "#3f2519"];
 const LOOKS = {
-  "A  Current": null,
-  "B  Soft studio": { sky: 0xfff4ea, ground: 0xb08a70, fill: 1.0, key: 2.2, keyColour: 0xffe6cf, keyAt: [1.4, 2.2, 1.8], rim: 0.9, rimColour: 0xdfe9ff, roughness: 0.6, background: 0xe9e4df },
+  "A  Before (R1)": { sky: 0xffffff, ground: 0x6b625c, fill: 1.25, key: 1.9, keyColour: 0xffffff, keyAt: [1.8, 1.8, 1.3], rim: 0, rimColour: 0xffffff, roughness: 0.85, background: null },
+  "B  Soft studio (now default)": { sky: 0xfff4ea, ground: 0xb08a70, fill: 1.0, key: 2.2, keyColour: 0xffe6cf, keyAt: [1.4, 2.2, 1.8], rim: 0.9, rimColour: 0xdfe9ff, roughness: 0.6, background: 0xe9e4df },
   "C  Runway": { sky: 0x9fb2d6, ground: 0x3a2a28, fill: 0.5, key: 3.0, keyColour: 0xfff0dc, keyAt: [0.6, 3.0, 1.6], rim: 2.2, rimColour: 0xbfd2ff, roughness: 0.55, background: 0x141218 },
 };
 

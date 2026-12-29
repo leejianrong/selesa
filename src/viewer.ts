@@ -7,6 +7,9 @@ import { aim, domeProfile, type Nipple, type Vec } from "./model/nipple.ts";
 import { DEFAULT_STYLE, STYLES, type StyleName } from "./model/styles.ts";
 import { subdivider } from "./model/subdivide.ts";
 
+/** Soft studio: a warm key, warm bounce from below and a cool rim. The default (R1, approved by the owner). */
+export const STUDIO: Look = { sky: 0xfff4ea, ground: 0xb08a70, fill: 1.0, key: 2.2, keyColour: 0xffe6cf, keyAt: [1.4, 2.2, 1.8], rim: 0.9, rimColour: 0xdfe9ff, roughness: 0.6, background: null };
+
 export type Look = { sky: number; ground: number; fill: number; key: number; keyColour: number; keyAt: number[]; rim: number; rimColour: number; roughness: number; background: number | null };
 
 export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, cover: Float32Array, base: Float32Array, nipple: number) {
@@ -15,13 +18,11 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   const scene = new THREE.Scene();
   const token = (name: string) => new THREE.Color(getComputedStyle(canvas).getPropertyValue(`--color-${name}`).trim());
   scene.background = token("stage");
-  const hemisphere = new THREE.HemisphereLight(0xffffff, 0x6b625c, 1.25);
+  const hemisphere = new THREE.HemisphereLight();
   scene.add(hemisphere);
-  const sun = new THREE.DirectionalLight(0xffffff, 1.9);
-  sun.position.set(1.8, 1.8, 1.3);
+  const sun = new THREE.DirectionalLight();
   scene.add(sun);
-  // A second light from behind, off unless a look asks for it.
-  const rim = new THREE.DirectionalLight(0xffffff, 0);
+  const rim = new THREE.DirectionalLight();
   rim.position.set(-1.5, 1.4, -1.8);
   scene.add(rim);
 
@@ -52,7 +53,20 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   const layOut = () => art.copy.value.set(width, width * aspect);
   // The normal attribute must exist before the first frame, or three.js compiles flat shading.
   geometry.computeVertexNormals();
-  const material = new THREE.MeshStandardMaterial({ color: 0xc99a80, roughness: 0.85 });
+  const material = new THREE.MeshStandardMaterial({ color: 0xd29f7c, roughness: 0.6 });
+  function applyLook(from: Look) {
+    hemisphere.color.set(from.sky);
+    hemisphere.groundColor.set(from.ground);
+    hemisphere.intensity = from.fill;
+    sun.intensity = from.key;
+    sun.color.set(from.keyColour);
+    sun.position.set(...(from.keyAt as [number, number, number]));
+    rim.intensity = from.rim;
+    rim.color.set(from.rimColour);
+    material.roughness = from.roughness;
+    scene.background = from.background === null ? token("stage") : new THREE.Color(from.background);
+  }
+  applyLook(STUDIO);
   const clothed = { value: true };
   const braColour = { value: new THREE.Color() };
   const garment = { value: token("garment") };
@@ -231,19 +245,9 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
       placeNipples();
       render();
     },
-    /** Lighting for review renders only; the app never calls it, so its default look is unchanged. */
-    setLook(look: Look | null) {
-      const from = look ?? { sky: 0xffffff, ground: 0x6b625c, fill: 1.25, key: 1.9, keyColour: 0xffffff, keyAt: [1.8, 1.8, 1.3], rim: 0, rimColour: 0xffffff, roughness: 0.85, background: null };
-      hemisphere.color.set(from.sky);
-      hemisphere.groundColor.set(from.ground);
-      hemisphere.intensity = from.fill;
-      sun.intensity = from.key;
-      sun.color.set(from.keyColour);
-      sun.position.set(...(from.keyAt as [number, number, number]));
-      rim.intensity = from.rim;
-      rim.color.set(from.rimColour);
-      material.roughness = from.roughness;
-      scene.background = from.background === null ? token("stage") : new THREE.Color(from.background);
+    /** Lighting; the app uses STUDIO. Review renders try others. */
+    setLook(look: Look = STUDIO) {
+      applyLook(look);
       render();
     },
     setTone(color: string) {
