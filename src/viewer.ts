@@ -10,9 +10,12 @@ import { subdivider } from "./model/subdivide.ts";
 /** Soft studio: a warm key, warm bounce from below and a cool rim. The default (R1, approved by the owner). */
 export const STUDIO: Look = { sky: 0xfff4ea, ground: 0xb08a70, fill: 1.0, key: 2.2, keyColour: 0xffe6cf, keyAt: [1.4, 2.2, 1.8], rim: 0.9, rimColour: 0xdfe9ff, roughness: 0.6, background: null };
 
+/** A part of a garment artwork can go on, and how it is placed there (cm and degrees). */
+export type Part = "all" | "cups" | "band" | "straps";
+export interface Layout { size: number; repeat: boolean; x: number; y: number; turn: number; mirror: boolean }
 export type Look = { sky: number; ground: number; fill: number; key: number; keyColour: number; keyAt: number[]; rim: number; rimColour: number; roughness: number; background: number | null };
 
-export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, cover: Float32Array, base: Float32Array, nipple: number) {
+export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, cover: Float32Array, base: Float32Array, nipple: number, landmark: number) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const scene = new THREE.Scene();
@@ -42,15 +45,25 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   geometry.setAttribute("place", new THREE.BufferAttribute(fine.apply(base.subarray(0, cover.length * 3), 3), 3));
   // The nipple on the unshaped body, to put a single copy of artwork on each cup.
   const middle = { value: new THREE.Vector3().fromArray(base, nipple * 3) };
+  // Artwork goes on the whole garment (slot 0) or on its cups, band or straps (1 to 3).
+  const PARTS = ["all", "cups", "band", "straps"] as const;
+  const slots = PARTS.map(() => ({ texture: null as THREE.Texture | null, width: 0.08, aspect: 1, repeat: true, x: 0, y: 0, turn: 0, mirror: false, wanted: 0 }));
+  /** The line under the bust on the unshaped body, and where the parts of a garment lie, up from it (metres): the band's top, where straps begin (high up: none) and where the bottoms begin (down). */
+  const underbust = { value: base[landmark * 3 + 1] };
+  const zones = { value: new THREE.Vector3(0.03, 0.155, -0.15) };
   const art = {
-    artwork: { value: null as THREE.Texture | null },
-    printed: { value: false },
-    repeated: { value: true },
-    /** Width and height of one copy, metres. */
-    copy: { value: new THREE.Vector2(0.08, 0.08) },
+    zones, underbust,
+    art0: { value: null as THREE.Texture | null }, art1: { value: null as THREE.Texture | null },
+    art2: { value: null as THREE.Texture | null }, art3: { value: null as THREE.Texture | null },
+    /** Per slot: width and height of one copy, and how far it is moved across and up, metres. */
+    artCopy: { value: PARTS.map(() => new THREE.Vector4(0.08, 0.08, 0, 0)) },
+    /** Per slot: turn in radians, 1 if mirrored on the other cup, 1 if repeated, 1 if there is any. */
+    artHow: { value: PARTS.map(() => new THREE.Vector4()) },
   };
-  let width = 0.08, aspect = 1, wanted = 0;
-  const layOut = () => art.copy.value.set(width, width * aspect);
+  const layOut = () => slots.forEach((s, i) => {
+    art.artCopy.value[i].set(s.width, s.width * s.aspect, s.x / 100, s.y / 100);
+    art.artHow.value[i].set((s.turn * Math.PI) / 180, s.mirror ? 1 : 0, s.repeat ? 1 : 0, s.texture ? 1 : 0);
+  });
   // The normal attribute must exist before the first frame, or three.js compiles flat shading.
   geometry.computeVertexNormals();
   const material = new THREE.MeshStandardMaterial({ color: 0xd29f7c, roughness: 0.6 });
@@ -83,19 +96,36 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   }\n`;
   // The artwork over a fabric colour, at the pixel's place on the body.
   const print = `uniform vec3 middle;
-  uniform sampler2D artwork;
-  uniform bool printed;
-  uniform bool repeated;
-  uniform vec2 copy;
+  uniform sampler2D art0, art1, art2, art3;
+  uniform vec4 artCopy[4];
+  uniform vec4 artHow[4];
+  uniform vec3 zones;
+  uniform float underbust;
+  vec4 inkOf(int i, vec2 uv) {
+    return i == 1 ? texture2D(art1, uv) : i == 2 ? texture2D(art2, uv) : i == 3 ? texture2D(art3, uv) : texture2D(art0, uv);
+  }
   vec3 printOn(vec3 fabric) {
-    if (printed) {
-      // Repeated, the print wraps round the body; once, it sits on each cup.
+    // The part of the garment this pixel is on: below the cups the band, above them the straps.
+    float up = vPlace.y - underbust;
+    int part = up < zones.z ? 0 : up < zones.x ? 2 : up > zones.y ? 3 : 1;
+    int i = artHow[part].w > 0.5 ? part : 0;
+    vec4 how = artHow[i];
+    if (how.w > 0.5) {
+      vec4 size = artCopy[i];
       float axis = middle.z - 0.12;
-      vec2 uv = repeated
-        ? vec2(atan(vPlace.x, vPlace.z - axis) * 0.13, vPlace.y) / copy
-        : vec2(vPlace.x - sign(vPlace.x) * abs(middle.x), vPlace.y - middle.y) / copy + 0.5;
-      vec4 ink = texture2D(artwork, uv);
-      bool on = repeated || (vPlace.z > axis && uv == clamp(uv, 0.0, 1.0));
+      float side = vPlace.x < 0.0 ? -1.0 : 1.0;
+      // Repeated, the print wraps round the body; once, it sits on each cup.
+      vec2 at = how.z > 0.5
+        ? vec2(atan(vPlace.x, vPlace.z - axis) * 0.13, vPlace.y)
+        : vec2(vPlace.x - side * abs(middle.x), vPlace.y - middle.y);
+      // Mirrored, the other cup shows the picture reversed, with its move and turn reversed too.
+      if (how.y > 0.5) at.x *= side;
+      at -= size.zw;
+      float c = cos(how.x), s = sin(how.x);
+      at = vec2(c * at.x + s * at.y, -s * at.x + c * at.y);
+      vec2 uv = at / size.xy + 0.5;
+      vec4 ink = inkOf(i, uv);
+      bool on = how.z > 0.5 || (vPlace.z > axis && uv == clamp(uv, 0.0, 1.0));
       if (on) fabric = mix(fabric, ink.rgb, ink.a);
     }
     return fabric;
@@ -189,7 +219,11 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
     shader.fragmentShader = "uniform vec3 braColour;\nvarying float vLace;\nvarying vec3 vPlace;\n" + print +
       shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
         diffuseColor.rgb = printOn(braColour);
-        ${LACE}`);
+        // Where the band has artwork the lace trim gives way to it.
+        float below = vPlace.y - underbust;
+        if (artHow[2].w < 0.5 || below > zones.x || below < zones.z) {
+        ${LACE}
+        }`);
   };
   const dress = (drape: Drape | null, into: THREE.Group) => dressed(drape, into, cloth, cord);
   const shape = (positions: Float32Array) => {
@@ -265,6 +299,10 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
     setBra(worn: { cover: Float32Array; below: Float32Array; colour: string; trim?: string; style?: StyleName; drape?: Drape | null } | null) {
       // What is painted under a bikini's or lingerie's own fabric takes its colour.
       garment.value.copy(worn?.drape ? new THREE.Color(worn.colour) : token("garment"));
+      // Only the painted bra has straps of its own to print on; a bikini's or lingerie's strings are cords.
+      // The band of a painted bra is a strip under its cups; fabric sets have cups that run lower.
+      const painted = !worn?.style || STYLES[worn.style].kind === "bra";
+      zones.value.set(painted ? 0.03 : 0.085, painted ? 0.155 : 9, -0.15);
       forget();
       dress(worn?.drape ?? null, bows);
       fine.apply(worn?.below ?? cover, 1, clothes.array as Float32Array);
@@ -284,27 +322,27 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
       clothes.needsUpdate = true;
       render();
     },
-    /** Prints an image on the bra, or takes it off with `null`. */
-    async setArtwork(url: string | null) {
-      const ask = ++wanted;
+    /** Prints an image on a part of the garment (the whole of it, its cups, band or straps), or takes it off with `null`. */
+    async setArtwork(url: string | null, part: Part = "all") {
+      const slot = slots[PARTS.indexOf(part)];
+      const ask = ++slot.wanted;
       const texture = url === null ? null : await new THREE.TextureLoader().loadAsync(url);
-      if (ask !== wanted) return texture?.dispose(); // a newer choice got there first
-      art.artwork.value?.dispose();
+      if (ask !== slot.wanted) return texture?.dispose(); // a newer choice got there first
+      slot.texture?.dispose();
       if (texture) {
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
         texture.anisotropy = 4;
-        aspect = texture.image.height / texture.image.width;
-        layOut();
+        slot.aspect = texture.image.height / texture.image.width;
       }
-      art.artwork.value = texture;
-      art.printed.value = texture !== null;
+      slot.texture = texture;
+      art[`art${PARTS.indexOf(part)}` as "art0"].value = texture;
+      layOut();
       render();
     },
-    /** The width of one copy of the artwork in cm, and whether it repeats. */
-    setLayout(cm: number, repeat: boolean) {
-      width = cm / 100;
-      art.repeated.value = repeat;
+    /** How the artwork on a part sits: the width of one copy in cm, whether it repeats, how far it is moved across and up (cm), turned (degrees) and mirrored on the other cup. */
+    setLayout(layout: Layout, part: Part = "all") {
+      Object.assign(slots[PARTS.indexOf(part)], { width: layout.size / 100, repeat: layout.repeat, x: layout.x, y: layout.y, turn: layout.turn, mirror: layout.mirror });
       layOut();
       render();
     },

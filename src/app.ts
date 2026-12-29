@@ -19,7 +19,7 @@ export async function loadBody() {
 
 export async function startApp() {
   const { model, manifest, bin } = await loadBody();
-  const viewer = createViewer(document.querySelector("#view")!, model.triangles, clothingCover(model), model.base, model.manifest.landmarks.nipple);
+  const viewer = createViewer(document.querySelector("#view")!, model.triangles, clothingCover(model), model.base, model.manifest.landmarks.nipple, model.manifest.landmarks.underbust);
   // ADR-0003: clothed on every load; removing it takes a confirmation each time.
   const unclothed = document.querySelector<HTMLInputElement>("#unclothed")!;
   unclothed.checked = false;

@@ -12,6 +12,8 @@ export interface Database {
     id: string; user_id: string; name: string; kind: string; mime: string; bytes: number; created_at: string;
     /** How the artwork sits on the bra: the width of one copy in cm, and 1 to repeat it. */
     size: Generated<number>; repeat: Generated<number>;
+    /** Where it goes (a part of the garment) and how it is placed: moved x and y cm, turned degrees, 1 to mirror it on the other cup. */
+    part: Generated<string>; x: Generated<number>; y: Generated<number>; turn: Generated<number>; mirror: Generated<number>;
   };
 }
 
@@ -46,6 +48,15 @@ const migrations: Record<string, Migration> = {
       // One column at a time: SQLite takes no more.
       await db.schema.alterTable("design").addColumn("size", "integer", (c) => c.notNull().defaultTo(8)).execute();
       await db.schema.alterTable("design").addColumn("repeat", "integer", (c) => c.notNull().defaultTo(1)).execute();
+    },
+  },
+  "0003_artwork_placement": {
+    async up(db) {
+      await db.schema.alterTable("design").addColumn("part", "text", (c) => c.notNull().defaultTo("all")).execute();
+      await db.schema.alterTable("design").addColumn("x", "integer", (c) => c.notNull().defaultTo(0)).execute();
+      await db.schema.alterTable("design").addColumn("y", "integer", (c) => c.notNull().defaultTo(0)).execute();
+      await db.schema.alterTable("design").addColumn("turn", "integer", (c) => c.notNull().defaultTo(0)).execute();
+      await db.schema.alterTable("design").addColumn("mirror", "integer", (c) => c.notNull().defaultTo(0)).execute();
     },
   },
 };

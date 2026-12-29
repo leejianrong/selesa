@@ -454,8 +454,8 @@ async function start() {
   const styleRow = document.querySelector<HTMLElement>("#bra-style")!;
   const trimRow = document.querySelector<HTMLElement>("#trim-row")!;
   // A design goes only on its own kind of garment; "other" goes on any.
-  let printedKind: string | null = null;
-  const fits = (name: StyleName) => printedKind === null || printedKind === "other" || STYLES[name].kind === printedKind;
+  const printedKinds = new Map<string, string>(); // by part of the garment
+  const fits = (name: StyleName) => [...printedKinds.values()].every((kind) => kind === "other" || STYLES[name].kind === kind);
   function offerStyles() {
     for (const option of style.options) option.disabled = !fits(option.value as StyleName);
   }
@@ -522,8 +522,9 @@ async function start() {
   openLink();
   void startAccount({
     current: () => encodeSpec(currentSpec()),
-    async print(url, kind) {
-      printedKind = url ? kind ?? "other" : null;
+    async print(url, kind, part = "all") {
+      if (url) printedKinds.set(part, kind ?? "other");
+      else printedKinds.delete(part);
       offerStyles();
       if (url) {
         const other = !fits(style.value as StyleName);
@@ -533,8 +534,8 @@ async function start() {
           update();
         }
       }
-      await viewer.setArtwork(url);
-      if (url) result.dataset.printed = "yes";
+      await viewer.setArtwork(url, part);
+      if (printedKinds.size) result.dataset.printed = [...printedKinds.keys()].join(" ");
       else delete result.dataset.printed;
     },
     layout: viewer.setLayout,
@@ -563,7 +564,7 @@ async function start() {
       }
     });
   }
-  Object.assign(window, { selesa: { view: viewer.view, show: viewer.show, setBra: viewer.setBra, setLook: viewer.setLook, setTone: viewer.setTone,
+  Object.assign(window, { selesa: { view: viewer.view, show: viewer.show, setBra: viewer.setBra, setArtwork: viewer.setArtwork, setLayout: viewer.setLayout, setLook: viewer.setLook, setTone: viewer.setTone,
     // For the review scripts: hold the loop, then show or export a frame of it.
     hold: () => cancelAnimationFrame(playing),
     frames: () => motion?.heights.length ?? 0,
