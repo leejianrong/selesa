@@ -576,7 +576,12 @@ async function start() {
       }
     });
   }
-  Object.assign(window, { selesa: { view: viewer.view, show: viewer.show, setBra: viewer.setBra, setLook: viewer.setLook, setTone: viewer.setTone } });
+  Object.assign(window, { selesa: { view: viewer.view, show: viewer.show, setBra: viewer.setBra, setLook: viewer.setLook, setTone: viewer.setTone,
+    // For the review scripts: hold the loop, then show or export a frame of it.
+    hold: () => cancelAnimationFrame(playing),
+    frames: () => motion?.heights.length ?? 0,
+    frame: (i: number) => viewer.play(i, () => build(i)),
+    snapshot: (i: number) => { viewer.prepare(i, () => build(i)); return viewer.snapshot(i); } } });
 }
 
 start().catch(showStartError(result));
