@@ -368,11 +368,12 @@ export interface Leap { crouch: number; air: number }
  * The pose on a body, given its rest positions and joints (BodyModel.blend).
  * `posture` goes from upright (0, the body as made) to rounded shoulders (1).
  * With `step`, a phase of the walk (gait.ts), or `leap`, a moment of the jump
- * (bounce.ts), the pose named is set aside.
+ * (bounce.ts), the pose named is set aside (except hands on hips, which a step keeps).
  * Standing upright is the rest pose itself, and returns null.
  */
 export function pose(model: BodyModel, positions: Float32Array, joints: Float32Array, name: PoseName, posture = 0, step?: number, leap?: Leap): Posed | null {
-  if (step !== undefined || leap) name = "standing";
+  // A walk step or a jump sets the pose named aside, but for hands on hips: the legs mid-stride and the hands on the hips, as a model stops at the end of a runway.
+  if (leap || (step !== undefined && name !== "hips")) name = "standing";
   if (name === "standing" && !posture && step === undefined && !leap) return null;
   const skeleton = new Skeleton(model, joints);
   const sides = [["l", 1], ["r", -1]] as const; // the wearer's left is +x
