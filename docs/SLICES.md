@@ -455,6 +455,8 @@ the new angle. Saved in links and saved bodies.
 |---|---|---|
 | P1 Campaign plan | A written Instagram plan: audience, posts, and what Meta's rules allow (they restrict imagery focused on breasts) | Owner approves. Nothing is posted before the public launch |
 
+**P1, as written (2026-12-30):** [instagram-plan.md](instagram-plan.md): audience, content pillars, formats, an eight-week outline, measures, risks and four decisions for the owner. Meta's rules were read from its own policy pages (the ad standards; organic wording for swimwear could not be confirmed). A plan only: no account, nothing posted, nothing spent.
+
 ## S: Selling
 
 Blocked: needs hosting, moderation of uploads, payments, terms and privacy advice,
