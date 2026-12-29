@@ -140,8 +140,9 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
 - [ ] **R1** Skin tones and lighting: ten tones and soft studio lighting are the default (2026-12-29, chosen by the
       owner from `docs/img/skin-sheet.png`); skin is still one flat colour. Old links open the nearest tone.
       Hair is left to the SEL board (owner to confirm where R1 stops); skin shading and textures are SEL cards.
-- [ ] **R2** Rendering spike: browser or video
-- [ ] **R3** Runway show
+- [x] **R2** Rendering spike: browser or video (owner chose the browser, 2026-12-29; [numbers](render-spike.md))
+- [ ] **R3** Runway show: built (`/show.html`, `node scripts/render_runway.ts`); owner to look.
+  - [ ] Painted bras and artwork on the runway; a camera that follows a walker; a pause at the end of the stage
 - [ ] **D1** Placing artwork
 - [ ] **D2** Collections
 - [ ] **P1** Instagram campaign plan (nothing posted before launch)

@@ -430,6 +430,10 @@ the new angle. Saved in links and saved bodies.
 |---|---|---|
 | R1 Skin | Wide range of skin tones with realistic skin, lighting and hair | Every asset has a licence row; owner approves the look |
 
+**R2, as measured (2026-12-29)** in [render-spike.md](render-spike.md): the owner chose the browser.
+
+**R3, as built (2026-12-29)**, awaiting the owner's look. `/show.html`: five walkers (sizes 30A to 38F, tones 2 to 10, bikinis and lingerie sets) walk down a stage in turn, each one's loop worked out in its own workers (about 25 s for five on the build machine, all at once). Each walks at the ground speed at which its feet do not slide (0.69 m/s; the slider scales it). The cast panel changes size, skin, design and colour per walker. 60 fps with five on the build machine's integrated graphics, with shadows. `node scripts/render_runway.ts` makes stills and a clip. Fabric garments only: painted bras are not on the runway; no artwork; 40G and up look lumpy under the bust in a walk, as in the body view.
+
 **R1, as built (2026-12-29).** Ten tones (`TONES` in `main.ts`; links use `skin`, and an old `tone` maps to the nearest) and soft studio lighting (`STUDIO` in `viewer.ts`). Skin is one flat colour, a little glossier; no texture, no hair, no new asset. Skin shading, textures and hair are SEL cards, not R1. `node scripts/render_skin.ts` makes the review sheet.
 | R2 Rendering spike | Compare in the browser with rendering video offline | A sample of each, with speed and size; owner picks |
 | R3 Show | A runway scene, several bodies and sizes walking in chosen designs | Owner approves |
