@@ -142,6 +142,7 @@ Slices and what "done" means are in [SLICES.md](SLICES.md). Planned 2026-12-24.
       Hair is left to the SEL board (owner to confirm where R1 stops); skin shading and textures are SEL cards.
 - [x] **R2** Rendering spike: browser or video (owner chose the browser, 2026-12-29; [numbers](render-spike.md))
 - [ ] **R3** Runway show: built (`/show.html`, `node scripts/render_runway.ts`); owner to look.
+  - [x] (2026-12-29) Slower, longer runway walk with feet on one line and more hip sway, after the owner found the first one quick and unnatural
   - [ ] Painted bras and artwork on the runway; a camera that follows a walker; a pause at the end of the stage
 - [ ] **D1** Placing artwork
 - [ ] **D2** Collections

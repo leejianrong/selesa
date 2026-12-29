@@ -9,7 +9,7 @@ import type { BodyModel } from "./body.ts";
 import { crotchVertex } from "./clothing.ts";
 import { type Drape, type Point, underFabric } from "./drape.ts";
 import { DEEPEST, LEAN } from "./bounce.ts";
-import { bob, foot } from "./gait.ts";
+import { bob, foot, type Gait, GAITS } from "./gait.ts";
 
 export const POSES = {
   standing: "Standing",
@@ -357,10 +357,6 @@ function outermost(model: BodyModel, positions: Float32Array, way: Vector3, heig
   return V(positions[found * 3], height, positions[found * 3 + 2]);
 }
 
-/** The walk's hips: tipped this many degrees and shifted this many metres over the standing leg. */
-const ROLL = 4;
-const SHIFT = 0.02;
-
 /** A moment of the jump: how far the hips are down (metres), and 0 to 1 how far the feet are tucked up. */
 export interface Leap { crouch: number; air: number }
 
@@ -371,7 +367,8 @@ export interface Leap { crouch: number; air: number }
  * (bounce.ts), the pose named is set aside (except hands on hips, which a step keeps).
  * Standing upright is the rest pose itself, and returns null.
  */
-export function pose(model: BodyModel, positions: Float32Array, joints: Float32Array, name: PoseName, posture = 0, step?: number, leap?: Leap): Posed | null {
+export function pose(model: BodyModel, positions: Float32Array, joints: Float32Array, name: PoseName, posture = 0, step?: number, leap?: Leap, gait: Gait = "walk"): Posed | null {
+  const g = GAITS[gait]; // how the walk is carried (the hips tip by g.roll degrees and shift g.shift metres over the standing leg)
   // A walk step or a jump sets the pose named aside, but for hands on hips: the legs mid-stride and the hands on the hips, as a model stops at the end of a runway.
   if (leap || (step !== undefined && name !== "hips")) name = "standing";
   if (name === "standing" && !posture && step === undefined && !leap) return null;
@@ -403,14 +400,14 @@ export function pose(model: BodyModel, positions: Float32Array, joints: Float32A
   if (step !== undefined) {
     // The hips drop to let the legs part, rise over the standing one and lean
     // over it, and turn with the leading leg; the ribs turn a little back.
-    skeleton.move("pelvis", SHIFT * roll, -0.012 + bob(step), 0);
-    skeleton.turn("pelvis", "z", ROLL * roll);
-    skeleton.turn("pelvis", "y", -6 * swing);
+    skeleton.move("pelvis", g.shift * roll, -0.012 + bob(step), 0);
+    skeleton.turn("pelvis", "z", g.roll * roll);
+    skeleton.turn("pelvis", "y", -g.yaw * swing);
     // The ribs turn against the hips and stay steadier over them.
-    skeleton.turn("spine_01", "z", -0.6 * ROLL * roll);
-    skeleton.turn("spine_01", "y", 9 * swing);
-    skeleton.turn("spine_02", "y", 5 * swing);
-    skeleton.turn("head", "y", -7 * swing);
+    skeleton.turn("spine_01", "z", -0.7 * g.roll * roll);
+    skeleton.turn("spine_01", "y", g.ribs * swing);
+    skeleton.turn("spine_02", "y", (g.ribs * 5 / 9) * swing);
+    skeleton.turn("head", "y", -g.head * swing);
   }
   // Crouched, the hips sink back over bent knees and the trunk leans forward;
   // the head stays level, looking ahead.
@@ -448,10 +445,11 @@ export function pose(model: BodyModel, positions: Float32Array, joints: Float32A
 
   if (step !== undefined) {
     for (const [side, way] of sides) {
-      const at = foot(side === "l" ? step : step + 0.5);
+      const at = foot(side === "l" ? step : step + 0.5, g.stride);
       const ankle = skeleton.at(`foot_${side}`);
-      // The feet fall nearer one line than they stand.
-      ankle.x *= 0.6;
+      // The feet fall nearer one line than they stand (on the runway, each just across it),
+      // and the free foot swings a little wide to pass the other.
+      ankle.x = ankle.x * g.cross + way * g.out * at.swing;
       ankle.add(V(0, at.y, at.z));
       skeleton.reach(`thigh_${side}`, `calf_${side}`, `foot_${side}`, ankle, V(way * 0.04, 0, 1), V(0, 0, 1));
       skeleton.level(`foot_${side}`);
