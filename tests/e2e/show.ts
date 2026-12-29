@@ -27,6 +27,13 @@ try {
   await page.locator(".performer").first().getByLabel("Design").selectOption("bandeau");
   await page.waitForFunction(() => document.querySelector(".performer h3 span")?.textContent === "ready", undefined, { timeout: 120_000 });
   assert.ok(!(await at(2)).equals(early));
+  // Another camera shows the same moment differently, and the free one hands the view to the viewer.
+  const wide = await at(12);
+  await page.getByLabel("Camera").selectOption("close");
+  await page.waitForTimeout(200);
+  assert.ok(!(await stage.screenshot()).equals(wide));
+  await page.getByLabel("Camera").selectOption("free");
+  assert.equal(await page.getAttribute("#camera", "value"), null);
   // Play runs it again, and pause holds the picture.
   await page.getByRole("button", { name: "Play" }).click();
   await page.waitForTimeout(400);
