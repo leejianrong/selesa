@@ -310,6 +310,23 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
     },
     /** Builds a frame of a loop ahead of time, leaving what is on screen. */
     prepare: build,
+    /** A prepared frame as plain meshes (base64 float32 and uint32), for offline rendering; `cover` is the painted garment mask. */
+    snapshot(index: number) {
+      const frame = frames[index]!;
+      const b64 = (a: ArrayBufferView) => {
+        const bytes = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+        let text = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        return btoa(text);
+      };
+      const part = (name: string, pos: ArrayBufferView, normal: ArrayBufferView, index: ArrayLike<number>) => ({ name, position: b64(pos), normal: b64(normal), index: b64(Uint32Array.from(index)) });
+      const parts = [part("body", frame.position, frame.normal, fine.triangles)];
+      for (const mesh of frame.fabric.children as THREE.Mesh[]) {
+        const g = mesh.geometry;
+        parts.push(part(mesh.material === cloth ? "cloth" : "cord", g.getAttribute("position").array as Float32Array, g.getAttribute("normal").array as Float32Array, g.index!.array));
+      }
+      return { parts, cover: b64(clothes.array as Float32Array) };
+    },
     /** One frame of a loop; `make` is only asked for a frame not built yet. */
     play(index: number, make: Make) {
       build(index, make);
