@@ -13,7 +13,7 @@ import { createWearer } from "./wearer.ts";
 import { defaultShape } from "./model/body.ts";
 import { FPS, type Motion, rider } from "./model/bounce.ts";
 import { clothingCover } from "./model/clothing.ts";
-import { DOWN, STRIDE } from "./model/gait.ts";
+import { DOWN, GAITS } from "./model/gait.ts";
 import { holdFrame, loopFrame, mixFrames } from "./model/loop.ts";
 import { underlay } from "./model/pose.ts";
 import { buildFor, BANDS, sizeToCm, UK_CUPS } from "./model/sizes.ts";
@@ -35,15 +35,15 @@ const CAST: Cast[] = [
   { band: 38, cup: "F", tone: 9, style: "bodysuit", colour: "White" },
 ];
 const DESIGNS = (Object.keys(STYLES) as StyleName[]).filter((name) => STYLES[name].kind !== "bra");
-const LOOP = 32; // frames in two steps (bounce.ts)
+const LOOP = GAITS.runway.frames; // frames in two steps: slower than the app's walk, about 75 steps a minute
 /** A foot is down for this much of a step, and travels STRIDE: the ground speed at which it does not slide. */
-const SPEED = STRIDE / (DOWN * (LOOP / FPS));
+const SPEED = GAITS.runway.stride / (DOWN * (LOOP / FPS));
 const START = -7.6; // where a walker comes on, at the back of the stage
 const STOP = 2.9; // and where she stops, at the front
 const LANE = 0.3; // out on one side of the middle, back on the other, so walkers pass
-const STOP_FRAME = 18; // the loop frame just after a heel lands: both feet down, mid-stride
+const STOP_FRAME = Math.round(LOOP * 0.5625); // the loop frame just after a heel lands: both feet down, mid-stride
 const BLEND = 12; // frames to put the hands on the hips, or take them off
-const HOLD = 150; // frames held at the end of the stage (5 clock seconds, about 3.5 at the usual pace)
+const HOLD = 105; // frames held at the end of the stage: 3.5 s
 // A walker's tour, in frames: in, hands up, hold, hands down, turn on an arc between the lanes, and back.
 const IN = Math.round(((STOP - START) / SPEED) * FPS);
 const TURN = Math.round((Math.PI * LANE / SPEED) * FPS);
@@ -191,7 +191,7 @@ class Performer {
     const motion = await new Promise<Motion>((done, fail) => {
       this.moving = done;
       this.failed = fail;
-      this.jumper.ask(solved.shape, worn.cups as Cup[], "walk", STYLES[cast.style].hold);
+      this.jumper.ask(solved.shape, worn.cups as Cup[], "runway", STYLES[cast.style].hold);
     });
     if (stale()) return;
     progress("building the frames");
@@ -225,16 +225,16 @@ class Performer {
       this.root.add(fabric);
       this.frames.push({ position: (this.position.array as Float32Array).slice(), normal: (this.normal.array as Float32Array).slice(), fabric });
     };
-    // Frames 0 to 31 are the walk; then BLEND frames from the stride to the hands on the hips; then the hold.
+    // Frames 0 to LOOP-1 are the walk; then BLEND frames from the stride to the hands on the hips; then the hold.
     let stride: ReturnType<typeof loopFrame> | undefined;
     for (let f = 0; f < LOOP; f++) {
       await new Promise((done) => setTimeout(done));
       if (stale()) return;
-      const frame = loopFrame(model, standing, joints, motion, ride, worn.drape, "walk", 0, f);
+      const frame = loopFrame(model, standing, joints, motion, ride, worn.drape, "runway", 0, f);
       if (f === STOP_FRAME) stride = frame;
       add(frame.positions, frame.drape as Drape | null);
     }
-    const hold = holdFrame(model, standing, joints, worn.drape, STOP_FRAME / LOOP);
+    const hold = holdFrame(model, standing, joints, worn.drape, STOP_FRAME / LOOP, "runway");
     for (let b = 0; b < BLEND; b++) {
       await new Promise((done) => setTimeout(done));
       if (stale()) return;
@@ -293,7 +293,7 @@ const tourTime = (i: number, time: number) => (((time - i * GAP) % cycle) + cycl
 
 let clock = FIRST;
 let playing = true;
-let rate = 1.4;
+let rate = 1;
 const place = (time: number) => {
   performers.forEach((p, i) => {
     const at = p.ready ? tourAt(Math.floor(tourTime(i, time) * FPS)) : null;

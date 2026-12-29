@@ -6,7 +6,7 @@
 import { Quaternion, Vector3 } from "three";
 import type { BodyModel } from "./body.ts";
 import type { Drape, Point } from "./drape.ts";
-import { BOB, bob, DOWN } from "./gait.ts";
+import { BOB, bob, DOWN, GAITS } from "./gait.ts";
 import { type Cup, softBody, stepper, TISSUE, unload } from "./softbody.ts";
 
 export const FPS = 30;
@@ -56,19 +56,20 @@ export function jump(time: number) {
   return { height, gravity: G + PUSH + IMPACT * Math.exp(-g / STRIKE), lean: ((LEAN * Math.PI) / 180) * Math.min(1, Math.max(0, -height) / DEEPEST) };
 }
 
-/** Frames in two steps of the walk. */
-const WALK = 32;
-
-/** The same for the walk, at a time: the chest rises and falls with each step. */
-export function walk(time: number) {
-  const phase = (time * FPS) / WALK;
-  const rate = (4 * Math.PI * FPS) / WALK;
+/** The same for the walk, at a time: the chest rises and falls with each step. `frames` are those in two steps. */
+export function walk(time: number, frames = GAITS.walk.frames) {
+  const phase = (time * FPS) / frames;
+  const rate = (4 * Math.PI * FPS) / frames;
   const gravity = G - BOB * rate * rate * Math.cos(4 * Math.PI * (phase - DOWN / 2));
   // The pose itself raises the chest, so there is no height to add.
   return { height: 0, gravity, lean: 0, rise: bob(phase) };
 }
 
-export const MOVES = { jump: { frames: JUMP, at: jump }, walk: { frames: WALK, at: walk } };
+export const MOVES = {
+  jump: { frames: JUMP, at: jump },
+  walk: { frames: GAITS.walk.frames, at: walk },
+  runway: { frames: GAITS.runway.frames, at: (time: number) => walk(time, GAITS.runway.frames) },
+};
 export type Move = keyof typeof MOVES;
 
 export interface Motion {

@@ -40,7 +40,7 @@ mkdirSync(dir, { recursive: true });
 const began = Date.now();
 const first = await page.evaluate(() => (window as any).runway.first);
 for (let i = 0; i < frames; i++) {
-  await page.evaluate((t) => (window as any).runway.at(t), first + (i / 30) * 1.4); // the page's usual pace
+  await page.evaluate((t) => (window as any).runway.at(t), first + (i / 30) * 1); // the page's usual pace
   await page.screenshot({ path: `${dir}/f${String(i).padStart(4, "0")}.png` });
 }
 console.log(`stepped ${frames} frames in ${((Date.now() - began) / 1000).toFixed(1)} s`);

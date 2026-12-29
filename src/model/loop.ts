@@ -3,6 +3,7 @@ import { Quaternion } from "three";
 import type { BodyModel } from "./body.ts";
 import { type Motion, type Move, moved, PEAK, type rider } from "./bounce.ts";
 import type { Drape, Point } from "./drape.ts";
+import type { Gait } from "./gait.ts";
 import { pose, poseDrape, skinned } from "./pose.ts";
 
 const STILL = new Quaternion();
@@ -14,10 +15,10 @@ const STILL = new Quaternion();
  */
 export function loopFrame(model: BodyModel, standing: Float32Array, joints: Float32Array, motion: Motion, ride: ReturnType<typeof rider> | null, drape: Drape | null, move: Move, posture: number, frame: number) {
   const frames = motion.heights.length;
-  const walking = move === "walk";
+  const walking = move !== "jump";
   const at = motion.heights[frame];
   const leap = { crouch: Math.max(0, -at), air: Math.min(1, Math.max(0, at) / PEAK) };
-  const stance = pose(model, standing, joints, "standing", posture, walking ? frame / frames : undefined, walking ? undefined : leap);
+  const stance = pose(model, standing, joints, "standing", posture, walking ? frame / frames : undefined, walking ? undefined : leap, move === "runway" ? "runway" : "walk");
   const posed = stance && drape ? poseDrape(model, standing, stance, drape) : drape;
   const body = moved(standing, motion, frame);
   const mesh = stance ? skinned(model, body, stance) : body;
@@ -27,8 +28,8 @@ export function loopFrame(model: BodyModel, standing: Float32Array, joints: Floa
 }
 
 /** The walk stopped mid-stride with the hands on the hips, at a phase of the walk (0 to 1): breasts at rest. */
-export function holdFrame(model: BodyModel, standing: Float32Array, joints: Float32Array, drape: Drape | null, step: number) {
-  const stance = pose(model, standing, joints, "hips", 0, step)!;
+export function holdFrame(model: BodyModel, standing: Float32Array, joints: Float32Array, drape: Drape | null, step: number, gait: Gait = "walk") {
+  const stance = pose(model, standing, joints, "hips", 0, step, undefined, gait)!;
   return { positions: skinned(model, standing, stance), drape: drape && poseDrape(model, standing, stance, drape) };
 }
 
