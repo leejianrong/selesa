@@ -21,6 +21,4 @@ here puts a garment on a body: that comes after approval.
    a gallery entry and an `ASSETS.md` row, run `make sheet`, `make bra`, `make gallery`, and
    `node scripts/check_bra.ts <style>` if a style changed.
 
-Limit found while setting this up: a piece of four or five corners with bows gives boxy cups or lumpy ones.
-Rounder cups probably need a corner-rounding option or a spline in `outline`; try that when
-the first batch of flats needs it (SEL-54).
+Corner rounding: `rounded()` in `drafts.ts` swaps each corner for a small arc, so cups can be teardrops.
