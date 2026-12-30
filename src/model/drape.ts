@@ -437,14 +437,15 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
       return y;
     });
     const foot = Math.min(...feet);
+    const shrink = bikini.small ?? 1;
     const ends: { inner: Point; outer: Point }[] = [];
     cups.forEach((cup, i) => {
       const side = i === 0 ? 1 : -1;
       const nipple = nipples[i];
-      const apex = Math.max(cup.centre[1] + 0.9 * cup.radii[1], nipple[1] + 0.068);
+      const apex = Math.max(cup.centre[1] + 0.9 * shrink * cup.radii[1], nipple[1] + 0.052 + 0.016 * shrink);
       let skin = breast(side, nipple, cup.radii[0], apex, foot);
       // Sized to the breast, and never so narrow that the covered circle would show outside.
-      let half = 0.84 * cup.radii[0];
+      let half = 0.84 * shrink * cup.radii[0];
       const hides = (h: number) => (skin.rise * h) / skin.height / Math.hypot(1, h / skin.height) >= ALWAYS_COVERED + 0.002;
       let covering = ALWAYS_COVERED;
       while (covering < 3 * cup.radii[0] && !hides(covering)) covering += 0.002;
