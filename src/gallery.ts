@@ -2,14 +2,14 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { element } from "./dom.ts";
-import { dress, LACE } from "./garment.ts";
+import { dress, LACE, PATTERN, PATTERN_UNIFORMS, PRINTS } from "./garment.ts";
 import { LINGERIE, type Side } from "./model/lingerie.ts";
 import { BIKINI_ONE, BRIEFS_ONE, drawn, type OnePiece } from "./model/one-piece.ts";
 import type { Point as Point3 } from "./model/drape.ts";
 import { BIKINIS, outline, type Piece, type Point } from "./model/patterns.ts";
-import { BRA_COLOURS, STYLES, type StyleName } from "./model/styles.ts";
+import { BRA_COLOURS, STYLES, type Style, type StyleName } from "./model/styles.ts";
 
-interface Baked { name: StyleName; label: string; kind: string; vertices: number; triangles: number; middle: number; cords: Point3[][]; bows: { at: Point3; out: Point3 }[] }
+interface Baked { name: StyleName; label: string; kind: string; vertices: number; triangles: number; middle: number; cords: Point3[][]; rings?: { at: Point3; out: Point3 }[]; bows: { at: Point3; out: Point3 }[] }
 interface Drawing { label: string; pieces: (Piece & { sheer?: boolean })[]; lines: Point[][]; ties: Point[]; whole?: OnePiece }
 const whole = (label: string, piece: OnePiece): Drawing => ({ label, pieces: [], lines: [], ties: [], whole: piece });
 
@@ -98,12 +98,15 @@ const garment = new THREE.Group();
 const cord = new THREE.MeshStandardMaterial({ roughness: 0.85 });
 const braColour = { value: new THREE.Color() };
 const middle = { value: new THREE.Vector3() };
+const trimColour = { value: new THREE.Color() };
+const pattern = { value: 0 };
+const gatherBelow = { value: -10 };
 const cloth = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
 cloth.onBeforeCompile = (shader) => {
-  Object.assign(shader.uniforms, { middle, braColour });
+  Object.assign(shader.uniforms, { middle, braColour, trimColour, pattern, gatherBelow });
   shader.vertexShader = "attribute float lace;\nattribute vec3 place;\nvarying float vLace;\nvarying vec3 vPlace;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vPlace = place;\n vLace = lace;");
-  shader.fragmentShader = "uniform vec3 braColour;\nuniform vec3 middle;\nvarying float vLace;\nvarying vec3 vPlace;\n" +
-    shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>\n diffuseColor.rgb = braColour;\n ${LACE}`);
+  shader.fragmentShader = "uniform vec3 braColour;\nuniform vec3 middle;\nvarying float vLace;\nvarying vec3 vPlace;\n" + PATTERN_UNIFORMS + PATTERN +
+    shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>\n diffuseColor.rgb = patternOn(braColour);\n ${LACE}`);
 };
 scene.add(garment, new THREE.HemisphereLight(0xffffff, 0x6b625c, 1.25));
 const sun = new THREE.DirectionalLight(0xffffff, 1.9);
@@ -140,7 +143,7 @@ function load(name: StyleName) {
       const positions = new Float32Array(bin, 0, n * 3);
       const indices = Uint32Array.from(new Uint16Array(bin, n * 12, t * 3));
       const lace = Float32Array.from(new Uint8Array(bin, n * 12 + t * 6, n));
-      return { baked, drape: { positions, indices, lace, cords: baked.cords, bows: baked.bows } };
+      return { baked, drape: { positions, indices, lace, cords: baked.cords, rings: baked.rings, bows: baked.bows } };
     })());
   }
   return cache.get(name)!;
@@ -153,10 +156,12 @@ async function showWorn() {
   if (asked !== showing || !renderer) return;
   braColour.value.set(colour);
   cord.color.set(shade(colour, 0.68));
+  trimColour.value.set(shade(colour, 0.68));
   middle.value.set(0, 0, baked.middle);
   dress(drape, garment, cloth, cord);
   const box = new THREE.Box3().setFromObject(garment);
   const centre = box.getCenter(new THREE.Vector3());
+  gatherBelow.value = (STYLES[current] as Style).ruched ? centre.y : -10;
   const size = box.getSize(new THREE.Vector3());
   garment.position.set(-centre.x, -centre.y, -centre.z);
   const far = Math.max(size.y, size.x * 0.9) / 2 / Math.tan(THREE.MathUtils.degToRad(15)) * 1.3;
@@ -188,6 +193,12 @@ for (const [heading, kind] of GROUPS) {
   list.append(group);
 }
 
+const prints = $("#prints") as HTMLSelectElement;
+PRINTS.forEach((name, i) => prints.add(new Option(name, String(i))));
+prints.addEventListener("change", () => {
+  pattern.value = Number(prints.value);
+  refresh();
+});
 const swatches = $("#colours");
 colours.forEach(([name, value], i) => {
   const swatch = element("button", { type: "button", title: name, ariaLabel: name });
@@ -245,5 +256,6 @@ if (card) {
   // One garment on its own, for the pictures: `?card&name=triangle&colour=0`.
   current = (query.get("name") as StyleName) ?? current;
   colour = colours[Number(query.get("colour") ?? 0)][1];
+  pattern.value = Number(query.get("print") ?? 0);
 }
 refresh();

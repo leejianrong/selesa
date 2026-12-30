@@ -28,6 +28,8 @@ export interface Drape {
   lace: Float32Array;
   /** Where a bow sits, and the way it faces. */
   bows: { at: Point; out: Point }[];
+  /** Gold rings, lying on the fabric where a string meets it. */
+  rings?: { at: Point; out: Point }[];
 }
 
 const STEPS = 40; // a side, so that no edge shows a corner
@@ -320,6 +322,12 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
   const indices: number[] = [];
   const cords: Point[][] = [];
   const bows: Drape["bows"] = [];
+  const rings: NonNullable<Drape["rings"]> = [];
+  const ringAt = (p: Point) => {
+    if (!bikini?.rings) return;
+    const angle = angleOf(p[0], p[2]);
+    rings.push({ at: p, out: [Math.sin(angle), 0, Math.cos(angle)] });
+  };
   const lace: number[] = [];
   /**
    * Adds a sheet of fabric, `at` saying where each (s, t) goes, s across and t
@@ -469,6 +477,8 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
       const grid = sheet(piece, place(skin));
       const [inner, outer] = [grid[STEPS][0], grid[STEPS][STEPS]].sort((p, q) => Math.abs(p[0]) - Math.abs(q[0]));
       ends.push({ inner, outer });
+      ringAt(grid[0][0]);
+      ringAt(outer);
       // Up to behind the neck.
       cords.push(halterString(model, positions, side as 1 | -1, grid[0][0], bikini.cross));
     });
@@ -505,8 +515,10 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
     const string = round(from, to, (t) => front[1] + (back[1] - front[1]) * t + 0.035 * Math.sin(Math.PI * t));
     cords.push(string);
     bowAt(string[Math.round(string.length * 0.4)]);
+    ringAt(front);
+    ringAt(back);
   }
-  return { positions: Float32Array.from(vertices), indices: Uint32Array.from(indices), lace: Float32Array.from(lace), cords, bows };
+  return { positions: Float32Array.from(vertices), indices: Uint32Array.from(indices), lace: Float32Array.from(lace), cords, bows, rings };
 }
 
 /**

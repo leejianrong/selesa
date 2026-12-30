@@ -23,6 +23,8 @@ export interface Bikini {
   cross?: boolean;
   /** How much of the usual cup the triangle covers (1 if not given); the nipples are still always covered. */
   small?: number;
+  /** Gold rings where the strings meet the fabric. */
+  rings?: boolean;
 }
 
 /** A piece and its reflection in the middle line. */
@@ -54,7 +56,7 @@ export const BIKINIS: Bikini[] = [
   },
   { label: "Ruched", top: TRIANGLE_TOP, bottom: RUCHED_ONE, small: 0.7 },
   { label: "Bound", top: TRIANGLE_TOP, bottom: BOUND_ONE, small: 0.7 },
-  { label: "Thong", top: TRIANGLE_TOP, bottom: THONG_ONE, small: 0.55 },
+  { label: "Thong", top: TRIANGLE_TOP, bottom: THONG_ONE, small: 0.55, rings: true },
   { label: "Cross", top: TRIANGLE_TOP, bottom: RUCHED_ONE, cross: true, small: 0.5 },
   {
     label: "Bandeau",

@@ -130,6 +130,18 @@ for (const style of ["triangle", "bandeau", "bralette", "camisole", "bodysuit", 
 assert.equal((await read()).volume, braless.volume);
 await page.click("#share");
 assert.match(await page.inputValue("#link input"), /style=sports/);
+// A fabric set can be printed in the second colour; a painted bra takes artwork instead.
+assert.ok(await page.isHidden("#print-row"));
+await page.selectOption("[name=braStyle]", "ruched");
+await page.waitForSelector("#result[data-worn=ruched]", { timeout: 60_000 });
+assert.ok(await page.isVisible("#print-row"));
+const plain = await picture();
+await page.selectOption("[name=print]", "Dots");
+assert.ok(!(await picture()).equals(plain));
+await page.selectOption("[name=print]", "Plain");
+await page.selectOption("[name=braStyle]", "sports");
+await page.waitForSelector("#result[data-worn=sports]", { timeout: 60_000 });
+assert.ok(await page.isHidden("#print-row"));
 // Strings and edges can be a second colour, which also travels in the link.
 const matching = await picture();
 await page.click("[aria-label='White strings and edges']");
