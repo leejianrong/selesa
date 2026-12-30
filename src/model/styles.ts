@@ -54,6 +54,8 @@ export interface Style extends Support, Cut {
   hold: number;
   /** Which of a designer's artwork goes on it (server/app.ts, DESIGN_KINDS). */
   kind: "bra" | "bikini" | "lingerie";
+  /** A triangle top's own margin round each nipple (m), where it is smaller than `ALWAYS_COVERED`. */
+  covered?: number;
 }
 
 /** Metres. A large cup pushed by its own width would drive the breasts into each other. */
@@ -122,6 +124,7 @@ export const STYLES = {
   /** The triangle top with a high-cut, narrow bottom tied at the hips (owner's screenshots). */
   ruched: {
     label: "Ruched set",
+    covered: 0.028,
     kind: "bikini",
     hold: 0.1,
     lift: 0.28, raise: 0, room: 1.3, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0, apart: false, ease: 0, top: 0.4,
@@ -133,6 +136,7 @@ export const STYLES = {
   /** The triangle top with a high-cut bottom, as drawn with a binding in a second colour. */
   bound: {
     label: "Bound set",
+    covered: 0.028,
     kind: "bikini",
     hold: 0.1,
     lift: 0.28, raise: 0, room: 1.3, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0, apart: false, ease: 0, top: 0.4,
@@ -144,6 +148,7 @@ export const STYLES = {
   /** The triangle top with a thong bottom: a narrow strip between the cheeks. */
   thong: {
     label: "Thong set",
+    covered: 0.028,
     kind: "bikini",
     hold: 0.1,
     lift: 0.28, raise: 0, room: 1.3, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0, apart: false, ease: 0, top: 0.4,
@@ -155,6 +160,7 @@ export const STYLES = {
   /** The halter strings cross over the chest and tie behind the neck. */
   cross: {
     label: "Cross halter set",
+    covered: 0.028,
     kind: "bikini",
     hold: 0.1,
     lift: 0.28, raise: 0, room: 1.3, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0, apart: false, ease: 0, top: 0.4,
@@ -209,4 +215,7 @@ export const STYLES = {
 
 export type StyleName = keyof typeof STYLES;
 export const STYLE_NAMES = Object.keys(STYLES) as StyleName[];
+
+/** The margin round each nipple that a style always covers (m). */
+export const marginOf = (name: StyleName): number => (STYLES[name] as Style).covered ?? ALWAYS_COVERED;
 export const DEFAULT_STYLE: StyleName = "soft";

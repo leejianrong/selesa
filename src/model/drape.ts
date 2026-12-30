@@ -13,7 +13,7 @@ import { crotchVertex } from "./clothing.ts";
 import { nippleOf } from "./measure.ts";
 import { BIKINIS, edgePoint, type Piece, type Point as Flat } from "./patterns.ts";
 import type { Cup } from "./softbody.ts";
-import { ALWAYS_COVERED, type StyleName } from "./styles.ts";
+import { marginOf, type StyleName } from "./styles.ts";
 
 export type Point = [number, number, number];
 export interface Drape {
@@ -165,6 +165,7 @@ function onPiece(piece: Piece, s: number, t: number): Flat {
 
 /** `cups` are the wearer's left (positive x) and right. */
 export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup], style: StyleName): Drape {
+  const margin = marginOf(style);
   const bikini = BIKINIS.find((b) => b.label.toLowerCase() === style)!; // none for lingerie
   const { cast, castAll, cutter, crossings } = skinAsDrawn(model, positions);
   const at = (v: number): Point => [positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2]];
@@ -194,7 +195,7 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
    * without a step.
    */
   const breast = (side: number, nipple: Point, radius: number, top: number, foot: number, outward = 0.3) => {
-    const least = 2 * ALWAYS_COVERED; // always this far to each side, standing out or not
+    const least = 2 * margin; // always this far to each side, standing out or not
     const length = Math.hypot(outward, 1);
     const ahead: Point = [(side * outward) / length, 0, 1 / length];
     const aside: Point = [side / length, 0, -outward / length];
@@ -433,7 +434,7 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
       };
       const ribs = front(under);
       let y = under;
-      while (y < nipple[1] - ALWAYS_COVERED && front(y) < ribs + 0.3 * (nipple[2] - ribs)) y += 0.003;
+      while (y < nipple[1] - margin && front(y) < ribs + 0.3 * (nipple[2] - ribs)) y += 0.003;
       return y;
     });
     const foot = Math.min(...feet);
@@ -446,8 +447,8 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
       let skin = breast(side, nipple, cup.radii[0], apex, foot);
       // Sized to the breast, and never so narrow that the covered circle would show outside.
       let half = 0.84 * shrink * cup.radii[0];
-      const hides = (h: number) => (skin.rise * h) / skin.height / Math.hypot(1, h / skin.height) >= ALWAYS_COVERED + 0.002;
-      let covering = ALWAYS_COVERED;
+      const hides = (h: number) => (skin.rise * h) / skin.height / Math.hypot(1, h / skin.height) >= margin + 0.002;
+      let covering = margin;
       while (covering < 3 * cup.radii[0] && !hides(covering)) covering += 0.002;
       half = Math.max(half, covering);
       const place = (on: typeof skin) => ([x, y]: Flat) => {
@@ -458,7 +459,7 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
       // Near the side of a narrow body the cup may run out before the covered
       // circle does: only then, face it further out.
       const close = model.torsoVertices.filter((v) =>
-        Math.hypot(...[0, 1, 2].map((k) => positions[v * 3 + k] - nipple[k])) < ALWAYS_COVERED);
+        Math.hypot(...[0, 1, 2].map((k) => positions[v * 3 + k] - nipple[k])) < margin);
       for (const outward of [0.4, 0.5, 0.65]) {
         const under = underFabric(model, positions, trial((s, t) => place(skin)(onPiece(piece, s, t))));
         if (close.every(under)) break;

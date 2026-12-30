@@ -14,7 +14,7 @@ import { BANDS, buildFor, sizeToCm, UK_CUPS } from "../src/model/sizes.ts";
 import { drape, underFabric } from "../src/model/drape.ts";
 import { wear } from "../src/model/softbody.ts";
 import { solve } from "../src/model/solver.ts";
-import { ALWAYS_COVERED, type Cut, STYLE_NAMES, type StyleName, STYLES } from "../src/model/styles.ts";
+import { marginOf, type Cut, STYLE_NAMES, type StyleName, STYLES } from "../src/model/styles.ts";
 
 const model = loadModel();
 const triangles = breastTriangles(model);
@@ -44,7 +44,7 @@ for (const [band, cup, preset, form] of bodies) {
     for (const side of [1, -1] as const) {
       const [x, y, z] = nippleOf(model, at, side);
       const bare = model.torsoVertices.some((v) =>
-        Math.hypot(at[v * 3] - x, at[v * 3 + 1] - y, at[v * 3 + 2] - z) < ALWAYS_COVERED - 0.005 && !hidden(v));
+        Math.hypot(at[v * 3] - x, at[v * 3 + 1] - y, at[v * 3 + 2] - z) < marginOf(tally.name) - 0.005 && !hidden(v));
       if (bare) tally.bare.push(label);
     }
     const crossed = selfIntersections(at, triangles);

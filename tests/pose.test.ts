@@ -8,7 +8,7 @@ import { gusset, pose, poseDrape, type PoseName, POSE_NAMES, skinned, skinOf, un
 import { buildFor, sizeToCm } from "../src/model/sizes.ts";
 import { wear } from "../src/model/softbody.ts";
 import { solve } from "../src/model/solver.ts";
-import { ALWAYS_COVERED, type Cut, STYLE_NAMES, STYLES } from "../src/model/styles.ts";
+import { marginOf, type Cut, STYLE_NAMES, STYLES } from "../src/model/styles.ts";
 
 const model = loadModel();
 // Every pose but the rest one, and with rounded shoulders too.
@@ -60,7 +60,7 @@ describe.each(STYLE_NAMES.filter((name) => (STYLES[name] as Cut).bottom))("the %
     const made = drape(model, worn.positions, worn.cups, style);
     const nipples = [1, -1].map((side) => nippleOf(model, worn.positions, side as 1 | -1));
     const crotch = worn.positions[crotchVertex(model) * 3 + 1];
-    const near = model.torsoVertices.filter((v) => nipples.some((n) => Math.hypot(...n.map((c, k) => worn.positions[v * 3 + k] - c)) < ALWAYS_COVERED - 0.005));
+    const near = model.torsoVertices.filter((v) => nipples.some((n) => Math.hypot(...n.map((c, k) => worn.positions[v * 3 + k] - c)) < marginOf(style) - 0.005));
     const between = model.torsoVertices.filter((v) => Math.abs(model.base[v * 3]) < 0.018 && worn.positions[v * 3 + 1] >= crotch - 0.005 && worn.positions[v * 3 + 1] < crotch + 0.06);
     expect(near.length).toBeGreaterThan(6);
     expect(between.length).toBeGreaterThan(10);

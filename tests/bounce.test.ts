@@ -10,7 +10,7 @@ import { buildFor, sizeToCm } from "../src/model/sizes.ts";
 import { pose, poseDrape, skinned } from "../src/model/pose.ts";
 import { wear } from "../src/model/softbody.ts";
 import { solve } from "../src/model/solver.ts";
-import { ALWAYS_COVERED, STYLES } from "../src/model/styles.ts";
+import { marginOf, STYLES } from "../src/model/styles.ts";
 
 const model = loadModel();
 const triangles = breastTriangles(model);
@@ -61,7 +61,7 @@ describe.each(["triangle", "camisole"] as const)("the %s set, jumping", (style) 
     const motion = bounce(model, body.positions, body.flat, worn.cups, "jump", STYLES[style].hold);
     const ride = rider(model, worn.positions, motion, made);
     const nipples = [1, -1].map((side) => nippleOf(model, worn.positions, side as 1 | -1));
-    const near = model.torsoVertices.filter((v) => nipples.some((n) => Math.hypot(...n.map((c, k) => worn.positions[v * 3 + k] - c)) < ALWAYS_COVERED - 0.005));
+    const near = model.torsoVertices.filter((v) => nipples.some((n) => Math.hypot(...n.map((c, k) => worn.positions[v * 3 + k] - c)) < marginOf(style) - 0.005));
     for (let f = 0; f < MOVES.jump.frames; f++) {
       const hidden = underFabric(model, moved(worn.positions, motion, f), ride(made, f, new Quaternion(), 0));
       expect(near.filter((v) => !hidden(v)), `frame ${f}`).toEqual([]);
@@ -79,7 +79,7 @@ describe.each(["triangle", "camisole"] as const)("the %s set, walking", (style) 
     const joints = new Float32Array(model.manifest.rig.bones.length * 3);
     model.blend(body.shape, undefined, joints);
     const nipples = [1, -1].map((side) => nippleOf(model, worn.positions, side as 1 | -1));
-    const near = model.torsoVertices.filter((v) => nipples.some((n) => Math.hypot(...n.map((c, k) => worn.positions[v * 3 + k] - c)) < ALWAYS_COVERED - 0.005));
+    const near = model.torsoVertices.filter((v) => nipples.some((n) => Math.hypot(...n.map((c, k) => worn.positions[v * 3 + k] - c)) < marginOf(style) - 0.005));
     for (let f = 0; f < MOVES.walk.frames; f++) {
       const stance = pose(model, worn.positions, joints, "standing", 0, f / MOVES.walk.frames)!;
       const mesh = skinned(model, moved(worn.positions, motion, f), stance);

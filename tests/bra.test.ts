@@ -10,7 +10,7 @@ import { PRESETS } from "../src/model/presets.ts";
 import { buildFor, sizeToCm } from "../src/model/sizes.ts";
 import { wear } from "../src/model/softbody.ts";
 import { solve } from "../src/model/solver.ts";
-import { ALWAYS_COVERED, type Cut, STYLE_NAMES, type StyleName, STYLES } from "../src/model/styles.ts";
+import { ALWAYS_COVERED, marginOf, type Cut, STYLE_NAMES, type StyleName, STYLES } from "../src/model/styles.ts";
 
 const model = loadModel();
 
@@ -51,7 +51,7 @@ describe.each(STYLE_NAMES)("the %s bra", (name) => {
       for (const side of [1, -1] as const) {
         const [nx, ny, nz] = nippleOf(model, positions, side);
         const near = model.torsoVertices.filter((v) =>
-          Math.hypot(positions[v * 3] - nx, positions[v * 3 + 1] - ny, positions[v * 3 + 2] - nz) < ALWAYS_COVERED - 0.005);
+          Math.hypot(positions[v * 3] - nx, positions[v * 3 + 1] - ny, positions[v * 3 + 2] - nz) < marginOf(name) - 0.005);
         expect(near.length).toBeGreaterThan(3);
         for (const v of near) expect(covered(it, v, name)).toBe(true);
       }
@@ -74,7 +74,7 @@ test("every style still covers the nipples on the most extreme frames", () => {
       for (const side of [1, -1] as const) {
         const [nx, ny, nz] = nippleOf(model, it.positions, side);
         for (const v of model.torsoVertices) {
-          if (Math.hypot(it.positions[v * 3] - nx, it.positions[v * 3 + 1] - ny, it.positions[v * 3 + 2] - nz) < ALWAYS_COVERED - 0.005) {
+          if (Math.hypot(it.positions[v * 3] - nx, it.positions[v * 3 + 1] - ny, it.positions[v * 3 + 2] - nz) < marginOf(name) - 0.005) {
             expect(covered(it, v, name), `${name} ${JSON.stringify(frame)}`).toBe(true);
           }
         }
