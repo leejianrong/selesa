@@ -1,24 +1,38 @@
 # Design loop (SEL-53)
 
-How a new garment gets from a real reference to a flat the owner can approve. Nothing
-here puts a garment on a body: that comes after approval.
+How a new garment gets from a real reference to a flat the owner approves. The aim is to
+reproduce the references as closely as we can. The loop adds no design rules of its own: no
+size limits, no gusset widths, no shape tests.
 
-1. **Look.** Search the web for real bikini and lingerie references, and sewing guides for how they are
-   cut. Look only. Keep notes in `~/selesa-references/garments/notes.md`, outside the repo: the source URL, the
-   date, and what it says in words (cut, trims, elastic and binding widths, colours). No images, no
-   retailer photos, no photos of people, nothing copied. Prefer pattern guides: they give measurements.
-2. **Draft.** Add an entry to `DRAFTS` in `src/model/drafts.ts`: flat pieces from a few corners and bows (as
-   `patterns.ts`), straight strings, a `construction` list (fabric, elastic, binding widths) and which
-   notes it came from. Round and soft: nothing pointed, no jagged edge. Bottoms need a real gusset
-   (4.4 cm bikini, 7 cm briefs, see LESSONS). A sheer part never sits under a cup or crotch.
-3. **Check.** `npm test` runs `draftProblems`: no pointed corner (under 35 degrees), no tiny edge,
-   strings straight, notes present. It does not judge looks.
-4. **Draw.** `node scripts/draw_drafts.ts` writes `docs/img/drafts-flat.png`: front and back, 5 cm rule,
-   construction notes, two colourways.
-5. **Owner approves the flat.** Show the picture; say plainly what looks wrong. Pandan card stays
-   `in_progress` with `pandan needs-human`.
-6. **Promote.** Once approved, move the entry to `patterns.ts` or `lingerie.ts`, fit it (`drape.ts`, `fit-*.ts`), add
-   a gallery entry and an `ASSETS.md` row, run `make sheet`, `make bra`, `make gallery`, and
-   `node scripts/check_bra.ts <style>` if a style changed.
+1. **Look.** Find real bikini and lingerie references online. Save them in
+   `~/selesa-references/garments/`, outside the repo: the page or screenshot for our own viewing, and
+   notes with the source URL, the date and what the garment is (cut, trims, strings, colours,
+   fabric). Nothing from that folder is ever committed.
+2. **Draw it as the reference is.** Add an entry to `DRAFTS` in `src/model/drafts.ts` that matches the
+   reference's outline and details as closely as the flat pieces allow. Don't change it to suit
+   the body or a rule of thumb. The `construction` notes say what the reference seems to be made
+   of. Anything the drawing can't do yet (gathers, braid, beads, rings, picot, scallops) is
+   written down as a gap, and is a reason to extend the drawing, not to drop the detail.
+3. **Draw it.** `node scripts/draw_drafts.ts` writes `docs/img/drafts-flat.png`.
+4. **Judge it off the body first.** Compare the flat to the reference, close up, before any fitting.
+   Say plainly what differs. If it doesn't look like the reference, fix the drawing. Do not blame
+   or touch the body model at this stage.
+5. **Owner approves the flat.** Card stays `in_progress` with `pandan needs-human`.
+6. **Fit.** Only an approved flat goes on a body. If it looks worse on the body than flat, that is
+   a fitting problem (`drape.ts`, `fit-*.ts`, or the body mesh itself) and gets its own card. It
+   is not a reason to bend the design. Then add a gallery entry and an `ASSETS.md` row, and
+   run `make sheet`, `make bra`, `make gallery`.
 
-Corner rounding: `rounded()` in `drafts.ts` swaps each corner for a small arc, so cups can be teardrops.
+## Kept rules
+
+These come from `AGENTS.md`, not from the loop:
+
+- Reference images and retailer photos are look-only and never committed. Never commit photos of real people.
+- Never render the unclothed body. Adults only, no genitals.
+- A garment that replaces the painted top must cover the nipples. Sheer or lace parts must not
+  show skin under cups or crotch.
+- Every new asset gets a licence row in `ASSETS.md`. No SMPL or SMPL-X.
+- The owner approves each flat before it goes on a body.
+
+`draftProblems` checks only that a draft's data is well-formed and that it has a reference and notes.
+It has no opinion on shape.

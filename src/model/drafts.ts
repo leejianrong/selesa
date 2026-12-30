@@ -106,28 +106,12 @@ export const DRAFTS: Draft[] = [
   },
 ];
 
-const POINTED_BELOW = 35;
-const SMALLEST_EDGE = 0.3;
-
-/** Why a draft would not be good to cut and sew, or would look pointed. Empty when none. */
+/** Why a draft's data is not usable. Empty when fine. Shape is judged by eye, not here. */
 export function draftProblems(draft: Draft): string[] {
   const problems: string[] = [];
   for (const [name, side] of [["front", draft.front], ["back", draft.back]] as const) {
-    side?.pieces.forEach((piece, p) => {
-      const { corners, bow } = piece;
+    side?.pieces.forEach(({ corners, bow }, p) => {
       if (corners.length < 3 || bow.length !== corners.length) problems.push(`${name} piece ${p}: corners and bows do not match`);
-      corners.forEach((c, i) => {
-        const a = corners[(i + corners.length - 1) % corners.length], b = corners[(i + 1) % corners.length];
-        const [ux, uy, vx, vy] = [a[0] - c[0], a[1] - c[1], b[0] - c[0], b[1] - c[1]];
-        const length = Math.hypot(ux, uy) * Math.hypot(vx, vy);
-        const angle = (Math.acos(Math.max(-1, Math.min(1, (ux * vx + uy * vy) / (length || 1)))) * 180) / Math.PI;
-        if (Math.hypot(vx, vy) < SMALLEST_EDGE) problems.push(`${name} piece ${p}: edge ${i} is under ${SMALLEST_EDGE} cm`);
-        if (angle < POINTED_BELOW) problems.push(`${name} piece ${p}: corner ${i} is pointed (${angle.toFixed(0)} degrees)`);
-      });
-      if (bow.some((b) => Math.abs(b) > 4)) problems.push(`${name} piece ${p}: a bow over 4 cm reads as a bulge`);
-    });
-    side?.straps.forEach((strap, s) => {
-      if (strap.length !== 2) problems.push(`${name} strap ${s}: a string runs straight, so two points`);
     });
   }
   if (!draft.construction.length) problems.push("no construction notes");
