@@ -1,6 +1,6 @@
 # Instagram campaign plan (P1)
 
-Status: draft for the owner (2026-12-30). **Nothing is posted, scheduled or paid for
+Status: decided by the owner (2026-12-30); see "Decisions" at the end. **Nothing is posted, scheduled or paid for
 before the public launch** and the owner's say. This is a plan on paper: no account
 has been made, no tool signed up to, no money spent.
 
@@ -68,7 +68,7 @@ these rules, but a plan should not lean on that:
 
 - Adults only: no content that suggests minors, no school or teen hashtags, and ads (if ever
   run) targeted at 18+ only.
-- Every design shown has its designer's written yes, and an `ASSETS.md`-style licence note.
+- Every design shown is our own, with an `ASSETS.md` licence row. Any outside artwork needs its maker's written yes.
 - No claim that the tool measures, fits, diagnoses or recommends anything medical.
 - Shapes shown cover the range of sizes and tones the tool supports, including large cups,
   sagging and asymmetry, shown as ordinary, never as a flaw.
@@ -81,7 +81,7 @@ these rules, but a plan should not lean on that:
 |---|---|---|
 | Same garment, different bodies | One design across 30A to 44J and ten skin tones | Gallery, size sheets, `Save pictures` |
 | Runway | The catwalk clip: stop, pose, turn, back | `/show.html`, `node scripts/render_runway.ts` |
-| Designer spotlight | A designer's artwork placed on cups, band and straps | D1 placement, with their permission |
+| Design spotlight | Our own garment with artwork placed on cups, band and straps | D1 placement |
 | How it works | Short explainers: how a size becomes a shape, what "sag" means in the tool | Docs: size-reach, shape notes |
 | Behind the build | Process shots of pattern pieces, flat drawings, fit tests | `draw_bottoms`, `draw_lingerie`, gallery flats |
 
@@ -101,9 +101,9 @@ these rules, but a plan should not lean on that:
 |---|---|---|
 | 1 | Launch | What it is (carousel); runway Reel; how to try it (Story) |
 | 2 | Range | "One garment, six bodies" carousel; tones carousel; poll |
-| 3 | Designers | Call for indie designers; D1 demo Reel; designer FAQ |
+| 3 | Our designs | New garments from the Selesa range; D1 artwork demo Reel; how a garment is made |
 | 4 | How it works | Size to shape explainer; what the sag slider does; Q&A Story |
-| 5 | First designer spotlight | With permission; their artwork on three bodies |
+| 5 | Design spotlight | One of our garments on three bodies, with artwork variants |
 | 6 | Runway 2 | A new cast; behind the pattern |
 | 7 | Community | Answers to the most asked questions; poll on next garment |
 | 8 | Review | Numbers, what to stop, what to double |
@@ -117,25 +117,36 @@ stop-and-read event, not something to work around.
 
 ## Accounts, tools and cost
 
-- One Instagram business account under the owner's control. Two-factor on. Passwords never
+- Posts go on the owner's coding/software account (decision 1), not a new one. Keep it a
+  business or creator account with two-factor on. Two-factor on. Passwords never
   go in chat or files (they live with the owner).
-- Nothing needs paying for to start. Paid ads are optional and only after the owner approves
-  a budget; their category rules above are stricter than for posts.
+- Nothing needs paying for. Paid ads are out of scope for now (decision 3); growth is
+  organic. Their category rules above are stricter than for posts, so revisit only if the
+  owner changes this.
 - Scheduling and analytics: Meta's own tools are enough.
 
 ## Risks
 
 | Risk | Handling |
 |---|---|
-| Reach limited as lingerie or swimwear | Carousels and Stories to followers, email or link in bio, designers sharing |
+| Reach limited as lingerie or swimwear | Carousels and Stories to followers, email or link in bio, followers sharing |
 | A post is removed or flagged as adult | Appeal through the app; keep whole-figure, clothed, garment-first imagery |
 | Accusations of promoting body ideals | Show a range of sizes as ordinary; no "ideal", no before and after |
 | Designer artwork used without consent | Written yes per design; remove on request |
 | Under-18 reach | Adults-only wording; if ads, 18+ targeting; no youth hashtags |
 
-## Decisions for the owner
+## Decisions
 
-1. Name and handle for the account, and who holds it.
-2. Whether to ask indie designers to take part before launch (the plan's weeks 3 and 5).
-3. Whether paid ads are ever in scope, and a ceiling if so.
-4. Whether the runway clip is the launch post, or the garment range.
+Made by the owner on 2026-12-30.
+
+1. **Account:** posts go on the owner's existing coding/software account. A restriction on
+   lingerie or swimwear content would hit that account too, so keep the content tasteful and
+   clothed, and read Account Status after every post. Revisit a separate account if reach
+   or standing suffers.
+2. **Designers:** Selesa-only content, no external designers. The range has to be good and
+   large enough to carry the feed alone (tracked on the board). Later: a loop where an
+   agent finds real bikini and lingerie references online and designs new garments inspired
+   by them. References stay look-only and outside the repo, and designs must stay realistic
+   and manufacturable.
+3. **Paid ads:** not in scope. Organic growth only.
+4. **Launch post:** the runway clip.
