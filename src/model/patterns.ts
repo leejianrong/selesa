@@ -4,6 +4,8 @@
  * jagged. These are the designs; putting them on a body comes after. The bottoms are
  * one sheet each: one-piece.ts.
  */
+import { BOUND_ONE, RUCHED_ONE, THONG_ONE, type OnePiece } from "./one-piece.ts";
+
 export type Point = [number, number];
 
 export interface Piece {
@@ -15,6 +17,10 @@ export interface Piece {
 export interface Bikini {
   label: string;
   top: { pieces: Piece[]; strings: Point[][]; ties: Point[] };
+  /** The bottom's one sheet; the plain bikini bottom if none. */
+  bottom?: OnePiece;
+  /** The halter strings cross over the chest and tie behind the neck. */
+  cross?: boolean;
 }
 
 /** A piece and its reflection in the middle line. */
@@ -23,6 +29,12 @@ const pair = ({ corners, bow }: Piece): Piece[] => [
   // Reflected, the corners run the other way round, so the edges do too.
   { corners: corners.map(([x, y]): Point => [-x, y]).reverse(), bow: [...bow.slice(0, -1).reverse(), bow[bow.length - 1]] },
 ];
+
+const TRIANGLE_TOP: Bikini["top"] = {
+  pieces: pair({ corners: [[-8, 0], [-1.5, 13], [-14.5, 13]], bow: [0, 0.6, 0] }),
+  strings: [[[-20, 13], [20, 13]], [[-8, 0], [-4, -14]], [[8, 0], [4, -14]]],
+  ties: [[-4, -14], [4, -14], [-20, 13], [20, 13]],
+};
 
 export const BIKINIS: Bikini[] = [
   {
@@ -38,6 +50,10 @@ export const BIKINIS: Bikini[] = [
       ties: [[-4, -14], [4, -14], [-20, 13], [20, 13]],
     },
   },
+  { label: "Ruched", top: TRIANGLE_TOP, bottom: RUCHED_ONE },
+  { label: "Bound", top: TRIANGLE_TOP, bottom: BOUND_ONE },
+  { label: "Thong", top: TRIANGLE_TOP, bottom: THONG_ONE },
+  { label: "Cross", top: TRIANGLE_TOP, bottom: RUCHED_ONE, cross: true },
   {
     label: "Bandeau",
     top: {

@@ -419,7 +419,7 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
   }
 
   // The bikini's top.
-  if (style === "triangle") {
+  if (style !== "bandeau") {
     const piece = bikini.top.pieces[0];
     const xs = piece.corners.map((c) => c[0]), ys = piece.corners.map((c) => c[1]);
     const centre = (Math.min(...xs) + Math.max(...xs)) / 2, wide = (Math.max(...xs) - Math.min(...xs)) / 2;
@@ -468,7 +468,7 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
       const [inner, outer] = [grid[STEPS][0], grid[STEPS][STEPS]].sort((p, q) => Math.abs(p[0]) - Math.abs(q[0]));
       ends.push({ inner, outer });
       // Up to behind the neck.
-      cords.push(halterString(model, positions, side as 1 | -1, grid[0][0]));
+      cords.push(halterString(model, positions, side as 1 | -1, grid[0][0], bikini.cross));
     });
     // The string under the bust: between the cups, and from their outer corners round the back.
     const [left, right] = ends;
@@ -491,7 +491,7 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
 
   const hips = Math.hypot(...[0, 2].map((k) => outside(Math.PI / 2, waist, 0)[k] - (k === 2 ? axis : 0))) / 0.165;
   const taut = pelvis(crossings, waist, crotch[1]);
-  const one = sewn(BIKINI_ONE);
+  const one = sewn(bikini.bottom ?? BIKINI_ONE);
   // One sheet: widened over the hips in the half of each side nearest the waist, as it was cut.
   const grid = sew(one, layOn(one, taut, (_, x, down) => (x / 100) * (down < 0.5 ? 1 + (hips - 1) * (1 - 2 * down) : 1)));
   // A string over each hip, from the front to the back, tied at the side.
@@ -511,7 +511,9 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
  * A halter's string: from the point of a triangle straight up to the neck, touching
  * the body only where it stands in the way, then round behind the neck.
  */
-function halterString(model: BodyModel, positions: Float32Array, side: 1 | -1, apex: Point): Point[] {
+function halterString(model: BodyModel, positions: Float32Array, apexSide: 1 | -1, apex: Point, cross = false): Point[] {
+  // A crossed halter runs to the neck's far side, and the strings meet behind it.
+  const side = (cross ? -apexSide : apexSide) as 1 | -1;
   const { base, torsoVertices, manifest } = model;
   const height = base[manifest.landmarks.nipple * 3 + 1] + 0.19; // where the strings turn round the neck
   const at = (v: number): Point => [positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2]];

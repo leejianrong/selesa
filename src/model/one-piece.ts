@@ -145,3 +145,41 @@ export function drawn(piece: OnePiece, colour: string, trim: string, id: string)
     <ellipse cx="0" cy="${(from + to) / 2}" rx="${half * 1.5}" ry="${(to - from) / 2 + 3}" fill="${colour}"/></g>` : "";
   return `<path d="${d}" fill="${colour}"/>${net}<path d="${d}" fill="none" stroke="${piece.lace ? colour : trim}" stroke-width="${piece.lace ? 0.5 : 0.9}" stroke-linejoin="round"/>${strings}`;
 }
+
+/** Bottoms from the owner's screenshots (2026-12-30), see docs/design-loop.md. Same drawing as BIKINI_ONE: the right edge, front waist to back waist. */
+export const RUCHED_ONE: OnePiece = {
+  label: "Ruched tie bottom",
+  lace: 0,
+  gusset: [0, 0, 0],
+  strings: [],
+  edge: [
+    [0, 0.6], [5, 0.3], [10, 0.4], // front waist
+    [8.6, 3], [6.4, 6.5], [4.6, 10], [3.4, 14], [2.8, 18], [2.6, 22], // a high cut sweeping in to the strip
+    [3, 27], [5, 31], [7.6, 35], [9.6, 38.5], // back
+    [10, 40.3], [7, 41.5], [0, 42],
+  ],
+};
+export const THONG_ONE: OnePiece = {
+  label: "Thong bottom",
+  lace: 0,
+  gusset: [0, 0, 0],
+  strings: [],
+  edge: [
+    [0, 0.6], [3.3, 0.3], [6.5, 0.3],
+    [5.4, 3], [4.2, 6], [3.2, 9], [2.4, 12], [1.9, 16], [1.7, 21],
+    [1.7, 26], [2.6, 29], [4, 32], [5.4, 35], [6.5, 38],
+    [6.5, 39.8], [4, 40.8], [0, 41],
+  ],
+};
+export const BOUND_ONE: OnePiece = {
+  label: "Bound high-cut bottom",
+  lace: 0,
+  gusset: [0, 0, 0],
+  strings: [],
+  edge: [
+    [0, 0.4], [6.5, 0.3], [13, 0.5], [13.2, 2],
+    [10.6, 5.5], [7.4, 9], [4.8, 12], [3.4, 15], [2.9, 19], [2.8, 23],
+    [3.2, 27], [4.6, 30], [7.2, 33], [10.5, 36], [13, 38.2],
+    [13.2, 39.6], [9, 40.4], [0, 40.8],
+  ],
+};
