@@ -131,3 +131,8 @@ from renders, by the owner or by whoever built it; none come from real fittings.
   and left the straps wobbly. The real fix is straps and band as fabric strips, as the bikinis are.
 - A `node_modules` symlink once got committed (PR #40) because `.gitignore` said `node_modules/`, which does not
   match a symlink. It now says `node_modules`.
+
+### Higher cuts and smaller triangles (2026-12-31)
+- A bottom's leg line on the body follows the flat: the cut must climb to the hip corner (waist half-width 12 to 15 cm) and sweep in steeply. Narrowing the strip alone changes nothing from the front.
+- A thong strip narrower than 3.6 cm (the test's middle band is 1.8 cm each side) leaves the crotch bare; the strip is 4.2 cm.
+- `Bikini.small` shrinks a triangle's reach and height, but the cup cannot get much smaller: the 3.5 cm covered circle round each nipple sets its width (about 8 cm each side on a 34B). Only a smaller `ALWAYS_COVERED` would shrink it further, and that is the owner's call.

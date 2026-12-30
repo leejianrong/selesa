@@ -21,6 +21,8 @@ export interface Bikini {
   bottom?: OnePiece;
   /** The halter strings cross over the chest and tie behind the neck. */
   cross?: boolean;
+  /** How much of the usual cup the triangle covers (1 if not given); the nipples are still always covered. */
+  small?: number;
 }
 
 /** A piece and its reflection in the middle line. */
@@ -50,10 +52,10 @@ export const BIKINIS: Bikini[] = [
       ties: [[-4, -14], [4, -14], [-20, 13], [20, 13]],
     },
   },
-  { label: "Ruched", top: TRIANGLE_TOP, bottom: RUCHED_ONE },
-  { label: "Bound", top: TRIANGLE_TOP, bottom: BOUND_ONE },
-  { label: "Thong", top: TRIANGLE_TOP, bottom: THONG_ONE },
-  { label: "Cross", top: TRIANGLE_TOP, bottom: RUCHED_ONE, cross: true },
+  { label: "Ruched", top: TRIANGLE_TOP, bottom: RUCHED_ONE, small: 0.7 },
+  { label: "Bound", top: TRIANGLE_TOP, bottom: BOUND_ONE, small: 0.7 },
+  { label: "Thong", top: TRIANGLE_TOP, bottom: THONG_ONE, small: 0.55 },
+  { label: "Cross", top: TRIANGLE_TOP, bottom: RUCHED_ONE, cross: true, small: 0.5 },
   {
     label: "Bandeau",
     top: {
