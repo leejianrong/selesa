@@ -33,7 +33,7 @@ function drawings(name: StyleName): Drawing[] {
   const bikini = BIKINIS.find((b) => b.label.toLowerCase() === name);
   if (bikini) {
     const { pieces, strings, ties } = bikini.top;
-    return [{ label: "Top", pieces, lines: strings, ties }, whole("Bottom", BIKINI_ONE)];
+    return [{ label: "Top", pieces, lines: strings, ties }, whole("Bottom", bikini.bottom ?? BIKINI_ONE)];
   }
   const set = LINGERIE.find((s) => s.label.toLowerCase() === name)!;
   const side = (label: string, { pieces, straps }: Side): Drawing => ({ label, pieces, lines: straps, ties: [] });
