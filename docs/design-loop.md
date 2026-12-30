@@ -14,8 +14,9 @@ size limits, no gusset widths, no shape tests.
    of. Anything the drawing can't do yet (gathers, braid, beads, rings, picot, scallops) is
    written down as a gap, and is a reason to extend the drawing, not to drop the detail.
 3. **Draw it.** `node scripts/draw_drafts.ts` writes `docs/img/drafts-flat.png` (flats only). `--compare` puts each
-   reference picture beside its flat and writes `~/selesa-references/garments/compare.png`, outside the repo.
-   `index.html` in that folder lists every reference with its source and licence.
+   reference picture beside its flat and writes `~/selesa-references/garments/compare.png`, outside the repo;
+   `--only=<id>` draws one design. The owner's own screenshots are in `~/selesa-references/screenshots/`
+   (`garments/index.html` shows them); `garments/notes.md` describes each in words.
 4. **Judge it off the body first.** Compare the flat to the reference, close up, before any fitting.
    Say plainly what differs. If it doesn't look like the reference, fix the drawing. Do not blame
    or touch the body model at this stage.
