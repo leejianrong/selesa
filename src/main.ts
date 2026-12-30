@@ -14,6 +14,7 @@ import { projection, ribcageShape } from "./model/measure.ts";
 import { BANDS, buildFor, BUST_CM, clampCm, CM_PER_INCH, sizeLabel, sizeToCm, type System, UK_CUPS, UNDERBUST_CM, US_CUPS } from "./model/sizes.ts";
 import { EXTENDED, solve } from "./model/solver.ts";
 import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, SLIDERS, type Slider } from "./model/spec.ts";
+import { PRINTS } from "./garment.ts";
 import { BRA_COLOURS, type Cut, DEFAULT_STYLE, STYLE_NAMES, type StyleName, STYLES } from "./model/styles.ts";
 import { createJumper } from "./jumper.ts";
 import { FPS, type Motion, type Move, rider } from "./model/bounce.ts";
@@ -443,7 +444,16 @@ async function start() {
   chooseTrim(null);
   const style = field<HTMLSelectElement>("braStyle");
   for (const name of STYLE_NAMES) style.add(new Option(STYLES[name].label, name));
-  style.addEventListener("change", update);
+  const printRow = document.querySelector<HTMLElement>("#print-row")!;
+  const printSelect = printRow.querySelector("select")!;
+  PRINTS.forEach((name, i) => printSelect.add(new Option(name, String(i))));
+  printSelect.addEventListener("change", () => viewer.setPrint(Number(printSelect.value)));
+  // A print goes on fabric sets; a painted bra takes artwork instead.
+  const offerPrint = () => (printRow.hidden = !bra.checked || STYLES[style.value as StyleName].kind === "bra");
+  style.addEventListener("change", () => {
+    offerPrint();
+    update();
+  });
   // The body is as it was; only the way it stands changes.
   poseSelect.addEventListener("change", () => standing && draw());
   posture.addEventListener("input", () => {
@@ -464,6 +474,7 @@ async function start() {
     colours.hidden = !on;
     trimRow.hidden = !on;
     styleRow.hidden = !on;
+    offerPrint();
   }
   bra.addEventListener("change", () => {
     wearing(bra.checked);

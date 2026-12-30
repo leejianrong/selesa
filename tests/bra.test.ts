@@ -130,6 +130,12 @@ test("a triangle bikini's strings run from the cups to meet behind the neck", ()
   }
 }, 60_000);
 
+test("only the thong set has gold rings, on both cups and both hips", () => {
+  const body = solved(34, "C");
+  expect(fitted(body, "thong").made!.rings).toHaveLength(8);
+  for (const name of ["triangle", "ruched", "bound", "cross"] as const) expect(fitted(body, name).made!.rings).toHaveLength(0);
+}, 60_000);
+
 describe.each(["triangle", "ruched", "bound", "thong", "cross", "bandeau", "bralette", "camisole", "bodysuit"] as const)("the %s set's bottom", (name) => {
   test("covers the crotch, front and back", () => {
     const it = fitted(solved(34, "C"), name);

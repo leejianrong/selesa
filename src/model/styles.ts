@@ -56,6 +56,8 @@ export interface Style extends Support, Cut {
   kind: "bra" | "bikini" | "lingerie";
   /** A triangle top's own margin round each nipple (m), where it is smaller than `ALWAYS_COVERED`. */
   covered?: number;
+  /** Gathered fabric: the shader ripples the bottom. */
+  ruched?: true;
 }
 
 /** Metres. A large cup pushed by its own width would drive the breasts into each other. */
@@ -125,6 +127,7 @@ export const STYLES = {
   ruched: {
     label: "Ruched set",
     covered: 0.028,
+    ruched: true,
     kind: "bikini",
     hold: 0.1,
     lift: 0.28, raise: 0, room: 1.3, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0, apart: false, ease: 0, top: 0.4,
@@ -161,6 +164,7 @@ export const STYLES = {
   cross: {
     label: "Cross halter set",
     covered: 0.028,
+    ruched: true,
     kind: "bikini",
     hold: 0.1,
     lift: 0.28, raise: 0, room: 1.3, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0, apart: false, ease: 0, top: 0.4,

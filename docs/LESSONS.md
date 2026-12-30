@@ -137,3 +137,8 @@ from renders, by the owner or by whoever built it; none come from real fittings.
 - A thong strip narrower than 3.6 cm (the test's middle band is 1.8 cm each side) leaves the crotch bare; the strip is 4.2 cm.
 - `Bikini.small` shrinks a triangle's reach and height, but the cup cannot get much smaller: the 3.5 cm covered circle round each nipple sets its width (about 8 cm each side on a 34B). Only a smaller `ALWAYS_COVERED` would shrink it further, and that is the owner's call.
 - The four new sets cover 2.8 cm round each nipple (`Style.covered`; the rest keep `ALWAYS_COVERED`, 3.5 cm). Tests and `check_bra` use `marginOf(style)`. The cups shrank only about 10%: their width follows the covered circle and the breast's curve.
+
+### Prints, gathers and rings (2026-12-31)
+- The second colour ("Strings and edges") already coloured the strings and bound edges; it is also the ink of a print. Prints are made in the fabric shader (`PATTERN` in `garment.ts`) from the body-at-rest position, so they do not swim when posed. Only fabric sets take them; a painted bra takes artwork.
+- Gathers are a shader ripple on the bottom of a style marked `ruched`, not geometry. They read faintly from the front.
+- Gold rings (`Bikini.rings`, `Drape.rings`) lie on the fabric where a string meets it; the thong set has them.

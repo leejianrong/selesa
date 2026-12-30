@@ -2,9 +2,9 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { FIELDS } from "./model/bra.ts";
 import type { Drape } from "./model/drape.ts";
-import { dress as dressed, empty, LACE } from "./garment.ts";
+import { dress as dressed, empty, LACE, PATTERN, PATTERN_UNIFORMS } from "./garment.ts";
 import { aim, domeProfile, type Nipple, type Vec } from "./model/nipple.ts";
-import { DEFAULT_STYLE, STYLES, type StyleName } from "./model/styles.ts";
+import { DEFAULT_STYLE, STYLES, type Style, type StyleName } from "./model/styles.ts";
 import { subdivider } from "./model/subdivide.ts";
 
 /** Soft studio: a warm key, warm bounce from below and a cool rim. The default (R1, approved by the owner). */
@@ -211,14 +211,16 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
   const bows = new THREE.Group();
   scene.add(bows);
   // A bikini is fabric of its own, with the same colour and artwork as a bra.
+  const pattern = { value: 0 };
+  const gatherBelow = { value: -10 };
   const cloth = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
   cloth.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, art, { middle, braColour });
+    Object.assign(shader.uniforms, art, { middle, braColour, trimColour, pattern, gatherBelow });
     shader.vertexShader = "attribute float lace;\nattribute vec3 place;\nvarying float vLace;\nvarying vec3 vPlace;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vPlace = place;\n vLace = lace;");
     // Lace is as solid as the rest: a paler net with rings, never a window.
-    shader.fragmentShader = "uniform vec3 braColour;\nvarying float vLace;\nvarying vec3 vPlace;\n" + print +
+    shader.fragmentShader = "uniform vec3 braColour;\nvarying float vLace;\nvarying vec3 vPlace;\n" + PATTERN_UNIFORMS + print + PATTERN +
       shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
-        diffuseColor.rgb = printOn(braColour);
+        diffuseColor.rgb = printOn(patternOn(braColour));
         // Where the band has artwork the lace trim gives way to it.
         float below = vPlace.y - underbust;
         if (artHow[2].w < 0.5 || below > zones.x || below < zones.z) {
@@ -296,6 +298,11 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
       render();
     },
     /** Puts a bra on (with what is worn below it), or takes it off with `null`. */
+    /** Prints the fabric of a bikini or lingerie set in the second colour: an index of `PRINTS`, 0 for plain. */
+    setPrint(kind: number) {
+      pattern.value = kind;
+      render();
+    },
     setBra(worn: { cover: Float32Array; below: Float32Array; colour: string; trim?: string; style?: StyleName; drape?: Drape | null } | null) {
       // What is painted under a bikini's or lingerie's own fabric takes its colour.
       garment.value.copy(worn?.drape ? new THREE.Color(worn.colour) : token("garment"));
@@ -304,6 +311,7 @@ export function createViewer(canvas: HTMLCanvasElement, triangles: Uint32Array, 
       const painted = !worn?.style || STYLES[worn.style].kind === "bra";
       zones.value.set(painted ? 0.03 : 0.085, painted ? 0.155 : 9, -0.15);
       forget();
+      gatherBelow.value = worn?.style && (STYLES[worn.style] as Style).ruched ? underbust.value - 0.05 : -10;
       dress(worn?.drape ?? null, bows);
       fine.apply(worn?.below ?? cover, 1, clothes.array as Float32Array);
       wearing.value = worn !== null;

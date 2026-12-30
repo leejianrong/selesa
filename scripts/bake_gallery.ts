@@ -40,6 +40,7 @@ for (const name of names) {
     middle: worn.positions[nipple * 3 + 2],
     cords: made.cords.map((line) => line.map(round)),
     bows: made.bows.map(({ at, out }) => ({ at: round(at), out: round(out) })),
+    rings: (made.rings ?? []).map(({ at, out }) => ({ at: round(at), out: round(out) })),
   }));
   console.log(name, count, "vertices", (bin.length / 1024).toFixed(0), "KB");
 }
