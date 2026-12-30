@@ -25,3 +25,4 @@ a source file, so add that row by hand.
 | `better-auth` | Accounts and sign-in (dependency) | MIT | https://github.com/better-auth/better-auth |
 | `kysely`, `pg`, `better-sqlite3` | Database access (dependencies) | MIT | https://github.com/kysely-org/kysely, https://github.com/brianc/node-postgres, https://github.com/WiseLibs/better-sqlite3 |
 | `three` | 3D rendering (dependency) | MIT | https://github.com/mrdoob/three.js |
+| `docs/img/drafts-flat.png` | Draft garments laid flat, drawn by `scripts/draw_drafts.ts` (design loop) | Ours (generated from our own drafts) | this repository |

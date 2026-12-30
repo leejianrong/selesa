@@ -332,3 +332,8 @@ test("every shape preset holds the size and does not cross itself", () => {
     }
   }
 }, 30_000);
+
+import { DRAFTS, draftProblems } from "../src/model/drafts.ts";
+test("draft garments are round, strings straight, and have notes", () => {
+  for (const draft of DRAFTS) expect(draftProblems(draft), draft.id).toEqual([]);
+});
