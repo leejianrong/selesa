@@ -14,6 +14,8 @@ export interface Draft {
   inspiredBy: string[];
   /** How it would be cut and sewn: fabric, elastic and binding widths. */
   construction: string[];
+  /** A picture in ~/selesa-references/garments/images this is drawn from; never in the repo. */
+  reference?: string;
   front: Side;
   back?: Side;
 }
@@ -41,67 +43,106 @@ export function rounded(corners: Point[], r: number, steps = 4): Piece {
   return { corners: out, bow: out.map(() => 0) };
 }
 
-/** A teardrop cup: narrow at the top, full and round at the foot. */
-const CUP = rounded([[-11.5, 2], [-3.5, 1.5], [-1.5, 13], [-14.5, 14.5]], 5.5, 6);
+type Step = { to: Point; bow?: number; scallops?: number };
+/** A closed outline from `start` through each step's end point; the last step must return to `start`. A step with `scallops` is cut into that many small bowed edges. */
+function poly(start: Point, steps: Step[]): Piece {
+  const corners: Point[] = [start], bow: number[] = [];
+  let from = start;
+  steps.forEach(({ to, bow: b = 0, scallops: n = 1 }, i) => {
+    for (let k = 1; k < n; k++) corners.push([from[0] + ((to[0] - from[0]) * k) / n, from[1] + ((to[1] - from[1]) * k) / n]);
+    for (let k = 0; k < n; k++) bow.push(b);
+    if (i < steps.length - 1) corners.push(to);
+    from = to;
+  });
+  return { corners, bow };
+}
+const strap = (x: number, y: number, topX: number, topY: number): Point[][] => [[[-x, y], [-topX, topY]], [[x, y], [topX, topY]]];
 
 export const DRAFTS: Draft[] = [
   {
-    id: "scoop-bralette",
-    label: "Scoop bralette",
+    id: "scoop-crop-bralette",
+    label: "Scoop crop bralette",
     kind: "lingerie",
-    inspiredBy: ["Bralette / lace"],
+    inspiredBy: ["Bralette101.jpeg (cream scoop crop bralette, flat), Back_of_a_typical_bralette.jpg"],
+    reference: "Bralette101.jpeg",
     construction: [
-      "Cups: stretch mesh, lined; upper edge bound with 11 mm picot elastic, set flat",
-      "Band: stretch lace, 4 cm deep, scalloped lower edge kept; 1 cm elastic at the top",
-      "Straps: 1 cm strap elastic with a slider each, joined to the cup at its top corner",
+      "One front piece, soft stretch jersey, straight top edge bound in a contrast tape",
+      "Tiny bow at the middle of the top edge",
+      "Skinny straps with a slider each; elastic hem that arches up in the middle",
+      "Back not in the reference: drawn as a plain band",
     ],
     front: {
       pieces: [
-        ...pair(CUP),
-        { corners: [[-14, 14], [14, 14], [14, 18], [-14, 18]], bow: [0, 0.4, 0.5, 0.4], sheer: true },
+        poly([-14, 0], [{ to: [14, 0], bow: -0.3 }, { to: [17, 12], bow: 0.6 }, { to: [-17, 12], bow: -1.4 }, { to: [-14, 0], bow: 0.6 }]),
+        rounded([[-0.9, 0.2], [0.9, 0.2], [0.9, 1.6], [-0.9, 1.6]], 0.6, 3),
       ],
-      straps: [[[-9, 3.4], [-7.5, -13]], [[9, 3.4], [7.5, -13]]],
+      straps: strap(11.5, 0.3, 9.5, -14),
     },
     back: {
-      pieces: [{ corners: [[-14, 12], [14, 12], [14, 18], [-14, 18]], bow: [0, 0.4, 0.5, 0.4], sheer: true }],
-      straps: [[[-7, 12], [-7.5, -13]], [[7, 12], [7.5, -13]]],
+      pieces: [poly([-16, 3], [{ to: [16, 3], bow: -0.3 }, { to: [17, 12], bow: 0.3 }, { to: [-17, 12], bow: -1.2 }, { to: [-16, 3], bow: 0.3 }])],
+      straps: strap(9.5, 3, 9.5, -14),
     },
   },
   {
-    id: "round-triangle",
-    label: "Round triangle top",
+    id: "lace-triangle-bralette",
+    label: "Lace triangle bralette",
+    kind: "lingerie",
+    inspiredBy: ["DIY_Lace_Bralette.jpg (black lace triangle bralette on a hanger)"],
+    reference: "DIY_Lace_Bralette.jpg",
+    construction: [
+      "Two wide triangle cups in eyelash lace, scalloped on the outer edge, cut so the motifs mirror",
+      "Cups lined with a neutral mesh so no skin shows through the lace under the cups",
+      "Under-band: 3 cm elastic with a scalloped lower edge; thin elastic straps",
+    ],
+    front: {
+      pieces: [
+        ...[1, -1].map((m) => {
+          const q = (x: number, y: number): Point => [x * m, y];
+          const piece = poly(q(-9, 0), [{ to: q(-1.5, 13), bow: 0.4 }, { to: q(-16, 13), bow: 0 }, { to: q(-9, 0), bow: 0.45, scallops: 4 }]);
+          return { ...piece, corners: m === 1 ? piece.corners : [...piece.corners].reverse(), bow: m === 1 ? piece.bow : [...piece.bow.slice(0, -1).reverse(), piece.bow[piece.bow.length - 1]], sheer: true };
+        }),
+        poly([-16, 13], [{ to: [16, 13] }, { to: [15.5, 16.5], bow: 0.3 }, { to: [-15.5, 16.5], bow: 0.5, scallops: 12 }, { to: [-16, 13], bow: 0.3 }]),
+      ],
+      straps: strap(9, 0, 7.5, -14),
+    },
+    back: {
+      pieces: [poly([-16, 13], [{ to: [16, 13] }, { to: [15.5, 16.5], bow: 0.3 }, { to: [-15.5, 16.5], bow: 0.5, scallops: 12 }, { to: [-16, 13], bow: 0.3 }])],
+      straps: strap(7, 13, 7.5, -14),
+    },
+  },
+  {
+    id: "longline-v-bralette",
+    label: "Longline V crop bralette",
+    kind: "lingerie",
+    inspiredBy: ["Black_Bralette.jpg (black longline crop bralette, worn; only the front is visible)"],
+    reference: "Black_Bralette.jpg",
+    construction: [
+      "One front piece, smooth stretch fabric, deep V neck, plain 8 cm band, no trim",
+      "Thin straps near the outer edge",
+      "Back not shown in the reference: drawn as a plain band",
+    ],
+    front: {
+      pieces: [poly([-13, 0], [{ to: [0, 9] }, { to: [13, 0] }, { to: [15, 12], bow: 0.5 }, { to: [14.5, 20], bow: 0.3 }, { to: [-14.5, 20], bow: 0.4 }, { to: [-15, 12], bow: 0.3 }, { to: [-13, 0], bow: 0.5 }])],
+      straps: strap(12, 0.2, 10.5, -14),
+    },
+    back: {
+      pieces: [poly([-14.5, 9], [{ to: [14.5, 9] }, { to: [14.5, 20], bow: 0.3 }, { to: [-14.5, 20], bow: 0.4 }, { to: [-14.5, 9], bow: 0.3 }])],
+      straps: strap(9, 9, 10.5, -14),
+    },
+  },
+  {
+    id: "string-triangle-top",
+    label: "String triangle top",
     kind: "bikini",
-    inspiredBy: ["Triangle top, construction"],
+    inspiredBy: ["Retailer text only (Simons halter string triangle, H&M halter set) and the shop mannequins in Colour_Bikinis.jpg: no clear picture yet"],
+    reference: "Colour_Bikinis.jpg",
     construction: [
-      "Two triangles, stretch swim fabric, lined; corners rounded at 3 cm",
-      "Every edge bound with 1 cm self-fabric binding; 5 mm elastic along the foot",
-      "Strings: 6 mm tubular cord, 48 in halter tie and 24 in back ties, through a casing at the foot",
+      "Two soft triangle cups, stretch swim fabric, lined, with slight padding pockets",
+      "Thin halter strings tied at the neck; string through the foot tied at the back",
     ],
     front: {
-      pieces: pair(rounded([[-8, 0.5], [-1.5, 13], [-15, 13]], 3, 6)),
-      straps: [[[-20, 13], [20, 13]], [[-8, 0.5], [-4, -14]], [[8, 0.5], [4, -14]]],
-    },
-  },
-  {
-    id: "longline-bralette",
-    label: "Longline bralette",
-    kind: "lingerie",
-    inspiredBy: ["Bralette / lace"],
-    construction: [
-      "Cups: stretch mesh, lined; upper edge 11 mm picot elastic, set flat",
-      "Band: stretch lace 9 cm deep at the middle front, scalloped hem kept; 1 cm elastic at the top",
-      "Straps: 1 cm strap elastic with sliders; hook-and-eye at the back, 3 rows",
-    ],
-    front: {
-      pieces: [
-        ...pair(CUP),
-        { corners: [[-14, 14.5], [14, 14.5], [14.5, 23], [-14.5, 23]], bow: [0, 0.4, 0.8, 0.4], sheer: true },
-      ],
-      straps: [[[-9, 3], [-7.5, -13]], [[9, 3], [7.5, -13]]],
-    },
-    back: {
-      pieces: [{ corners: [[-14.5, 12], [14.5, 12], [14.5, 23], [-14.5, 23]], bow: [0, 0.4, 0.8, 0.4], sheer: true }],
-      straps: [[[-7, 12], [-7.5, -13]], [[7, 12], [7.5, -13]]],
+      pieces: pair(poly([-8, 0.5], [{ to: [-1.5, 12.5], bow: 0.5 }, { to: [-15, 12.5], bow: 0.4 }, { to: [-8, 0.5], bow: 0.7 }])),
+      straps: [[[-20, 12.5], [20, 12.5]], [[-8, 0.5], [-4, -14]], [[8, 0.5], [4, -14]]],
     },
   },
 ];

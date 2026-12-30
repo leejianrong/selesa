@@ -2,12 +2,17 @@
  * Draws the draft garments (src/model/drafts.ts) laid flat, with a 5 cm rule and the
  * construction notes, to docs/img/drafts-flat.png (or the path given). For the owner to approve.
  */
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { chromium } from "playwright";
 import { DRAFTS, draftProblems, type Draft } from "../src/model/drafts.ts";
 import type { Side } from "../src/model/lingerie.ts";
 import { outline } from "../src/model/patterns.ts";
 
-const out = process.argv[2] ?? "docs/img/drafts-flat.png";
+// --compare puts each reference picture beside its flat, and writes to ~/selesa-references (never the repo).
+const compare = process.argv.includes("--compare");
+const refs = `${homedir()}/selesa-references/garments`;
+const out = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? (compare ? `${refs}/compare.png` : "docs/img/drafts-flat.png");
 const colourways = [["Black", "#2b272e"], ["Blush", "#d99a9c"]];
 
 const lace = (id: string, colour: string) => `<pattern id="${id}" width="2" height="2" patternUnits="userSpaceOnUse">
@@ -27,7 +32,9 @@ const figure = (label: string, side: Side, colour: string, id: string) => {
 
 const rows = DRAFTS.flatMap((d: Draft, i) => {
   const problems = draftProblems(d);
-  return colourways.map(([name, colour], j) => `<h2>${d.label} · ${name}</h2><div>
+  const picture = compare && d.reference
+    ? `<figure><img height="330" src="data:image/jpeg;base64,${readFileSync(`${refs}/images/${d.reference}`).toString("base64")}"><figcaption>Reference</figcaption></figure>` : "";
+  return colourways.map(([name, colour], j) => `<h2>${d.label} · ${name}</h2><div>${picture}
     ${[["Front", d.front], ...(d.back ? [["Back", d.back]] : [])].map(([l, s], k) => figure(l as string, s as Side, colour, `d${i}-${j}-${k}`)).join("")}
     <ul>${d.construction.map((c) => `<li>${c}</li>`).join("")}${problems.map((p) => `<li class="bad">Check: ${p}</li>`).join("")}</ul></div>`);
 });
