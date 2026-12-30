@@ -119,6 +119,50 @@ export const STYLES = {
     neckline: { height: 0.9, clear: 0.068, slope: 0, inner: 0, outer: 0 },
     gore: -1, side: 0.9, bottom: true,
   },
+  /** The triangle top with a high-cut, narrow bottom tied at the hips (owner's screenshots). */
+  ruched: {
+    label: "Ruched set",
+    kind: "bikini",
+    hold: 0.1,
+    lift: 0.28, raise: 0, room: 1.3, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0, apart: false, ease: 0, top: 0.4,
+    band: { below: 0.003, above: 0.0028 },
+    strap: { half: 0.0028, out: 0, from: 0.03, to: 0.14, neck: 0.05 },
+    neckline: { height: 0.9, clear: 0.068, slope: 0, inner: 0, outer: 0 },
+    gore: -1, side: 0.9, bottom: true,
+  },
+  /** The triangle top with a high-cut bottom, as drawn with a binding in a second colour. */
+  bound: {
+    label: "Bound set",
+    kind: "bikini",
+    hold: 0.1,
+    lift: 0.28, raise: 0, room: 1.3, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0, apart: false, ease: 0, top: 0.4,
+    band: { below: 0.003, above: 0.0028 },
+    strap: { half: 0.0028, out: 0, from: 0.03, to: 0.14, neck: 0.05 },
+    neckline: { height: 0.9, clear: 0.068, slope: 0, inner: 0, outer: 0 },
+    gore: -1, side: 0.9, bottom: true,
+  },
+  /** The triangle top with a thong bottom: a narrow strip between the cheeks. */
+  thong: {
+    label: "Thong set",
+    kind: "bikini",
+    hold: 0.1,
+    lift: 0.28, raise: 0, room: 1.3, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0, apart: false, ease: 0, top: 0.4,
+    band: { below: 0.003, above: 0.0028 },
+    strap: { half: 0.0028, out: 0, from: 0.03, to: 0.14, neck: 0.05 },
+    neckline: { height: 0.9, clear: 0.068, slope: 0, inner: 0, outer: 0 },
+    gore: -1, side: 0.9, bottom: true,
+  },
+  /** The halter strings cross over the chest and tie behind the neck. */
+  cross: {
+    label: "Cross halter set",
+    kind: "bikini",
+    hold: 0.1,
+    lift: 0.28, raise: 0, room: 1.3, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0, apart: false, ease: 0, top: 0.4,
+    band: { below: 0.003, above: 0.0028 },
+    strap: { half: 0.0028, out: 0, from: 0.03, to: 0.14, neck: 0.05 },
+    neckline: { height: 0.9, clear: 0.068, slope: 0, inner: 0, outer: 0 },
+    gore: -1, side: 0.9, bottom: true,
+  },
   /** Lingerie (lingerie.ts): soft things that hold a little, laid over the body like the bikinis. */
   bralette: {
     label: "Bralette set",

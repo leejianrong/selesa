@@ -100,6 +100,11 @@ const CHECKS: Record<StyleName, (it: ReturnType<typeof fitted>, soft: ReturnType
   sports: (it, soft) => expect(soft.out - it.out).toBeGreaterThan(0.3),
   // Hardly lifted: lower than the soft cup.
   triangle: (it, soft) => expect(soft.y - it.y).toBeGreaterThan(0.003),
+  // The triangle top again, with another bottom (and, for cross, crossed strings).
+  ruched: (it, soft) => expect(soft.y - it.y).toBeGreaterThan(0.003),
+  bound: (it, soft) => expect(soft.y - it.y).toBeGreaterThan(0.003),
+  thong: (it, soft) => expect(soft.y - it.y).toBeGreaterThan(0.003),
+  cross: (it, soft) => expect(soft.y - it.y).toBeGreaterThan(0.003),
   // Strapless: nothing above the breasts.
   // The lingerie's own checks are cover: the loop above, and the crotch below.
   bralette: () => {},
@@ -125,7 +130,7 @@ test("a triangle bikini's strings run from the cups to meet behind the neck", ()
   }
 }, 60_000);
 
-describe.each(["triangle", "bandeau", "bralette", "camisole", "bodysuit"] as const)("the %s set's bottom", (name) => {
+describe.each(["triangle", "ruched", "bound", "thong", "cross", "bandeau", "bralette", "camisole", "bodysuit"] as const)("the %s set's bottom", (name) => {
   test("covers the crotch, front and back", () => {
     const it = fitted(solved(34, "C"), name);
     const crotch = it.positions[crotchVertex(model) * 3 + 1];

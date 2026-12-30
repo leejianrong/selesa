@@ -86,6 +86,16 @@ from renders, by the owner or by whoever built it; none come from real fittings.
 - Large cups are an extrapolation of the source data
   ([shape checks](shape-checks.md)).
 
+## Sets from the owner's screenshots (2026-12-30)
+
+- Ruched, Bound, Thong and Cross are the triangle top with another bottom (`RUCHED_ONE`, `BOUND_ONE`,
+  `THONG_ONE` in `one-piece.ts`), and for Cross strings that run to the far side of the neck.
+  Their flats are in `docs/img/drafts-flat.png`.
+- Fitted so far: shape only. Not drawn on the body: gathers, a second colour for binding, rings,
+  charms, prints. The leg line is higher than the plain bikini's but not as high as in the references.
+- Not fitted yet: the lace bra with cutout, the garter skirt, the twist bandeau with keyhole (SEL-57 to SEL-59).
+- A thong bottom's narrow strip passed `node scripts/check_bra.ts thong`: nothing bare, and only the three known crossings.
+
 ## Judging the look
 
 - Passing tests have missed bad results more than once. Render and look.
