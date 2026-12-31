@@ -160,6 +160,17 @@ export const STYLES = {
     neckline: { height: 0.9, clear: 0.068, slope: 0, inner: 0, outer: 0 },
     gore: -1, side: 0.9, bottom: true,
   },
+  crochet: {
+    label: "Crochet set",
+    covered: 0.028,
+    kind: "bikini",
+    hold: 0.1,
+    lift: 0.28, raise: 0, room: 1.3, deepest: 1.15, wide: 1.02, tall: 0.95, push: 0, apart: false, ease: 0, top: 0.4,
+    band: { below: 0.003, above: 0.0028 },
+    strap: { half: 0.0028, out: 0, from: 0.03, to: 0.14, neck: 0.05 },
+    neckline: { height: 0.9, clear: 0.068, slope: 0, inner: 0, outer: 0 },
+    gore: -1, side: 0.9, bottom: true,
+  },
   /** The halter strings cross over the chest and tie behind the neck. */
   cross: {
     label: "Cross halter set",
@@ -176,6 +187,26 @@ export const STYLES = {
   /** Lingerie (lingerie.ts): soft things that hold a little, laid over the body like the bikinis. */
   bralette: {
     label: "Bralette set",
+    kind: "lingerie",
+    hold: 0.35,
+    lift: 0.34, raise: 0, room: 1.25, deepest: 1.1, wide: 1.05, tall: 0.92, push: 0, apart: true, ease: 30, top: 0.5,
+    band: { below: 0.008, above: 0.006 },
+    strap: { half: 0.0028, out: 0, from: 0.06, to: 0.105 },
+    neckline: { height: 0.55, clear: 0.052, slope: 0, inner: 0, outer: 0 },
+    gore: -1, side: null, bottom: true,
+  },
+  underwire: {
+    label: "Lace underwire set",
+    kind: "lingerie",
+    hold: 0.35,
+    lift: 0.34, raise: 0, room: 1.25, deepest: 1.1, wide: 1.05, tall: 0.92, push: 0, apart: true, ease: 30, top: 0.5,
+    band: { below: 0.008, above: 0.006 },
+    strap: { half: 0.0028, out: 0, from: 0.06, to: 0.105 },
+    neckline: { height: 0.55, clear: 0.052, slope: 0, inner: 0, outer: 0 },
+    gore: -1, side: null, bottom: true,
+  },
+  garter: {
+    label: "Lace garter set",
     kind: "lingerie",
     hold: 0.35,
     lift: 0.34, raise: 0, room: 1.25, deepest: 1.1, wide: 1.05, tall: 0.92, push: 0, apart: true, ease: 30, top: 0.5,
@@ -207,6 +238,16 @@ export const STYLES = {
   /** A strapless band of fabric that presses a little. */
   bandeau: {
     label: "Bandeau bikini",
+    kind: "bikini",
+    hold: 0.4,
+    lift: 0.32, raise: 0, room: 1.18, deepest: 1, wide: 1.1, tall: 0.9, push: 0, apart: true, ease: 30, top: 0.6,
+    band: { below: 0.008, above: 0.006 },
+    strap: { half: 0.0028, out: 0, from: 0.06, to: 0.105 },
+    neckline: { height: 0.55, clear: 0.052, slope: 0, inner: 0, outer: 0 },
+    gore: -1, side: null, bottom: true,
+  },
+  twist: {
+    label: "Twist bandeau",
     kind: "bikini",
     hold: 0.4,
     lift: 0.32, raise: 0, room: 1.18, deepest: 1, wide: 1.1, tall: 0.9, push: 0, apart: true, ease: 30, top: 0.6,

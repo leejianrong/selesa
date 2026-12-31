@@ -29,7 +29,7 @@ export interface Drape {
   /** Where a bow sits, and the way it faces. */
   bows: { at: Point; out: Point }[];
   /** Gold rings, lying on the fabric where a string meets it. */
-  rings?: { at: Point; out: Point }[];
+  rings?: { at: Point; out: Point; kind?: "bar" | "bead" }[];
 }
 
 const STEPS = 40; // a side, so that no edge shows a corner
@@ -333,7 +333,7 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
    * Adds a sheet of fabric, `at` saying where each (s, t) goes, s across and t
    * down, each 0 to 1. `taut` says which points are pulled straight over hollows.
    */
-  const mesh = (across: number, down: number, at: (s: number, t: number) => Point, sheer: boolean | ((s: number, t: number) => number) = false, taut?: (p: Point) => boolean) => {
+  const mesh = (across: number, down: number, at: (s: number, t: number) => Point, sheer: boolean | ((s: number, t: number) => number) = false, taut?: (p: Point) => boolean, skip?: (s: number, t: number) => boolean) => {
     const first = vertices.length / 3;
     const grid: Point[][] = [];
     for (let j = 0; j <= down; j++) grid.push(Array.from({ length: across + 1 }, (_, i) => at(i / across, j / down)));
@@ -362,6 +362,7 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
     for (let n = 0; n < (across + 1) * (down + 1); n++) lace.push(typeof sheer === "function" ? sheer((n % (across + 1)) / across, Math.floor(n / (across + 1)) / down) : sheer ? 1 : 0);
     for (let j = 0; j < down; j++) {
       for (let i = 0; i < across; i++) {
+        if (skip?.((i + 0.5) / across, (j + 0.5) / down)) continue;
         const a = first + j * (across + 1) + i, b = a + 1, c = a + across + 1, d = c + 1;
         indices.push(a, c, b, b, c, d);
       }
@@ -391,9 +392,21 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
     else cords.push([...left], [...right]);
   };
   /** Adds a piece, `place` saying where each point of the flat goes, and binds its edges. */
-  const sheet = (piece: Piece, place: (flat: Flat) => Point, taut = false, across = STEPS, sheer = false, foot = true, head = true) => {
-    const grid = mesh(across, STEPS, (s, t) => place(onPiece(piece, s, t)), sheer, taut ? () => true : undefined);
+  const sheet = (piece: Piece, place: (flat: Flat) => Point, taut = false, across = STEPS, sheer = false, foot = true, head = true, hole?: { s: number; t: number; rs: number; rt: number }) => {
+    const inHole = hole && ((s: number, t: number) => ((s - hole.s) / hole.rs) ** 2 + ((t - hole.t) / hole.rt) ** 2 < 1);
+    const grid = mesh(across, STEPS, (s, t) => place(onPiece(piece, s, t)), sheer, taut ? () => true : undefined, inHole);
     bind(grid, foot, head);
+    if (hole) {
+      // The opening's edge is bound, on the sheet as it lies.
+      const at = (s: number, t: number): Point => {
+        const [x, y] = [s * across, t * STEPS];
+        const [i, j] = [Math.min(across - 1, Math.floor(x)), Math.min(STEPS - 1, Math.floor(y))];
+        const [f, g] = [x - i, y - j];
+        return [0, 1, 2].map((k) => (1 - g) * ((1 - f) * grid[j][i][k] + f * grid[j][i + 1][k]) + g * ((1 - f) * grid[j + 1][i][k] + f * grid[j + 1][i + 1][k])) as Point;
+      };
+      const ring = Array.from({ length: 49 }, (_, n) => at(hole.s + hole.rs * Math.cos((n / 48) * 2 * Math.PI), hole.t + hole.rt * Math.sin((n / 48) * 2 * Math.PI)));
+      cords.push(ring);
+    }
     return grid;
   };
 
@@ -423,12 +436,13 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
   };
 
   if (!bikini) {
-    fitLingerie({ style, model, positions, cups, nipples, under, crotch: crotch[1], axis, cast, castAll, crossings, outside, angleOf, mesh, bind, sheet, sew, round, cords, bows });
-    return { positions: Float32Array.from(vertices), indices: Uint32Array.from(indices), lace: Float32Array.from(lace), cords, bows };
+    fitLingerie({ style, halter: (side, apex) => halterString(model, positions, side, apex),
+      ring: (p) => rings.push({ at: p, out: [Math.sin(angleOf(p[0], p[2])), 0, Math.cos(angleOf(p[0], p[2]))] }), model, positions, cups, nipples, under, crotch: crotch[1], axis, cast, castAll, crossings, outside, angleOf, mesh, bind, sheet, sew, round, cords, bows });
+    return { positions: Float32Array.from(vertices), indices: Uint32Array.from(indices), lace: Float32Array.from(lace), cords, bows, rings };
   }
 
   // The bikini's top.
-  if (style !== "bandeau") {
+  if (!bikini.band) {
     const piece = bikini.top.pieces[0];
     const xs = piece.corners.map((c) => c[0]), ys = piece.corners.map((c) => c[1]);
     const centre = (Math.min(...xs) + Math.max(...xs)) / 2, wide = (Math.max(...xs) - Math.min(...xs)) / 2;
@@ -485,6 +499,7 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
     // The string under the bust: between the cups, and from their outer corners round the back.
     const [left, right] = ends;
     cords.push([right.inner, left.inner]); // straight across the gap
+    if (bikini.link) rings.push({ at: right.inner.map((v, k) => (v + left.inner[k]) / 2) as Point, out: [0, 0, 1], kind: bikini.link });
     const [a0, b0] = [angleOf(left.outer[0], left.outer[2]), angleOf(right.outer[0], right.outer[2]) + 2 * Math.PI];
     const band = [left.outer, ...round(a0, b0, (t) => left.outer[1] + (right.outer[1] - left.outer[1]) * t).slice(1, -1), right.outer];
     cords.push(band);
@@ -495,7 +510,10 @@ export function drape(model: BodyModel, positions: Float32Array, cups: [Cup, Cup
     const piece = bikini.top.pieces[0];
     const top = Math.max(...cups.map((cup, i) => Math.max(cup.centre[1] + 0.55 * cup.radii[1], nipples[i][1] + 0.052)));
     const reach = 1.85; // radians either side of the front: the sides
-    sheet(piece, ([x, y]) => outside((x / 15) * reach, top - ((y - 1) / 10) * (top - under)), true, 3 * STEPS);
+    // A twist pinches the band in at the centre front, and leaves an opening below it.
+    const pinch = (x: number) => (bikini.keyhole ? 1 - 0.3 * Math.exp(-((x / 3) ** 2)) : 1);
+    sheet(piece, ([x, y]) => outside((x / 15) * reach, top - ((6 + (y - 6) * pinch(x) - 1) / 10) * (top - under)), true, 3 * STEPS, false, true, true,
+      bikini.keyhole ? { s: 0.5, t: 0.62, rs: 0.04, rt: 0.2 } : undefined);
     const back = round(reach, 2 * Math.PI - reach, () => (top + under) / 2);
     cords.push(back);
     bowAt(back[Math.floor(back.length / 2)]);

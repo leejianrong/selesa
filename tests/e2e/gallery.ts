@@ -12,7 +12,7 @@ page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 try {
   await page.goto(`${server.resolvedUrls!.local[0]}gallery.html`);
   await page.waitForSelector("#stage[data-ready]");
-  assert.equal(await page.locator("button.design").count(), 9);
+  assert.equal(await page.locator("button.design").count(), 13);
   // Another set loads and is the one marked.
   await page.getByRole("button", { name: "Bodysuit" }).click();
   await page.waitForSelector("#stage[data-ready=bodysuit]");

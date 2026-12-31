@@ -104,12 +104,19 @@ const CHECKS: Record<StyleName, (it: ReturnType<typeof fitted>, soft: ReturnType
   ruched: (it, soft) => expect(soft.y - it.y).toBeGreaterThan(0.003),
   bound: (it, soft) => expect(soft.y - it.y).toBeGreaterThan(0.003),
   thong: (it, soft) => expect(soft.y - it.y).toBeGreaterThan(0.003),
+  crochet: (it, soft) => expect(soft.y - it.y).toBeGreaterThan(0.003),
   cross: (it, soft) => expect(soft.y - it.y).toBeGreaterThan(0.003),
   // Strapless: nothing above the breasts.
   // The lingerie's own checks are cover: the loop above, and the crotch below.
   bralette: () => {},
+  underwire: () => {},
+  garter: () => {},
   camisole: () => {},
   bodysuit: () => {},
+  twist: (it) => {
+    const shoulder = model.base[model.manifest.landmarks.nipple * 3 + 1] + 0.14;
+    for (const line of it.made!.cords) for (const p of line) expect(p[1]).toBeLessThan(shoulder);
+  },
   bandeau: (it) => {
     const shoulder = model.base[model.manifest.landmarks.nipple * 3 + 1] + 0.14;
     for (const line of it.made!.cords) for (const p of line) expect(p[1]).toBeLessThan(shoulder);
@@ -130,13 +137,16 @@ test("a triangle bikini's strings run from the cups to meet behind the neck", ()
   }
 }, 60_000);
 
-test("only the thong set has gold rings, on both cups and both hips", () => {
+test("only the thong set has gold rings, on both cups and both hips; the bound set a bead and the crochet set a bar", () => {
   const body = solved(34, "C");
-  expect(fitted(body, "thong").made!.rings).toHaveLength(8);
-  for (const name of ["triangle", "ruched", "bound", "cross"] as const) expect(fitted(body, name).made!.rings).toHaveLength(0);
+  const of = (name: Parameters<typeof fitted>[1], kind?: string) => fitted(body, name).made!.rings!.filter((r) => r.kind === kind);
+  expect(of("thong")).toHaveLength(8);
+  for (const name of ["triangle", "ruched", "bound", "cross", "crochet"] as const) expect(of(name)).toHaveLength(0);
+  expect(of("bound", "bead")).toHaveLength(1);
+  expect(of("crochet", "bar")).toHaveLength(1);
 }, 60_000);
 
-describe.each(["triangle", "ruched", "bound", "thong", "cross", "bandeau", "bralette", "camisole", "bodysuit"] as const)("the %s set's bottom", (name) => {
+describe.each(["triangle", "ruched", "bound", "thong", "crochet", "cross", "bandeau", "twist", "underwire", "garter", "bralette", "camisole", "bodysuit"] as const)("the %s set's bottom", (name) => {
   test("covers the crotch, front and back", () => {
     const it = fitted(solved(34, "C"), name);
     const crotch = it.positions[crotchVertex(model) * 3 + 1];
