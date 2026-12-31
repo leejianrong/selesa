@@ -142,3 +142,9 @@ from renders, by the owner or by whoever built it; none come from real fittings.
 - The second colour ("Strings and edges") already coloured the strings and bound edges; it is also the ink of a print. Prints are made in the fabric shader (`PATTERN` in `garment.ts`) from the body-at-rest position, so they do not swim when posed. Only fabric sets take them; a painted bra takes artwork.
 - Gathers are a shader ripple on the bottom of a style marked `ruched`, not geometry. They read faintly from the front.
 - Gold rings (`Bikini.rings`, `Drape.rings`) lie on the fabric where a string meets it; the thong set has them.
+
+### Twist bandeau, lace underwire, lace garter set, crochet (2026-12-31)
+- Twist bandeau: the bandeau wrap, pinched in height at the centre front, with an opening whose edge is bound. The opening is cut in grid space (`mesh`'s `skip`), so it follows the sheet. It sits between the breasts, never near a nipple.
+- Underwire and garter sets (`fit-lingerie.ts`): round lace cups with a scalloped edge, a solid band with an opening at each side (both sides, the reference shows one), double halter strings from `halterString`. The garter set adds a waistband, a flared lace skirt (lift grows with depth, hem just above the crotch, not to mid-thigh) and two garter strings per thigh ending in gold clip rings, over solid briefs.
+- The crochet set is the small triangle with a gold bar at the middle of the string under the bust; the bound set has a bead there. Both are `Drape.rings` entries with a `kind`.
+- Not done: named colourways from the references (the app's colours are five fixed swatches), the embroidery on the lace, the wire channel.

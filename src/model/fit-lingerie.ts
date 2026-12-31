@@ -28,7 +28,11 @@ export interface Kit {
   castAll: Kit["cast"];
   outside: (angle: number, y: number, lift?: number) => Point;
   angleOf: (x: number, z: number) => number;
-  mesh: (across: number, down: number, at: (s: number, t: number) => Point, sheer?: boolean, taut?: (p: Point) => boolean) => Point[][];
+  mesh: (across: number, down: number, at: (s: number, t: number) => Point, sheer?: boolean, taut?: (p: Point) => boolean, skip?: (s: number, t: number) => boolean) => Point[][];
+  /** A halter's string, from a point on a cup up to behind the neck. */
+  halter: (side: 1 | -1, apex: Point) => Point[];
+  /** A gold ring (a clip) lying on the fabric. */
+  ring: (at: Point) => void;
   bind: (grid: Point[][]) => void;
   sew: (piece: Sewn, place: (flat: Flat) => Point, how?: { laced?: boolean; head?: boolean; foot?: boolean }) => Point[][];
   sheet: (piece: Piece, place: (flat: Flat) => Point, taut?: boolean, across?: number, sheer?: boolean, foot?: boolean, head?: boolean) => Point[][];
@@ -57,7 +61,7 @@ export function fitLingerie(kit: Kit) {
    * from the breasts up, and follows the waist below.
    */
   const wrap = (from: number, to: number, top: (a: number) => number, bottom: (a: number) => number,
-    { sheer = false, lift = 0.0045, edges = [true, true], over = false } = {}) => {
+    { sheer = false, lift = 0.0045 as number | ((t: number) => number), edges = [true, true], over = false, holes = [] as { s: number; t: number; rs: number; rt: number }[] } = {}) => {
     const across = Math.max(8, Math.ceil(Math.abs(to - from) * 45));
     const deepest = Math.max(...Array.from({ length: 9 }, (_, i) => {
       const a = from + ((to - from) * i) / 8;
@@ -66,9 +70,20 @@ export function fitLingerie(kit: Kit) {
     const down = Math.max(4, Math.ceil(deepest / 0.0045));
     const grid = mesh(across, down, (s, t) => {
       const a = from + (to - from) * s;
-      return outside(a, top(a) + (bottom(a) - top(a)) * t, lift);
+      return outside(a, top(a) + (bottom(a) - top(a)) * t, typeof lift === "number" ? lift : lift(t));
     // What hangs over briefs bridges hollows all the way down, or they show through.
-    }, sheer, (p) => over || p[1] > under - 0.012);
+    }, sheer, (p) => over || p[1] > under - 0.012,
+    (s, t) => holes.some((h) => ((s - h.s) / h.rs) ** 2 + ((t - h.t) / h.rt) ** 2 < 1));
+    // An opening is bound all round, on the sheet as it lies.
+    for (const h of holes) {
+      const at = (s: number, t: number): Point => {
+        const [x, y] = [s * across, t * down];
+        const [i, j] = [Math.min(across - 1, Math.floor(x)), Math.min(down - 1, Math.floor(y))];
+        const [f, g] = [x - i, y - j];
+        return [0, 1, 2].map((k) => (1 - g) * ((1 - f) * grid[j][i][k] + f * grid[j][i + 1][k]) + g * ((1 - f) * grid[j + 1][i][k] + f * grid[j + 1][i + 1][k])) as Point;
+      };
+      cords.push(Array.from({ length: 49 }, (_, n) => at(h.s + h.rs * Math.cos((n / 48) * 2 * PI), h.t + h.rt * Math.sin((n / 48) * 2 * PI))));
+    }
     if (edges[0]) cords.push(grid[0]);
     if (edges[1]) cords.push(grid[down]);
     return grid;
@@ -131,7 +146,52 @@ export function fitLingerie(kit: Kit) {
       { laced: true, head: !covered, foot: !covered });
   };
 
-  if (style === "bralette") {
+  /** The underwire bra: lace cups, a band with an opening at each side, and double halter straps. */
+  const underwireTop = () => {
+    const side = out + 0.85;
+    const cupsOn = [1, -1].map((way) => {
+      // Round balconette cups with a scalloped lace edge, their tops over the nipples.
+      const top = (a: number) => {
+        const t = Math.min(1, Math.abs(a) / side);
+        const dome = under + 0.86 * (high - under) * Math.pow(Math.sin(PI * (0.12 + 0.76 * t)), 0.55);
+        return dome + 0.0035 * Math.abs(Math.sin(Math.abs(a) * 17));
+      };
+      const cup = wrap(0, way * side, top, () => under, { sheer: true, edges: [false, false] });
+      bind(cup);
+      return cup;
+    });
+    // The band under the cups, with an opening at each side.
+    const [width, from] = [2 * PI, -PI];
+    const holes = [1, -1].map((way) => ({ s: (way * (PI / 2 + 0.05) - from) / width, t: 0.5, rs: 0.032, rt: 0.3 }));
+    wrap(-PI, PI, () => under + 0.004, () => under - 0.06, { holes });
+    for (const way of [1, -1] as const) {
+      const cup = cupsOn[way > 0 ? 0 : 1];
+      // Double halter straps from the inner top of each cup to behind the neck.
+      for (const at of [0.55, 0.85]) cords.push(kit.halter(way, topAt(cup, 0, way * side, way * out * at)));
+    }
+    briefs(crotch + 0.105);
+  };
+  if (style === "underwire") {
+    underwireTop();
+    briefs(crotch + 0.105);
+  } else if (style === "garter") {
+    underwireTop();
+    // Solid briefs, with a waistband and a lace skirt over them, and a garter strap on each thigh.
+    briefs(crotch + 0.105, true);
+    const [rim, skirtTop, hem] = [crotch + 0.152, crotch + 0.118, crotch + 0.012];
+    wrap(-PI, PI, () => rim, () => skirtTop, { lift: 0.008, over: true });
+    wrap(-PI, PI, () => skirtTop, (a) => hem + 0.0045 * Math.abs(Math.sin(a * 30)), { sheer: true, over: true, lift: (t) => 0.008 + 0.05 * t * t });
+    for (const way of [1, -1]) {
+      for (const angle of [0.42, 0.95]) {
+        const line = Array.from({ length: 24 }, (_, i): Point => {
+          const t = i / 23;
+          return outside(way * angle, skirtTop - (skirtTop - (crotch - 0.075)) * t, 0.006);
+        });
+        cords.push(line);
+        kit.ring(line[line.length - 1]);
+      }
+    }
+  } else if (style === "bralette") {
     const side = out + 0.95;
     const cupsOn = [1, -1].map((way) => {
       // Two soft triangles that meet in the middle, their points over the nipples.

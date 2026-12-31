@@ -25,6 +25,12 @@ export interface Bikini {
   small?: number;
   /** Gold rings where the strings meet the fabric. */
   rings?: boolean;
+  /** The top is a band wrapped round the body, not two cups. */
+  /** A small gold bar or a bead at the middle of the string under the bust. */
+  link?: "bar" | "bead";
+  band?: boolean;
+  /** The band is twisted at the front, with an opening below the twist. */
+  keyhole?: boolean;
 }
 
 /** A piece and its reflection in the middle line. */
@@ -55,11 +61,23 @@ export const BIKINIS: Bikini[] = [
     },
   },
   { label: "Ruched", top: TRIANGLE_TOP, bottom: RUCHED_ONE, small: 0.7 },
-  { label: "Bound", top: TRIANGLE_TOP, bottom: BOUND_ONE, small: 0.7 },
+  { label: "Bound", top: TRIANGLE_TOP, bottom: BOUND_ONE, small: 0.7, link: "bead" },
+  { label: "Crochet", top: TRIANGLE_TOP, small: 0.6, link: "bar" },
   { label: "Thong", top: TRIANGLE_TOP, bottom: THONG_ONE, small: 0.55, rings: true },
   { label: "Cross", top: TRIANGLE_TOP, bottom: RUCHED_ONE, cross: true, small: 0.5 },
   {
     label: "Bandeau",
+    band: true,
+    top: {
+      pieces: [{ corners: [[-15, 1], [15, 1], [15, 11], [-15, 11]], bow: [0.6, 0, 0.6, 0] }],
+      strings: [[[-15, 6], [-21, 6]], [[15, 6], [21, 6]]],
+      ties: [[-21, 6], [21, 6]],
+    },
+  },
+  {
+    label: "Twist",
+    band: true,
+    keyhole: true,
     top: {
       pieces: [{ corners: [[-15, 1], [15, 1], [15, 11], [-15, 11]], bow: [0.6, 0, 0.6, 0] }],
       strings: [[[-15, 6], [-21, 6]], [[15, 6], [21, 6]]],

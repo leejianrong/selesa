@@ -83,7 +83,15 @@ export function dress(drape: Pick<Drape, "positions" | "place" | "lace" | "indic
     for (let i = 1; i < points.length; i++) path.add(new THREE.LineCurve3(points[i - 1], points[i]));
     add(path, Math.max(64, points.length * 2));
   }
-  for (const { at, out } of drape.rings ?? []) {
+  for (const { at, out, kind } of drape.rings ?? []) {
+    if (kind) {
+      // A bar lies across the string; a bead sits on it.
+      const piece = new THREE.Mesh(kind === "bar" ? new THREE.CylinderGeometry(0.0018, 0.0018, 0.014, 10) : new THREE.SphereGeometry(0.0034, 10, 8), kind === "bar" ? gold : cord);
+      if (kind === "bar") piece.rotation.z = Math.PI / 2;
+      piece.position.set(...at).addScaledVector(new THREE.Vector3(...out), 0.003);
+      into.add(piece);
+      continue;
+    }
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0075, 0.0019, 8, 24), gold);
     ring.position.set(...at).addScaledVector(new THREE.Vector3(...out), 0.004);
     ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...out));
