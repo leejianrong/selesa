@@ -148,3 +148,9 @@ from renders, by the owner or by whoever built it; none come from real fittings.
 - Underwire and garter sets (`fit-lingerie.ts`): round lace cups with a scalloped edge, a solid band with an opening at each side (both sides, the reference shows one), double halter strings from `halterString`. The garter set adds a waistband, a flared lace skirt (lift grows with depth, hem just above the crotch, not to mid-thigh) and two garter strings per thigh ending in gold clip rings, over solid briefs.
 - The crochet set is the small triangle with a gold bar at the middle of the string under the bust; the bound set has a bead there. Both are `Drape.rings` entries with a `kind`.
 - Named colourways: the palette grew to 14 (new colours go on the end; share links hold an index) and `LOOKS` in styles.ts gives each draft-based set a "Look" picker. Not done: the embroidery on the lace, the wire channel.
+
+## SEL-55: the lace set against the reference (2027-01-02)
+
+- Underwire cups are lower (dome 0.72 of the way to the nipple line, was 0.86), and the band has one cutout, as in the reference, not two.
+- The garter straps hang from the skirt at the outer thigh (angles 1.25 and 1.95 from the front), 15 cm below the waistband's lower edge, not in front of the legs. The skirt hem is 1.2 cm below the crotch line.
+- Still different from the reference: the skirt is a flare, not ruffled shorts; the straps are thin cords, not 1 cm elastic; clips are rings; no lace embroidery or wire channel.

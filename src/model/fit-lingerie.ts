@@ -153,16 +153,16 @@ export function fitLingerie(kit: Kit) {
       // Round balconette cups with a scalloped lace edge, their tops over the nipples.
       const top = (a: number) => {
         const t = Math.min(1, Math.abs(a) / side);
-        const dome = under + 0.86 * (high - under) * Math.pow(Math.sin(PI * (0.12 + 0.76 * t)), 0.55);
+        const dome = under + 0.72 * (high - under) * Math.pow(Math.sin(PI * (0.12 + 0.76 * t)), 0.55);
         return dome + 0.0035 * Math.abs(Math.sin(Math.abs(a) * 17));
       };
       const cup = wrap(0, way * side, top, () => under, { sheer: true, edges: [false, false] });
       bind(cup);
       return cup;
     });
-    // The band under the cups, with an opening at each side.
+    // The band under the cups, with an opening at one side, as in the reference.
     const [width, from] = [2 * PI, -PI];
-    const holes = [1, -1].map((way) => ({ s: (way * (PI / 2 + 0.05) - from) / width, t: 0.5, rs: 0.032, rt: 0.3 }));
+    const holes = [1].map((way) => ({ s: (way * (PI / 2 + 0.05) - from) / width, t: 0.5, rs: 0.032, rt: 0.3 }));
     wrap(-PI, PI, () => under + 0.004, () => under - 0.06, { holes });
     for (const way of [1, -1] as const) {
       const cup = cupsOn[way > 0 ? 0 : 1];
@@ -178,14 +178,14 @@ export function fitLingerie(kit: Kit) {
     underwireTop();
     // Solid briefs, with a waistband and a lace skirt over them, and a garter strap on each thigh.
     briefs(crotch + 0.105, true);
-    const [rim, skirtTop, hem] = [crotch + 0.152, crotch + 0.118, crotch + 0.012];
+    const [rim, skirtTop, hem] = [crotch + 0.152, crotch + 0.118, crotch - 0.012];
     wrap(-PI, PI, () => rim, () => skirtTop, { lift: 0.008, over: true });
     wrap(-PI, PI, () => skirtTop, (a) => hem + 0.0045 * Math.abs(Math.sin(a * 30)), { sheer: true, over: true, lift: (t) => 0.008 + 0.05 * t * t });
     for (const way of [1, -1]) {
-      for (const angle of [0.42, 0.95]) {
+      for (const angle of [1.25, 1.95]) {
         const line = Array.from({ length: 24 }, (_, i): Point => {
           const t = i / 23;
-          return outside(way * angle, skirtTop - (skirtTop - (crotch - 0.075)) * t, 0.006);
+          return outside(way * angle, skirtTop - (skirtTop - (crotch - 0.15)) * t, 0.006);
         });
         cords.push(line);
         kit.ring(line[line.length - 1]);
