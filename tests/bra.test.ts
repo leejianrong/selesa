@@ -10,7 +10,8 @@ import { PRESETS } from "../src/model/presets.ts";
 import { buildFor, sizeToCm } from "../src/model/sizes.ts";
 import { wear } from "../src/model/softbody.ts";
 import { solve } from "../src/model/solver.ts";
-import { ALWAYS_COVERED, marginOf, type Cut, STYLE_NAMES, type StyleName, STYLES } from "../src/model/styles.ts";
+import { ALWAYS_COVERED, BRA_COLOURS, LOOKS, marginOf, type Cut, STYLE_NAMES, type StyleName, STYLES } from "../src/model/styles.ts";
+import { BRA_COLOUR_COUNT } from "../src/model/spec.ts";
 
 const model = loadModel();
 
@@ -203,4 +204,18 @@ describe("each style", () => {
       expect(all.balconette.y).toBeGreaterThan(all.plunge.y);
     }, 60_000);
   }
+});
+
+describe("colours and looks", () => {
+  test("the share-link colour count matches the palette, and every look uses real colours and prints", () => {
+    expect(BRA_COLOUR_COUNT).toBe(Object.keys(BRA_COLOURS).length);
+    for (const [style, looks] of Object.entries(LOOKS)) {
+      expect(STYLE_NAMES, style).toContain(style);
+      for (const look of looks!) {
+        expect(BRA_COLOURS, look.name).toHaveProperty(look.fabric);
+        if (look.trim) expect(BRA_COLOURS, look.name).toHaveProperty(look.trim);
+        expect(look.print ?? 0).toBeLessThan(7);
+      }
+    }
+  });
 });

@@ -7,13 +7,13 @@ test("a body survives the trip through a link", () => {
   for (const name of SLIDER_NAMES) spec.sliders[name] = SLIDERS[name][1];
   expect(decodeSpec(`#${encodeSpec(spec)}`)).toEqual(spec);
   expect(decodeSpec(encodeSpec(defaultSpec()))).toEqual(defaultSpec());
-  expect(decodeSpec("v=1&bra=99")).toMatchObject({ bra: 4 });
+  expect(decodeSpec("v=1&bra=99")).toMatchObject({ bra: 13 });
   expect(decodeSpec("v=1&bra=none")).toMatchObject({ bra: null });
   // A link from before there were styles is a soft cup, as is a style we lack.
   expect(encodeSpec(decodeSpec("v=1&bra=1") as BodySpec)).not.toContain("style");
   expect(decodeSpec("v=1&bra=1")).toMatchObject({ bra: 1, braStyle: "soft" });
   expect(decodeSpec("v=1&bra=1&style=corset")).toMatchObject({ braStyle: "soft" });
-  expect(decodeSpec("v=1&bra=1&trim=9")).toMatchObject({ trim: 4 });
+  expect(decodeSpec("v=1&bra=1&trim=99")).toMatchObject({ trim: 13 });
   expect(decodeSpec("v=1&bra=1&trim=x")).toMatchObject({ trim: null });
   expect(decodeSpec("v=1&bra=1&style=sports")).toMatchObject({ braStyle: "sports" });
 });

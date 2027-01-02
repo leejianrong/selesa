@@ -66,7 +66,43 @@ export const MOST_PUSH = 0.016;
 export const ALWAYS_COVERED = 0.035;
 
 /** The colours offered for a bra, bikini or lingerie set. */
-export const BRA_COLOURS = { Plum: "#5d4a86", Black: "#2b272e", White: "#eeeaf0", Red: "#a8323e", Blush: "#d99a9c" };
+// New colours go on the end: a saved or shared link holds an index into this list.
+export const BRA_COLOURS = {
+  Plum: "#5d4a86", Black: "#2b272e", White: "#eeeaf0", Red: "#a8323e", Blush: "#d99a9c",
+  Green: "#1f9a3f", Yellow: "#f2d21c", Denim: "#2f5f9e", Orange: "#f4781f", Mint: "#a8d8c8",
+  Olive: "#7e8f3f", Cream: "#efe4cf", Lilac: "#c8a3d8", Pink: "#f06aa6",
+};
+export type BraColour = keyof typeof BRA_COLOURS;
+/** A look from the reference drafts: fabric, the second colour (null matches) and a print (index into PRINTS). */
+export interface Look { name: string; fabric: BraColour; trim: BraColour | null; print?: number }
+/** Looks for the sets that came from drafts. Other styles offer none. */
+export const LOOKS: Partial<Record<StyleName, Look[]>> = {
+  ruched: [
+    { name: "Blue stripe", fabric: "Lilac", trim: "Denim", print: 1 },
+    { name: "Orange stripe", fabric: "Orange", trim: "Red", print: 1 },
+    { name: "Gingham", fabric: "Cream", trim: "Denim", print: 2 },
+    { name: "Hibiscus", fabric: "Pink", trim: "Blush", print: 6 },
+    { name: "Leopard", fabric: "Olive", trim: "Black", print: 4 },
+    { name: "Red", fabric: "Red", trim: null },
+  ],
+  bound: [
+    { name: "Green, yellow binding", fabric: "Green", trim: "Yellow" },
+    { name: "Denim, red binding", fabric: "Denim", trim: "Red" },
+    { name: "Black, white binding", fabric: "Black", trim: "White" },
+  ],
+  thong: [
+    { name: "Mint knit", fabric: "Mint", trim: "White", print: 5 },
+    { name: "Orange dots", fabric: "Orange", trim: "White", print: 3 },
+    { name: "White", fabric: "White", trim: null },
+  ],
+  twist: [
+    { name: "Olive", fabric: "Olive", trim: null },
+    { name: "Black", fabric: "Black", trim: null },
+    { name: "Cream", fabric: "Cream", trim: null },
+  ],
+  underwire: [{ name: "White", fabric: "White", trim: null }, { name: "Black", fabric: "Black", trim: null }, { name: "Blush", fabric: "Blush", trim: null }],
+  garter: [{ name: "White", fabric: "White", trim: null }, { name: "Black", fabric: "Black", trim: null }, { name: "Blush", fabric: "Blush", trim: null }],
+};
 
 export const STYLES = {
   soft: {
