@@ -15,7 +15,7 @@ import { BANDS, buildFor, BUST_CM, clampCm, CM_PER_INCH, sizeLabel, sizeToCm, ty
 import { EXTENDED, solve } from "./model/solver.ts";
 import { type BodySpec, decodeSpec, defaultSpec, encodeSpec, SLIDER_NAMES, SLIDERS, type Slider } from "./model/spec.ts";
 import { PRINTS } from "./garment.ts";
-import { BRA_COLOURS, type Cut, DEFAULT_STYLE, STYLE_NAMES, type StyleName, STYLES } from "./model/styles.ts";
+import { BRA_COLOURS, type Cut, LOOKS, DEFAULT_STYLE, STYLE_NAMES, type StyleName, STYLES } from "./model/styles.ts";
 import { createJumper } from "./jumper.ts";
 import { FPS, type Motion, type Move, rider } from "./model/bounce.ts";
 import type { Cup } from "./model/softbody.ts";
@@ -449,7 +449,29 @@ async function start() {
   PRINTS.forEach((name, i) => printSelect.add(new Option(name, String(i))));
   printSelect.addEventListener("change", () => viewer.setPrint(Number(printSelect.value)));
   // A print goes on fabric sets; a painted bra takes artwork instead.
-  const offerPrint = () => (printRow.hidden = !bra.checked || STYLES[style.value as StyleName].kind === "bra");
+  const offerPrint = () => {
+    printRow.hidden = !bra.checked || STYLES[style.value as StyleName].kind === "bra";
+    offerLooks();
+  };
+  // A look sets the fabric, the second colour and the print together; any of them can still be changed after.
+  const lookRow = document.querySelector<HTMLElement>("#look-row")!;
+  const lookSelect = lookRow.querySelector("select")!;
+  const colourNames = Object.keys(BRA_COLOURS);
+  function offerLooks() {
+    const looks = LOOKS[style.value as StyleName] ?? [];
+    lookSelect.replaceChildren(new Option("Choose a look", ""), ...looks.map((look, i) => new Option(look.name, String(i))));
+    lookRow.hidden = !bra.checked || !looks.length;
+  }
+  lookSelect.addEventListener("change", () => {
+    const look = LOOKS[style.value as StyleName]?.[Number(lookSelect.value)];
+    if (!look) return;
+    chooseColour(colourNames.indexOf(look.fabric));
+    chooseTrim(look.trim === null ? null : colourNames.indexOf(look.trim));
+    printSelect.value = String(look.print ?? 0);
+    putOn();
+    rebuild();
+    viewer.setPrint(look.print ?? 0);
+  });
   style.addEventListener("change", () => {
     offerPrint();
     update();

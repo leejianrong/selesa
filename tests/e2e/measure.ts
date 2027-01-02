@@ -139,9 +139,19 @@ const plain = await picture();
 await page.selectOption("[name=print]", "Dots");
 assert.ok(!(await picture()).equals(plain));
 await page.selectOption("[name=print]", "Plain");
+// A look sets fabric, second colour and print together; a style with none hides the picker.
+assert.ok(await page.isVisible("#look-row"));
+const beforeLook = await picture();
+await page.selectOption("[name=look]", { label: "Orange stripe" });
+assert.ok(!(await picture()).equals(beforeLook));
+assert.equal(await page.inputValue("[name=print]"), "1");
+await page.click("[aria-label='Red']");
+await page.click("[aria-label='Matching strings and edges']");
+await page.selectOption("[name=print]", "Plain");
 await page.selectOption("[name=braStyle]", "sports");
 await page.waitForSelector("#result[data-worn=sports]", { timeout: 60_000 });
 assert.ok(await page.isHidden("#print-row"));
+assert.ok(await page.isHidden("#look-row"));
 // Strings and edges can be a second colour, which also travels in the link.
 const matching = await picture();
 await page.click("[aria-label='White strings and edges']");

@@ -52,7 +52,7 @@ export const TONE_COUNT = 10;
 const DEFAULT_TONE = 3;
 /** Links made with six tones (`tone`, 0 to 5) open the nearest of the ten (`skin`). */
 const OLD_TONES = [0, 2, 3, 5, 6, 8];
-export const BRA_COLOUR_COUNT = 5;
+export const BRA_COLOUR_COUNT = 14; // tests hold it equal to BRA_COLOURS
 
 export function defaultSpec(): BodySpec {
   const sliders = Object.fromEntries(SLIDER_NAMES.map((name) => [name, SLIDERS[name][2]])) as Record<Slider, number>;
